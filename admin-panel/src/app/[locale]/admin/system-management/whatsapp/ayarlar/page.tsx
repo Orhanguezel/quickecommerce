@@ -150,7 +150,7 @@ function SettingsForm({ status, connection, saving, update }: { status: Whatsapp
   );
 }
 
-type PilotPreview = { recipient_masked: string; approved: boolean; pilot_allowed: boolean; enabled: boolean; body: string | null };
+type PilotPreview = { recipient_masked: string; approved: boolean; pilot_allowed: boolean; enabled: boolean; body: string | null; button_url?: string | null };
 
 function PilotSend({ status, sending, update }: { status: WhatsappStatus; sending: boolean; update: Update }) {
   const api = useBaseService<unknown>(WHATSAPP_API).getAxiosInstance();
@@ -203,6 +203,9 @@ function PilotSend({ status, sending, update }: { status: WhatsappStatus; sendin
             {preview && <div role="status" className="grid gap-2 rounded-md bg-muted p-3 text-sm">
               <strong>Alıcı {preview.recipient_masked}</strong>
               {preview.body && <p className="whitespace-pre-wrap break-words">{preview.body}</p>}
+              {preview.button_url && <a className="underline" href={preview.button_url} target="_blank" rel="noopener noreferrer">
+                Siparişi Değerlendir · Örnek bağlantı
+              </a>}
               <p>{!preview.approved ? "Şablon güncel ve onaylı olmalı." : !preview.pilot_allowed ? "Numara kayıtlı pilot listesinde yok." : !preview.enabled ? "Bildirimleri etkinleştirin." : "Pilot gönderime hazır."}</p>
             </div>}
             {previewError && <p role="alert" className="text-sm text-destructive">Önizleme oluşturulamadı. Numara ve erişim yetkisini kontrol edin.</p>}

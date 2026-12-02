@@ -405,6 +405,75 @@ class WhatsappTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_delivery_review_button_requires_the_exact_url_and_sends_only_the_suffix(): void
+    {
+        config(['app.frontend_url' => 'https://sportoonline.com']);
+        $c = $this->connection();
+        $c->update(['enabled_events' => ['shipment_delivered']]);
+        $template = config('whatsapp.events.shipment_delivered.template');
+        $templates = app(\App\Services\Whatsapp\WhatsappTemplateService::class);
+        $drafts = app(\App\Services\Whatsapp\WhatsappTemplateDrafts::class);
+        $draft = collect($drafts->all($c))->firstWhere('event', 'shipment_delivered');
+        $this->assertSame('https://sportoonline.com/tr/degerlendir/{{1}}', $draft['button']['url']);
+        $this->assertSame('https://sportoonline.com/tr/degerlendir/ornek', $draft['button']['example_url']);
+
+        $body = ['type' => 'BODY', 'text' => '{{1}} numaralı siparişin {{2}} numaralı paketi teslim edildi.'];
+        $buttons = ['type' => 'BUTTONS', 'buttons' => [['type' => 'URL', 'text' => 'Siparişi Değerlendir', 'url' => $draft['button']['url']]]];
+        DB::table('whatsapp_templates')->insert([
+            'connection_id' => $c->id, 'name' => $template, 'language' => 'tr', 'category' => 'UTILITY',
+            'status' => 'APPROVED', 'checked_at' => now(), 'content_hash' => hash('sha256', $template),
+            'components' => json_encode([$body, ['type' => 'BUTTONS', 'buttons' => [['type' => 'URL', 'url' => 'https://example.com/']]]]),
+        ]);
+        $this->assertSame('INCOMPATIBLE', $templates->inventory($c)['statuses']['shipment_delivered']);
+        $this->assertNull($templates->approved($c->id, $template, 2));
+        DB::table('whatsapp_templates')->update(['components' => json_encode([$body, $buttons, ['type' => 'HEADER', 'format' => 'IMAGE']])]);
+        $this->assertNull($templates->approved($c->id, $template, 2));
+        DB::table('whatsapp_templates')->update(['components' => json_encode([$body, $buttons])]);
+        $this->assertNotNull($templates->approved($c->id, $template, 2));
+
+        \Illuminate\Support\Facades\Schema::create('order_masters', function ($table) {
+            $table->id();
+        });
+        \Illuminate\Support\Facades\Schema::create('cargo_shipments', function ($table) {
+            $table->id();
+            $table->string('status');
+        });
+        DB::table('order_masters')->insert(['id' => 41]);
+        DB::table('cargo_shipments')->insert(['id' => 89, 'status' => 'delivered']);
+        app(WhatsappConsentService::class)->save(1, 'order:41', '+905321234567', true, 'test');
+        $master = new \App\Models\OrderMaster(['customer_id' => 1]);
+        $master->id = 41;
+        $order = new \App\Models\Order;
+        $order->id = 56;
+        $order->setRelation('orderMaster', $master);
+        $shipment = new \App\Models\CargoShipment(['status' => 'delivered']);
+        $shipment->id = 89;
+        $shipment->setRelation('order', $order);
+        app(\App\Services\Whatsapp\WhatsappEventService::class)->shipment($shipment);
+        $message = WhatsappMessage::where('event_type', 'shipment_delivered')->sole();
+
+        Http::fake(['*' => Http::sequence()->push(['messages' => [['id' => 'wamid.review']]])->push(['messages' => [['id' => 'wamid.review-pilot']]])]);
+        $sender = app(WhatsappSender::class);
+        $sender->send($message->id);
+        $this->assertSame('accepted', $message->fresh()->status);
+
+        $this->travel(7)->seconds();
+        $pilot = $this->message($c);
+        $pilot->update(['event_type' => 'pilot_test', 'template_name' => $template, 'payload' => ['parameters' => ['12345', '12346']]]);
+        $sender->send($pilot->id);
+        $this->assertSame('accepted', $pilot->fresh()->status);
+
+        $requests = Http::recorded();
+        $this->assertCount(2, $requests);
+        foreach (['56', 'ornek'] as $index => $suffix) {
+            $components = $requests[$index][0]['template']['components'];
+            $this->assertSame('body', $components[0]['type']);
+            $this->assertSame(['type' => 'button', 'sub_type' => 'url', 'index' => '0',
+                'parameters' => [['type' => 'text', 'text' => $suffix]]], $components[1]);
+        }
+        $this->assertSame(['41', '56'], array_column($requests[0][0]['template']['components'][0]['parameters'], 'text'));
+    }
+
     public function test_ready_outbox_is_only_dispatched_after_commit(): void
     {
         $c = $this->connection();

@@ -6,6 +6,9 @@
 
 ## WhatsApp Business müşteri bildirimleri — 2026-11-08
 
+- [X] 2026-12-02 — Teslimat mesajının değerlendirme sayfası ve Şablonlar sekmesindeki Meta düğme ayarları canlıda. Örnek sayfa HTTP 200, mobil giriş bağlantısı siparişe dönüş adresini koruyor. WhatsApp gönderim bileşenleri taklit edilen Meta API ile doğrulandı. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
+- [~] Meta’da uygulamanın beklediği altı Türkçe şablon henüz yok. Teslimat şablonu için [örnek bağlantı](https://sportoonline.com/tr/degerlendir/ornek) hazır. Meta başvurusu, eşitleme ve pilot teslimat doğrulaması bekliyor. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
+
 - [X] 2026-12-02 — Ayarlar ve Şablonlar canlıda doğrulandı. Canlı API 7 taslak, 1 Meta onaylı şablon ve 1 kayıtlı pilot alıcı döndürdü. Ödeme onayı için gerçek şablon metniyle pilot önizleme üretildi. [PR #45](https://github.com/Orhanguezel/quickecommerce/pull/45).
 - [~] Beş sipariş şablonu ve destek takibi Meta başvurusu bekliyor. Şablonlar sekmesinde başvuru bilgileri kopyalanabilir. [PR #45](https://github.com/Orhanguezel/quickecommerce/pull/45).
 
