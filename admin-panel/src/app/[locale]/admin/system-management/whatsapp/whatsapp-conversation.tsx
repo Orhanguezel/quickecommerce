@@ -248,7 +248,7 @@ export function WhatsappConversation({ thread, anchor, mobileOpen, ready, accoun
         </dl>
       ) : (
         <>
-          <div ref={timeline} aria-label="Mesaj geçmişi" className={cn(styles.chat, "min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-5")}>
+          <div ref={timeline} aria-label="Mesaj geçmişi" className={cn(styles.chat, "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5")}>
             {historyQuery.isPending && <p className={styles.listNotice}>Konuşma yükleniyor…</p>}
             {historyQuery.isError && <p role="alert" className={styles.listNotice}>Konuşma yüklenemedi.</p>}
             {oldest && <div className="mb-3 text-center">

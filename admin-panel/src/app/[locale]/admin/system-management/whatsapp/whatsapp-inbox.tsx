@@ -141,7 +141,7 @@ export default function WhatsappInbox({ ready, accountPhone }: { ready: boolean;
             </div>
           )}
         </div>
-        <div className={cn("min-h-0 min-w-0 flex-col", mobileOpen ? "flex" : "hidden md:flex")}>
+        <div className={cn("min-h-0 min-w-0 flex-col bg-card", mobileOpen ? cn("flex", styles.mobilePane) : "hidden md:flex")}>
           {selected ? (
             <WhatsappConversation key={selected.key} thread={selected} anchor={selection?.id ?? selected.id}
               mobileOpen={mobileOpen} ready={ready} accountPhone={accountPhone} back={back}
