@@ -28,7 +28,7 @@ final class WhatsappTemplateDrafts
             [self::ORDER, self::SUBORDER, ['Kargo firması', 'Yurtiçi Kargo'], ['Takip numarası', '123456789']],
         ],
         'shipment_delivered' => [
-            'Sportoonline siparişiniz {{1}} için {{2}} numaralı alt siparişin paketi kargo firması tarafından teslim edildi olarak bildirildi. Paket size ulaşmadıysa bu mesaja yanıt verebilirsiniz.',
+            'Sportoonline siparişiniz {{1}} için {{2}} numaralı alt siparişin paketi kargo firması tarafından teslim edildi olarak bildirildi. Teslim aldığınız ürünleri değerlendirmek için aşağıdaki düğmeyi kullanabilirsiniz. Paket size ulaşmadıysa bu mesaja yanıt verebilirsiniz.',
             [self::ORDER, self::SUBORDER],
         ],
         'order_cancelled' => [
@@ -91,8 +91,33 @@ final class WhatsappTemplateDrafts
             'name' => $name,
             'body' => $body,
             'variables' => array_map(fn ($variable) => ['label' => $variable[0], 'sample' => $variable[1]], $variables),
+            'button' => $this->button($event),
             'saved_at' => $savedAt,
             'revision' => hash('sha256', json_encode([$body, $savedAt], JSON_THROW_ON_ERROR)),
+        ];
+    }
+
+    private function button(string $event): ?array
+    {
+        if ($event === 'shipment_delivered') {
+            return [
+                'label' => 'Siparişi Değerlendir',
+                'type' => 'dynamic',
+                'url' => WhatsappReviewLink::url(),
+                'example_url' => WhatsappReviewLink::url(WhatsappReviewLink::EXAMPLE),
+            ];
+        }
+
+        $label = match ($event) {
+            'shipment_dispatched' => 'Siparişi Takip Et',
+            'cod_order_accepted', 'order_cancelled', 'refund_confirmed' => 'Siparişlerimi Gör',
+            default => null,
+        };
+
+        return $label === null ? null : [
+            'label' => $label,
+            'type' => 'static',
+            'url' => rtrim(config('app.frontend_url'), '/').'/tr/siparislerim',
         ];
     }
 

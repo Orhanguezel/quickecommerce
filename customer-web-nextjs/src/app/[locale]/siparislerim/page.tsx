@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { ROUTES } from "@/config/routes";
+import { redirect } from "@/i18n/routing";
+import { AUTH_TOKEN_KEY } from "@/lib/constants";
 import { getTranslations } from "next-intl/server";
 import { OrdersClient } from "./orders-client";
 
@@ -22,6 +26,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function OrdersPage({ params }: Props) {
   const { locale } = await params;
+  if (!(await cookies()).get(AUTH_TOKEN_KEY)?.value) {
+    redirect({ href: { pathname: ROUTES.LOGIN, query: { redirect: ROUTES.ORDERS } }, locale });
+  }
   const orderT = await getTranslations({ locale, namespace: "order" });
   const commonT = await getTranslations({ locale, namespace: "common" });
 

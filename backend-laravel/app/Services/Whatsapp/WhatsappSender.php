@@ -60,6 +60,10 @@ final class WhatsappSender
                 return 'consent_changed';
             }
         }
+        if ($m->template_name && WhatsappReviewLink::isTemplate($m->template_name)
+            && $m->event_type !== 'pilot_test' && ! $m->order_id) {
+            return 'order_missing';
+        }
         if (! $this->templates->approved($c->id, $m->template_name, count($m->payload['parameters'] ?? []), $m->payload['template_hash'] ?? null)) {
             return 'template_unavailable';
         }
@@ -169,6 +173,18 @@ final class WhatsappSender
         $template = ['name' => $m->template_name, 'language' => ['code' => 'tr']];
         if ($m->payload['parameters']) {
             $template['components'] = [['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $m->payload['parameters'])]];
+        }
+
+        if (WhatsappReviewLink::isTemplate($m->template_name)) {
+            $template['components'][] = [
+                'type' => 'button',
+                'sub_type' => 'url',
+                'index' => '0',
+                'parameters' => [[
+                    'type' => 'text',
+                    'text' => $m->event_type === 'pilot_test' ? WhatsappReviewLink::EXAMPLE : (string) $m->order_id,
+                ]],
+            ];
         }
 
         return $p + ['type' => 'template', 'template' => $template];

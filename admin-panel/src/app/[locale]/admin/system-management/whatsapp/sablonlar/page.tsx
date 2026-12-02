@@ -18,6 +18,7 @@ type Draft = {
   body: string;
   revision: string;
   variables: { label: string; sample: string }[];
+  button?: { label: string; type: "dynamic" | "static"; url: string; example_url?: string } | null;
 };
 type MetaTemplate = { id: number; name: string; language: string; category: string; status: string };
 
@@ -38,6 +39,7 @@ function DraftEditor({ draft, provider, manageUrl, onSave, onReload }: {
   const valid = !!body.trim() && matches.length === draft.variables.length &&
     matches.every((number, index) => number === index + 1) &&
     !/[{}]/.test(body.replace(/\{\{[1-9][0-9]*\}\}/g, ""));
+  const { button } = draft;
   const preview = body.replace(/\{\{([1-9][0-9]*)\}\}/g, (token, number) => draft.variables[Number(number) - 1]?.sample ?? token);
 
   return (
@@ -93,6 +95,29 @@ function DraftEditor({ draft, provider, manageUrl, onSave, onReload }: {
             <h3 id="wa-draft-preview" className="text-sm font-medium">Önizleme</h3>
             <p className="whitespace-pre-wrap break-words rounded-lg bg-primary/10 p-3 text-sm">{preview}</p>
           </section>
+          <section className="grid gap-2 rounded-lg border p-4 text-sm" aria-label="Meta düğme ayarı">
+            <h3 className="font-medium">Meta düğme ayarı</h3>
+            {button ? (
+              <>
+                <p>İnternet sitesini ziyaret et → {button.type === "dynamic" ? "Dinamik" : "Sabit"} → {button.label}</p>
+                <dl className="grid gap-2">
+                  <div>
+                    <dt className="text-muted-foreground">İnternet sitesi URL’si</dt>
+                    <dd><code className="break-all">{button.url}</code></dd>
+                  </div>
+                  {button.example_url && (
+                    <div>
+                      <dt className="text-muted-foreground">Örnek internet adresi (URL)</dt>
+                      <dd><a href={button.example_url} target="_blank" rel="noopener noreferrer" className="break-all underline">{button.example_url}</a></dd>
+                    </div>
+                  )}
+                </dl>
+              </>
+            ) : <p>Düğme gerekmez.</p>}
+            {draft.event === "shipment_delivered" && (
+              <p className="text-muted-foreground">Başlığı boş bırakın veya metin başlığı kullanın. Düğmedeki değişkeni mesaj metnindeki değişkenlerden ayrı girin.</p>
+            )}
+          </section>
           <div className="flex flex-wrap justify-end gap-2">
             {conflict && <Button type="button" variant="outline" onClick={() => void onReload()}>Güncel taslağı yükle</Button>}
             <Button type="button" variant="outline" className="gap-2" disabled={!valid} onClick={async () => {
@@ -109,6 +134,15 @@ function DraftEditor({ draft, provider, manageUrl, onSave, onReload }: {
                 await navigator.clipboard.writeText([
                   `Ad: ${draft.name}`, "Kategori: Utility", "Dil: Türkçe (tr)", "", body.trim(),
                   ...(samples.length ? ["", "Örnek değişkenler", ...samples] : []),
+                  "",
+                  "Başlık: Boş veya sabit metin",
+                  ...(button ? [
+                    "Eylem türü: İnternet sitesini ziyaret et",
+                    `Düğme metni: ${button.label}`,
+                    `URL türü: ${button.type === "dynamic" ? "Dinamik" : "Sabit"}`,
+                    `İnternet sitesi URL’si: ${button.url}`,
+                    ...(button.example_url ? [`Örnek internet adresi (URL): ${button.example_url}`] : []),
+                  ] : ["Düğme: Gerekmez"]),
                 ].join("\n"));
                 setNotice("Meta başvuru bilgileri kopyalandı.");
               } catch {

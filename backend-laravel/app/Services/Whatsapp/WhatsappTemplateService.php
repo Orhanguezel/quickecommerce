@@ -84,11 +84,23 @@ final class WhatsappTemplateService
         if ($numbers !== ($count ? range(1, $count) : [])) {
             return false;
         }
+        $reviewButton = false;
         foreach ($components as $component) {
+            if (($component['type'] ?? '') === 'BUTTONS' && WhatsappReviewLink::isTemplate($template->name)) {
+                $buttons = $component['buttons'] ?? [];
+                if ($reviewButton || count($buttons) !== 1 || ($buttons[0]['type'] ?? null) !== 'URL'
+                    || ($buttons[0]['url'] ?? null) !== WhatsappReviewLink::url()) {
+                    return false;
+                }
+                $reviewButton = true;
+
+                continue;
+            }
+
             if (($component['type'] ?? '') !== 'BODY' && (str_contains(json_encode($component), '{{') || in_array($component['format'] ?? '', ['IMAGE', 'DOCUMENT', 'VIDEO', 'LOCATION']))) {
                 return false;
             }
         }
-        return ! preg_match('/\{\{[^0-9]/', $body['text']);
+        return (! WhatsappReviewLink::isTemplate($template->name) || $reviewButton) && ! preg_match('/\{\{[^0-9]/', $body['text']);
     }
 }
