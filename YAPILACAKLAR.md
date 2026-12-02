@@ -6,7 +6,7 @@
 
 ## Müşteri hesabı ve sipariş merkezi
 
-- [X] 2026-12-02 — Minimum çek eşiği 5.000 kullanılabilir puana (50 TL) çıkarıldı. Hesap, koşullar sayfası ve değerlendirme e-postası aynı sadakat ayarlarını kullanıyor. Ana sayfadaki eski kampanya rakamları ve Türkçe/İngilizce üst şerit metinleri güncellendi. 4.999 puan reddedildi, 5.000 puanın 50 TL çeke dönüştüğü izole PHPUnit testinde doğrulandı.
+- [X] 2026-12-02 — Minimum çek eşiği 5.000 kullanılabilir puana (50 TL) çıkarıldı. Hesap, koşullar sayfası ve değerlendirme e-postası aynı sadakat ayarlarını kullanıyor. Ana sayfadaki eski kampanya rakamları ve Türkçe/İngilizce üst şerit metinleri güncellendi. 4.999 puan reddedildi, 5.000 puanın 50 TL çeke dönüştüğü izole PHPUnit testinde doğrulandı. [PR #50](https://github.com/Orhanguezel/quickecommerce/pull/50).
 
 - [X] 2026-12-02 — Değerlendirmelerim, Puanlarım ve Puan Programı Koşulları güncellendi. 1.000 puan 10 TL indirim çeki karşılığıdır. Kupon veya sepet kampanyası uygulanan siparişler alışveriş ve değerlendirme puanı kazandırmaz. Puan çeki için mevcut kampanya/kupon birleştirme kontrolü doğrulandı. Kampanya API’si ve koşullar sayfası canlıda doğrulandı. PHPUnit 43 test geçti. [PR #49](https://github.com/Orhanguezel/quickecommerce/pull/49).
 
