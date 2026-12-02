@@ -12,6 +12,7 @@ return [
     'support_followup_template' => 'sportoonline_support_followup_v1',
     'ai_support_admin_phone' => env('WHATSAPP_AI_SUPPORT_ADMIN_PHONE'),
     'ai_support_admin_template' => 'sportoonline_ai_support_admin_v1',
+    'ai_replies_since' => env('WHATSAPP_AI_REPLIES_SINCE'),
     'events' => [
         'payment_confirmed' => ['template' => 'sportoonline_payment_confirmed_v1', 'parameters' => 3, 'ttl_hours' => 24],
         'cod_order_accepted' => [

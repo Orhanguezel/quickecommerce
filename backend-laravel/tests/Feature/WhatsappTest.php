@@ -18,6 +18,8 @@ use Tests\TestCase;
 
 class WhatsappTest extends TestCase
 {
+    private ?string $aiTestStorage = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +28,15 @@ class WhatsappTest extends TestCase
         (require database_path('migrations/2026_11_08_170000_create_whatsapp_tables.php'))->up();
         Queue::fake();
         Http::preventStrayRequests();
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->aiTestStorage !== null) {
+            \Illuminate\Support\Facades\File::deleteDirectory($this->aiTestStorage);
+        }
+
+        parent::tearDown();
     }
 
     private function connection(): WhatsappConnection
@@ -388,6 +399,140 @@ class WhatsappTest extends TestCase
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             $this->assertSame(403, $e->getStatusCode());
         }
+    }
+
+    private function enableAiReplies(): void
+    {
+        $this->aiTestStorage = sys_get_temp_dir().'/sportoonline-whatsapp-ai-'.Str::uuid();
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($this->aiTestStorage);
+        touch($this->aiTestStorage.'/installed');
+        $this->app->useStoragePath($this->aiTestStorage);
+        (require database_path('migrations/2024_08_19_101423_create_settings_table.php'))->up();
+        (require database_path('migrations/2024_09_01_040725_create_common_table.php'))->up();
+        config([
+            'whatsapp.ai_replies_since' => now()->subMinutes(2)->toIso8601String(),
+            'whatsapp.ai_support_admin_phone' => '+905321234567',
+        ]);
+        com_option_update('com_ai_chat_enabled', 'on');
+        com_option_update('com_ai_chat_active_provider', 'openai');
+        com_option_update('com_ai_chat_model', 'gpt-6-luna');
+        com_option_update('com_ai_chat_system_prompt', 'Her zaman nazik ol.');
+        app(\App\Services\OpenAI\OpenAiCredentials::class)->save('sk-fake-local-test-key');
+    }
+
+    private function inboundAiText(string $providerId, string $text, string $number = '905551234567', ?int $timestamp = null): void
+    {
+        $json = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '123', 'changes' => [['value' => [
+            'metadata' => ['phone_number_id' => '456'],
+            'messages' => [['id' => $providerId, 'from' => $number, 'type' => 'text',
+                'timestamp' => $timestamp ?? now()->timestamp, 'text' => ['body' => $text]]],
+        ]]]]]], JSON_THROW_ON_ERROR);
+        $request = \Illuminate\Http\Request::create('/api/v1/webhooks/whatsapp', 'POST', [], [], [],
+            ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $json, 'test-secret')], $json);
+        $this->assertSame(200, app(\App\Http\Controllers\Api\V1\Whatsapp\WebhookController::class)->receive($request)->getStatusCode());
+    }
+
+    public function test_whatsapp_ai_uses_shared_knowledge_and_same_thread_context_then_sends_once(): void
+    {
+        $this->connection();
+        $this->enableAiReplies();
+        (require base_path('Modules/Chat/database/migrations/2026_02_13_100001_create_ai_chat_knowledge_table.php'))->up();
+        \Illuminate\Support\Facades\Schema::create('payment_gateways', function ($table) {
+            $table->id();
+            $table->string('name');
+            $table->boolean('status');
+            $table->boolean('is_test_mode');
+        });
+        \Illuminate\Support\Facades\Schema::create('products', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('store_id');
+            $table->string('name');
+            $table->string('slug');
+            $table->boolean('status');
+            $table->softDeletes();
+        });
+        \Illuminate\Support\Facades\Schema::create('stores', function ($table) {
+            $table->id();
+            $table->string('subscription_type');
+            $table->softDeletes();
+        });
+        \Illuminate\Support\Facades\Schema::create('store_subscriptions', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('store_id');
+            $table->boolean('status');
+            $table->date('expire_date');
+            $table->integer('order_limit');
+            $table->softDeletes();
+        });
+        \Modules\Chat\app\Models\AiChatKnowledge::create([
+            'category' => 'shipping', 'question' => 'Teslimat nedir?', 'answer' => 'Doğrulanan kargo bilgisi.', 'is_active' => true,
+        ]);
+        // Same-thread context predates activation. A separate customer's record is never supplied to the model.
+        $this->inboundAiText('wamid.history', 'Daha önce kargo sormuştum.', timestamp: now()->subMinutes(4)->timestamp);
+        $this->inboundAiText('wamid.other', 'BAŞKA MÜŞTERİ', '905531234567', now()->subMinutes(4)->timestamp);
+        $this->inboundAiText('wamid.current', 'Teslimat nedir? e-posta: test@example.com');
+        $this->inboundAiText('wamid.current', 'Teslimat nedir? e-posta: test@example.com');
+        Queue::assertPushed(\App\Jobs\SendWhatsappMessageJob::class, 1);
+        $outgoing = WhatsappMessage::where('event_type', 'ai_reply')->sole();
+
+        Http::fake([
+            'api.openai.com/*' => Http::response(['choices' => [['message' => ['content' => 'Doğrulanan kargo bilgisi.']]], 'model' => 'gpt-6-luna']),
+            'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.ai-out']]]),
+        ]);
+        $this->travel(4)->seconds();
+        app(WhatsappSender::class)->send($outgoing->id);
+        app(WhatsappSender::class)->send($outgoing->id);
+
+        Http::assertSent(fn ($call) => str_contains($call->url(), 'api.openai.com')
+            && str_contains($call['messages'][0]['content'], 'Her zaman nazik ol.')
+            && str_contains($call['messages'][0]['content'], 'Doğrulanan kargo bilgisi.')
+            && str_contains(json_encode($call['messages'], JSON_UNESCAPED_UNICODE), 'Daha önce kargo sormuştum.')
+            && !str_contains(json_encode($call['messages'], JSON_UNESCAPED_UNICODE), 'BAŞKA MÜŞTERİ')
+            && !str_contains(json_encode($call['messages']), 'test@example.com'));
+        Http::assertSent(fn ($call) => str_contains($call->url(), 'graph.facebook.com') && $call['to'] === '905551234567' && $call['context']['message_id'] === 'wamid.current'
+            && str_contains($call['text']['body'], 'Doğrulanan kargo bilgisi.')
+            && str_contains($call['text']['body'], 'https://wa.me/905321234567'));
+        Http::assertSentCount(2);
+        $this->assertSame('accepted', $outgoing->fresh()->status);
+    }
+
+    public function test_whatsapp_ai_pauses_for_human_support_and_respects_opt_out(): void
+    {
+        $this->connection();
+        $this->enableAiReplies();
+        \Illuminate\Support\Facades\Schema::create('users', function ($table) {
+            $table->id();
+            $table->string('activity_scope');
+            $table->boolean('status');
+            $table->softDeletes();
+        });
+        $this->inboundAiText('wamid.stop', 'DUR', '905531234567');
+        $this->inboundAiText('wamid.blocked', 'Merhaba', '905531234567');
+        $this->inboundAiText('wamid.agent', 'TEMSİLCİ');
+        $this->inboundAiText('wamid.agent-next', 'Siparişim için yardım istiyorum.');
+        $row = WhatsappMessage::where('direction', 'outbound')->sole();
+        $this->assertSame('ai_handoff', $row->event_type);
+
+        Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.handoff']]])]);
+        app(WhatsappSender::class)->send($row->id);
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($call) => $call['to'] === '905551234567' && str_contains($call['text']['body'], 'destek ekibimiz'));
+        $this->assertSame('accepted', $row->fresh()->status);
+    }
+
+    public function test_whatsapp_ai_cancels_a_prepared_job_if_staff_takes_over(): void
+    {
+        $connection = $this->connection();
+        $this->enableAiReplies();
+        $this->inboundAiText('wamid.staff', 'Kargo konusunda bir sorum var.');
+        $row = WhatsappMessage::where('event_type', 'ai_reply')->sole();
+
+        $this->message($connection)->update(['recipient' => $row->recipient, 'actor_id' => 1, 'status' => 'pending']);
+        $this->travel(4)->seconds();
+        app(WhatsappSender::class)->send($row->id);
+        Http::assertNothingSent();
+        $this->assertSame('suppressed', $row->fresh()->status);
+        $this->assertSame('human_support_active', $row->fresh()->reason);
     }
 
     public function test_reconnect_invalidates_old_messages_and_preserves_secret_encryption(): void

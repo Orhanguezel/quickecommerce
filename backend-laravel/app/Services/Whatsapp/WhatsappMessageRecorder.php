@@ -5,6 +5,7 @@ namespace App\Services\Whatsapp;
 use App\Jobs\SendWhatsappMessageJob;
 use App\Models\WhatsappConnection;
 use App\Models\WhatsappMessage;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -36,11 +37,11 @@ final class WhatsappMessageRecorder
         return $message;
     }
 
-    public function queue(string $id): void
+    public function queue(string $id, ?DateTimeInterface $availableAt = null): void
     {
-        DB::afterCommit(function () use ($id) {
+        DB::afterCommit(function () use ($id, $availableAt) {
             try {
-                SendWhatsappMessageJob::dispatch($id)->onConnection('database')->onQueue(config('whatsapp.queue'));
+                SendWhatsappMessageJob::dispatch($id)->onConnection('database')->onQueue(config('whatsapp.queue'))->delay($availableAt);
             } catch (\Throwable) {
                 logger()->warning('whatsapp_dispatch_deferred', ['message_id' => $id]);
             }

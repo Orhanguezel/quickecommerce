@@ -15,6 +15,7 @@ final class WhatsappSender
         $manualReply = $m->actor_id !== null && in_array($m->event_type, ['reply', 'media'], true);
         $supportFollowup = $m->actor_id !== null && $m->event_type === WhatsappFollowup::EVENT;
         $aiSupportAlert = $m->event_type === WhatsappAiSupportAlert::EVENT;
+        $aiReply = in_array($m->event_type, [WhatsappAiReply::REPLY, WhatsappAiReply::HANDOFF], true);
         if ($aiSupportAlert && (
             ! WhatsappAiSupportAlert::phone() || $m->recipient !== WhatsappAiSupportAlert::phone()
             || $m->template_name !== config('whatsapp.ai_support_admin_template') || empty($m->payload['template_hash'])
@@ -34,12 +35,15 @@ final class WhatsappSender
             return 'opted_out';
         }
         $requiresPilot = (! $manualReply && $c->pilot_mode) || $m->event_type === 'pilot_test';
-        if ($requiresPilot && ! $aiSupportAlert && ! in_array($m->recipient, $c->pilot_numbers ?? [], true)) {
+        if ($requiresPilot && ! $aiSupportAlert && ! $aiReply && ! in_array($m->recipient, $c->pilot_numbers ?? [], true)) {
             return 'outside_pilot';
         }
         if (! $c->subscribed || ! ($c->health['connected'] ?? false) || ($c->health['messaging_status'] ?? '') !== 'AVAILABLE'
             || ! $c->checked_at || $c->checked_at->lt(now()->subMinutes(config('whatsapp.health_ttl_minutes')))) {
             return 'connection_not_ready';
+        }
+        if ($aiReply) {
+            return app(WhatsappAiReply::class)->gate($m, $c);
         }
         if (in_array($m->event_type, ['reply', 'media', 'auto_reply'])) {
             $last = WhatsappMessage::where(['connection_id' => $c->id, 'recipient' => $m->recipient, 'direction' => 'inbound'])->max('provider_at');
@@ -105,6 +109,7 @@ final class WhatsappSender
 
     public function send(string $id): void
     {
+        app(WhatsappAiReply::class)->prepare($id, $this);
         $claim = DB::transaction(function () use ($id) {
             $m = WhatsappMessage::whereKey($id)->lockForUpdate()->first();
             if (! $m || ! in_array($m->status, ['pending', 'retry_wait']) || $m->next_attempt_at?->isFuture()) {
@@ -116,6 +121,9 @@ final class WhatsappSender
                 $temporary = $reason === 'connection_not_ready' && ! $m->expires_at?->isPast();
                 $m->update(['status' => $temporary ? 'retry_wait' : 'suppressed', 'reason' => $reason, 'next_attempt_at' => now()->addMinute()]);
 
+                return null;
+            }
+            if (in_array($m->event_type, [WhatsappAiReply::REPLY, WhatsappAiReply::HANDOFF], true) && blank($m->payload['body'] ?? null)) {
                 return null;
             }
             $recentForRecipient = WhatsappMessage::where('connection_id', $c->id)->where('recipient', $m->recipient)->where('direction', 'outbound')
@@ -173,7 +181,7 @@ final class WhatsappSender
     {
         $p = ['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'biz_opaque_callback_data' => $m->id, 'to' => ltrim($m->recipient, '+')];
         if (! empty($m->payload['reply_to'])) { $p['context'] = ['message_id' => $m->payload['reply_to']]; }
-        if (in_array($m->event_type, ['reply', 'auto_reply'])) {
+        if (in_array($m->event_type, ['reply', 'auto_reply', WhatsappAiReply::REPLY, WhatsappAiReply::HANDOFF])) {
             return $p + ['type' => 'text', 'text' => ['body' => $m->payload['body'], 'preview_url' => false]];
         }
         if ($m->event_type === 'media') {
