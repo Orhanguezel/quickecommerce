@@ -119,6 +119,72 @@ class WhatsappTest extends TestCase
         $this->assertSame('accepted', $queued->fresh()->status);
     }
 
+    public function test_ai_support_template_sends_once_and_only_to_configured_admin_without_a_customer_window(): void
+    {
+        $connection = $this->connection();
+        $phone = '+905550907070';
+        config(['whatsapp.ai_support_admin_phone' => $phone]);
+        $alert = app(\App\Services\Whatsapp\WhatsappAiSupportAlert::class);
+        $sender = app(WhatsappSender::class);
+        $name = config('whatsapp.ai_support_admin_template');
+
+        $this->assertFalse($alert->status()['ready']);
+        $this->assertNull($alert->record(38));
+        Queue::assertNothingPushed();
+
+        $components = json_encode([['type' => 'BODY', 'text' => 'Yeni canlı destek talebi. Konuşma {{1}} için paneli açın.']]);
+        DB::table('whatsapp_templates')->insert([
+            'connection_id' => $connection->id, 'name' => $name, 'language' => 'tr', 'category' => 'UTILITY',
+            'status' => 'APPROVED', 'components' => $components, 'content_hash' => hash('sha256', $components), 'checked_at' => now(),
+        ]);
+
+        $this->assertTrue($alert->status()['ready']);
+        $message = $alert->record(38);
+        $this->assertSame($message->id, $alert->record(38)->id);
+        Queue::assertPushed(\App\Jobs\SendWhatsappMessageJob::class, 1);
+        $this->assertNull($sender->gate($message, $connection));
+        $this->assertSame('invalid_admin_alert', $sender->gate($message->replicate()->forceFill(['recipient' => '+905321234567']), $connection));
+
+        Http::fake(['*' => Http::response(['messages' => [['id' => 'wamid.admin-handoff']]])]);
+        $sender->send($message->id);
+        Http::assertSent(fn ($call) => $call['to'] === ltrim($phone, '+')
+            && $call['type'] === 'template' && $call['template']['name'] === $name
+            && $call['template']['components'][0]['parameters'] === [['type' => 'text', 'text' => '38']]);
+        $this->assertSame('accepted', $message->fresh()->status);
+    }
+
+    public function test_ai_conversations_show_latest_message_and_filter_across_the_archive(): void
+    {
+        $schema = \Illuminate\Support\Facades\Schema::getFacadeRoot();
+        $schema->create('customers', function ($table) {
+            $table->id();
+            $table->string('first_name');
+            $table->string('last_name');
+            $table->string('email');
+            $table->softDeletes();
+        });
+        $migrations = base_path('Modules/Chat/database/migrations/');
+        (require $migrations.'2026_02_13_100002_create_ai_chat_conversations_table.php')->up();
+        (require $migrations.'2026_02_13_100003_create_ai_chat_messages_table.php')->up();
+        (require $migrations.'2026_06_02_120000_add_support_notified_at_to_ai_chat_conversations.php')->up();
+
+        $guest = \Modules\Chat\app\Models\AiChatConversation::create(['session_id' => 'guest', 'status' => 'active', 'support_notified_at' => now()]);
+        $member = DB::table('customers')->insertGetId(['first_name' => 'Test', 'last_name' => 'Müşteri', 'email' => 'example@example.com']);
+        $user = \Modules\Chat\app\Models\AiChatConversation::create(['session_id' => 'member', 'status' => 'active', 'customer_id' => $member]);
+        $user->messages()->create(['role' => 'user', 'content' => 'Teslimat']);
+        $guest->messages()->create(['role' => 'user', 'content' => 'Kargo sorusu']);
+        $latest = $guest->messages()->create(['role' => 'assistant', 'content' => 'Destek ekibine ulaşabilirsiniz.']);
+
+        $controller = app(\Modules\Chat\app\Http\Controllers\Api\AdminAiChatSettingsController::class);
+        $get = fn (array $filters) => $controller->conversations(\Illuminate\Http\Request::create('/', 'GET', $filters))->getData(true)['data'];
+        $this->assertSame(2, $get(['per_page' => 1])['total']);
+        $this->assertSame(1, $get(['filter' => 'support'])['total']);
+        $this->assertSame($user->id, $get(['filter' => 'account'])['data'][0]['id']);
+        $this->assertSame($guest->id, $get(['search' => 'Kargo sorusu'])['data'][0]['id']);
+        $this->assertSame($latest->id, $get(['search' => '#'.$guest->id])['data'][0]['latest_message']['id']);
+        $this->assertSame(2, $get(['filter' => 'guest'])['data'][0]['messages_count']);
+    }
+
     public function test_secrets_and_bodies_are_encrypted_and_hidden(): void
     {
         $c = $this->connection();

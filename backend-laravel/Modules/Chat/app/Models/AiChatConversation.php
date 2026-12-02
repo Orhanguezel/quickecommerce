@@ -25,6 +25,11 @@ class AiChatConversation extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    public function latestMessage()
+    {
+        return $this->hasOne(AiChatMessage::class, 'conversation_id')->latestOfMany();
+    }
+
     public function messages()
     {
         return $this->hasMany(AiChatMessage::class, 'conversation_id');

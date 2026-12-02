@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Bot, X, Send, Trash2, Sparkles } from "lucide-react";
+import { Bot, X, Send, Trash2, Sparkles, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { isOrderCenterPath } from "@/config/routes";
 import { useChatWidgetStore } from "@/stores/chat-widget-store";
-import { useAiChatSendMutation } from "@/modules/ai-chat/ai-chat.service";
+import { useAiChatSendMutation, useAiChatStatusQuery } from "@/modules/ai-chat/ai-chat.service";
 
 export function ChatWidget() {
   const t = useTranslations("chat_widget");
@@ -26,6 +26,11 @@ export function ChatWidget() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const sendMutation = useAiChatSendMutation();
+  const { data: chatStatus } = useAiChatStatusQuery(isOpen && !isOrderCenterPath(pathname));
+  const supportPhone = chatStatus?.whatsapp_support_phone;
+  const whatsappUrl = supportPhone && /^\+[1-9]\d{7,14}$/.test(supportPhone)
+    ? `https://wa.me/${supportPhone.slice(1)}?text=${encodeURIComponent(t("whatsapp_message"))}`
+    : null;
 
   const handleSend = async () => {
     const trimmed = input.trim();
@@ -174,6 +179,13 @@ export function ChatWidget() {
 
           {/* Input Area */}
           <div className="border-t bg-card p-3">
+            {whatsappUrl && (
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer"
+                className="mb-2 flex min-h-9 items-center justify-center gap-2 rounded-lg border border-emerald-700/25 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700 dark:bg-emerald-950 dark:text-emerald-200">
+                <MessageCircle className="size-4" aria-hidden="true" />
+                {t("whatsapp_support")}
+              </a>
+            )}
             {messages.length > 0 && (
               <div className="mb-2 flex justify-end">
                 <button

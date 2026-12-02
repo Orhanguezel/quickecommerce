@@ -1,5 +1,7 @@
 "use client";
 
+import AiChatHistory from "./AiChatHistory";
+import { ExternalLink, MessageCircle } from "lucide-react";
 import CardSkletonLoader from "@/components/molecules/CardSkletonLoader";
 import multiLang from "@/components/molecules/multiLang.json";
 import { SubmitButton } from "@/components/blocks/shared";
@@ -12,8 +14,6 @@ import {
   useAiChatKnowledgeListQuery,
   useAiChatKnowledgeStatusMutation,
   useAiChatKnowledgeUpdateMutation,
-  useAiChatConversationMessagesQuery,
-  useAiChatConversationsQuery,
   useAiChatSettingsQuery,
   useAiChatSettingsStoreMutation,
   useChatSettingsQuery,
@@ -54,6 +54,8 @@ const buildEmptyKnowledgeTranslations = (langs: Array<any>, primaryLangId: strin
 
 const ChatSettingsForm = () => {
   const aiManagement = useTranslations("openai_management");
+  const chat = useTranslations("chat_center");
+  const [tab, setTab] = useState("conversations");
   const languageTabs = useMemo(() => {
     const list = Array.isArray(multiLang) ? (multiLang as Array<any>) : [];
     return list.filter((l) => String(l?.id || "").length > 0);
@@ -87,11 +89,6 @@ const ChatSettingsForm = () => {
   const [knowledgeSearch, setKnowledgeSearch] = useState("");
   const [knowledgeViewMode, setKnowledgeViewMode] = useState<ViewMode>("form");
   const [activeKnowledgeLang, setActiveKnowledgeLang] = useState("tr");
-  const [conversationPage, setConversationPage] = useState(1);
-  const [conversationPerPage, setConversationPerPage] = useState(20);
-  const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null);
-  const [messagePage, setMessagePage] = useState(1);
-  const [messagePerPage, setMessagePerPage] = useState(30);
   const {
     KnowledgeList,
     refetch: refetchKnowledge,
@@ -101,22 +98,6 @@ const ChatSettingsForm = () => {
   const { mutate: updateKnowledge, isPending: isKnowledgeUpdating } = useAiChatKnowledgeUpdateMutation();
   const { mutate: toggleKnowledgeStatus, isPending: isKnowledgeToggling } = useAiChatKnowledgeStatusMutation();
   const { mutate: deleteKnowledge, isPending: isKnowledgeDeleting } = useAiChatKnowledgeDeleteMutation();
-  const {
-    Conversations,
-    pagination: conversationPagination,
-    refetch: refetchConversations,
-    isPending: isConversationsLoading,
-  } = useAiChatConversationsQuery({ page: conversationPage, per_page: conversationPerPage });
-  const {
-    Messages: conversationMessages,
-    pagination: messagePagination,
-    refetch: refetchConversationMessages,
-    isPending: isConversationMessagesLoading,
-  } = useAiChatConversationMessagesQuery(selectedConversationId, {
-    page: messagePage,
-    per_page: messagePerPage,
-  });
-
   const [aiForm, setAiForm] = useState({
     com_ai_chat_enabled: "",
     com_ai_chat_guest_enabled: "",
@@ -203,6 +184,7 @@ const ChatSettingsForm = () => {
   const chatKeySettings = AiChatSettingsData as {
     provider_key_configured?: boolean;
     openai_shared_key_configured?: boolean;
+    whatsapp_support?: { phone?: string | null; ready: boolean; template_approved: boolean };
   };
   const sharedOpenAi = aiForm.com_ai_chat_active_provider === "openai" && chatKeySettings?.openai_shared_key_configured;
 
@@ -408,23 +390,41 @@ const ChatSettingsForm = () => {
     return row?.value || (item as any)?.[key] || "";
   };
 
-  const isLoading = isPusherLoading || isAiSettingsLoading;
+  const support = chatKeySettings?.whatsapp_support;
   const isKnowledgeBusy =
     isKnowledgeCreating || isKnowledgeUpdating || isKnowledgeToggling || isKnowledgeDeleting;
 
-  if (isLoading) return <CardSkletonLoader />;
-
   return (
-    <Tabs defaultValue="pusher" className="mt-4">
-      <TabsList className="bg-white dark:bg-[#1f2937]">
-        <TabsTrigger value="pusher">Pusher</TabsTrigger>
-        <TabsTrigger value="ai-settings">AI Chat Ayarları</TabsTrigger>
-        <TabsTrigger value="knowledge">AI Metinler (Knowledge)</TabsTrigger>
-        <TabsTrigger value="conversations">AI Konuşma Geçmişi</TabsTrigger>
-      </TabsList>
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4 md:p-5">
+        <div>
+          <h1 className="text-xl font-semibold md:text-2xl">{chat("title")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{chat("description")}</p>
+        </div>
+        {support?.phone && (
+          <a href={`https://wa.me/${support.phone.slice(1)}`} target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+            <MessageCircle className="size-4" />{chat("whatsapp_line")}<ExternalLink className="size-3.5" />
+          </a>
+        )}
+      </header>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList aria-label={chat("title")} className="grid h-auto w-full grid-cols-2 gap-1 rounded-none border-b bg-transparent p-0 md:inline-flex md:w-auto">
+          {[["conversations", chat("conversations")], ["ai-settings", chat("settings")], ["knowledge", chat("knowledge")], ["pusher", "Pusher"]].map(([value,label]) => (
+            <TabsTrigger key={value} value={value}
+              className="justify-center rounded-b-none border-b-2 border-transparent py-2.5 data-[state=active]:border-emerald-700 data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-900 data-[state=active]:shadow-none dark:data-[state=active]:bg-emerald-950 dark:data-[state=active]:text-emerald-200">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        <TabsContent value="conversations" className="mt-4">
+          {tab === "conversations" && <AiChatHistory />}
+        </TabsContent>
 
       <TabsContent value="pusher">
-        <form onSubmit={handleSubmit(onSavePusher)}>
+        {isPusherLoading && <CardSkletonLoader />}
+        <form hidden={isPusherLoading} onSubmit={handleSubmit(onSavePusher)}>
           <Card className="mt-4">
             <CardContent className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -460,6 +460,18 @@ const ChatSettingsForm = () => {
       </TabsContent>
 
       <TabsContent value="ai-settings">
+        {isAiSettingsLoading && <CardSkletonLoader />}
+        {support?.phone && (
+          <Card className="mt-4">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <div>
+                <h2 className="flex items-center gap-2 font-semibold"><MessageCircle className="size-4 text-emerald-700" />{chat("whatsapp_alert")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{support.phone}</p>
+              </div>
+              <p className="text-sm font-medium">{chat(support.ready ? "available" : support.template_approved ? "connection_pending" : "template_pending")}</p>
+            </CardContent>
+          </Card>
+        )}
         <form onSubmit={onSaveAiSettings}>
           <Card className="mt-4">
             <CardContent className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -813,212 +825,8 @@ const ChatSettingsForm = () => {
         </Card>
       </TabsContent>
 
-      <TabsContent value="conversations">
-        <Card className="mt-4">
-          <CardContent className="p-4 space-y-4">
-            <div className="flex flex-col md:flex-row gap-2 md:items-center md:justify-between">
-              <p className="text-sm text-muted-foreground">
-                AI müşteri konuşmalarını izleyebilirsin.
-              </p>
-              <div className="flex items-center gap-2">
-                <select
-                  className="app-input h-10 px-3 rounded-md border"
-                  value={conversationPerPage}
-                  onChange={(e) => {
-                    setConversationPerPage(Number(e.target.value));
-                    setConversationPage(1);
-                  }}
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-                <Button type="button" onClick={() => refetchConversations()}>
-                  Yenile
-                </Button>
-              </div>
-            </div>
-
-            {isConversationsLoading ? <CardSkletonLoader /> : null}
-
-            {!isConversationsLoading && (!Conversations || Conversations.length === 0) ? (
-              <div className="text-sm text-muted-foreground">Konuşma kaydı bulunamadı.</div>
-            ) : null}
-
-            {!isConversationsLoading && Conversations?.length > 0 ? (
-              <div className="space-y-2">
-                {Conversations.map((row: any) => (
-                  <div key={row.id} className="border rounded-md p-3">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-2 text-sm">
-                      <div>
-                        <p className="text-xs text-muted-foreground">Müşteri</p>
-                        <p className="font-medium">
-                          {row?.customer
-                            ? `${row.customer.first_name || ""} ${row.customer.last_name || ""}`.trim()
-                            : "Guest"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">{row?.customer?.email || "-"}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Session</p>
-                        <p className="font-mono text-xs break-all">{row.session_id}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Mesaj Sayısı</p>
-                        <p className="font-medium">{row.messages_count ?? 0}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Son Güncelleme</p>
-                        <p className="font-medium">
-                          {row.updated_at
-                            ? new Date(row.updated_at).toLocaleString()
-                            : "-"}
-                        </p>
-                        <div className="mt-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={selectedConversationId === row.id ? "default" : "outline"}
-                            onClick={() => {
-                              setSelectedConversationId(
-                                selectedConversationId === row.id ? null : Number(row.id)
-                              );
-                              setMessagePage(1);
-                            }}
-                          >
-                            {selectedConversationId === row.id ? "Mesajları Gizle" : "Mesajları Gör"}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {selectedConversationId === row.id ? (
-                      <div className="mt-3 border-t pt-3 space-y-3">
-                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                          <p className="text-sm font-semibold">
-                            Konuşma Detayı #{row.id}
-                            {row?.customer
-                              ? ` - ${row.customer.first_name || ""} ${row.customer.last_name || ""}`.trim()
-                              : " - Guest"}
-                          </p>
-                          <div className="flex items-center gap-2">
-                            <select
-                              className="app-input h-9 px-3 rounded-md border"
-                              value={messagePerPage}
-                              onChange={(e) => {
-                                setMessagePerPage(Number(e.target.value));
-                                setMessagePage(1);
-                              }}
-                            >
-                              <option value={20}>20</option>
-                              <option value={30}>30</option>
-                              <option value={50}>50</option>
-                            </select>
-                            <Button type="button" variant="outline" onClick={() => refetchConversationMessages()}>
-                              Yenile
-                            </Button>
-                          </div>
-                        </div>
-
-                        {isConversationMessagesLoading ? <CardSkletonLoader /> : null}
-
-                        {!isConversationMessagesLoading && (!conversationMessages || conversationMessages.length === 0) ? (
-                          <p className="text-sm text-muted-foreground">Bu konuşmada mesaj bulunamadı.</p>
-                        ) : null}
-
-                        {!isConversationMessagesLoading && conversationMessages?.length > 0 ? (
-                          <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
-                            {conversationMessages.map((msg: any) => {
-                              const isAssistant = String(msg?.role || "") === "assistant";
-                              const isUser = String(msg?.role || "") === "user";
-                              return (
-                                <div
-                                  key={msg.id}
-                                  className={`p-3 rounded-md border ${
-                                    isAssistant
-                                      ? "bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-700/40"
-                                      : isUser
-                                      ? "bg-gray-50 border-gray-200 dark:bg-slate-800/60 dark:border-slate-700"
-                                      : "bg-white dark:bg-slate-900 dark:border-slate-700"
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between gap-2 mb-1">
-                                    <span className="text-xs font-semibold uppercase text-slate-700 dark:text-slate-200">
-                                      {msg.role || "unknown"}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">
-                                      {msg.created_at ? new Date(msg.created_at).toLocaleString() : "-"}
-                                    </span>
-                                  </div>
-                                  <p className="text-[15px] leading-6 whitespace-pre-wrap break-words text-slate-900 dark:text-slate-100 select-text">
-                                    {msg.content || ""}
-                                  </p>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : null}
-
-                        <div className="flex items-center justify-between pt-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={!messagePagination?.prev_page_url}
-                            onClick={() => setMessagePage((p) => Math.max(1, p - 1))}
-                          >
-                            Önceki
-                          </Button>
-                          <p className="text-sm text-muted-foreground">
-                            Sayfa {messagePagination?.current_page || messagePage} / {messagePagination?.last_page || 1}
-                          </p>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={!messagePagination?.next_page_url}
-                            onClick={() => setMessagePage((p) => p + 1)}
-                          >
-                            Sonraki
-                          </Button>
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            ) : null}
-
-            <div className="flex items-center justify-between pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!conversationPagination?.prev_page_url}
-                onClick={() => {
-                  setConversationPage((p) => Math.max(1, p - 1));
-                  setSelectedConversationId(null);
-                }}
-              >
-                Önceki
-              </Button>
-              <p className="text-sm text-muted-foreground">
-                Sayfa {conversationPagination?.current_page || conversationPage} /{" "}
-                {conversationPagination?.last_page || 1}
-              </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!conversationPagination?.next_page_url}
-                    onClick={() => {
-                      setConversationPage((p) => p + 1);
-                      setSelectedConversationId(null);
-                    }}
-                  >
-                    Sonraki
-                  </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
-    </Tabs>
+      </Tabs>
+    </div>
   );
 };
 

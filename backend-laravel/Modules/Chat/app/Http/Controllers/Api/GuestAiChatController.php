@@ -3,6 +3,7 @@
 namespace Modules\Chat\app\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\V1\Controller;
+use App\Services\Whatsapp\WhatsappAiSupportAlert;
 use Illuminate\Http\Request;
 use Modules\Chat\app\Services\AiChatService;
 
@@ -81,6 +82,7 @@ class GuestAiChatController extends Controller
             'data' => [
                 'enabled' => com_option_get('com_ai_chat_enabled') === 'on',
                 'guest_enabled' => com_option_get('com_ai_chat_guest_enabled') === 'on',
+                'whatsapp_support_phone' => WhatsappAiSupportAlert::phone(),
             ],
         ]);
     }

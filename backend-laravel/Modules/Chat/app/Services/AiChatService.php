@@ -8,6 +8,7 @@ use App\Models\Translation;
 use App\Services\AdminNotifier;
 use App\Services\OpenAI\OpenAiChatCompletions;
 use App\Services\OpenAI\OpenAiCredentials;
+use App\Services\Whatsapp\WhatsappAiSupportAlert;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Chat\app\Models\AiChatConversation;
@@ -48,13 +49,25 @@ class AiChatService
             ->reverse()
             ->values();
 
-        // Kisa "calismiyor" gibi mesajlari onceki odeme/destek baglamiyla
-        // birlikte degerlendir. Bildirim AI yanitindan ONCE gercekten yazilir;
-        // boylece model yapmadigi bir islem icin "ilettim" diyemez.
         $supportRequested = $this->needsSupportEscalation($message, $history);
-        $supportNotified = $supportRequested
-            ? $this->notifyAdminLiveSupport($conversation, $message)
-            : false;
+        if ($supportRequested) {
+            $supportNotified = $this->notifyAdminLiveSupport($conversation, $message);
+            if (WhatsappAiSupportAlert::phone()) {
+                try {
+                    app(WhatsappAiSupportAlert::class)->record($conversation->id);
+                } catch (\Throwable $e) {
+                    Log::warning('AI chat WhatsApp alert could not be recorded.', ['conversation_id' => $conversation->id, 'error_type' => $e::class]);
+                }
+
+                $content = $locale === 'tr'
+                    ? 'Destek ekibimizle görüşmek için WhatsApp’ı açın ve mesajınızı gönderin.'
+                    : 'Open WhatsApp and send your message to speak with our support team.';
+
+                return $this->saveAssistantReply($conversation, $content, 0, 'handoff', true, $supportNotified);
+            }
+        } else {
+            $supportNotified = false;
+        }
 
         // Build system prompt with context
         $systemPrompt = $this->buildSystemPrompt($locale, $customerId, $message, $supportRequested, $supportNotified);
@@ -95,19 +108,30 @@ class AiChatService
         }
         $result['content'] = $this->sanitizeOperationalClaims($result['content'], $supportNotified);
 
-        // Store assistant response
+        return $this->saveAssistantReply($conversation, $result['content'], $result['tokens_used'], $provider, $supportRequested, $supportNotified);
+    }
+
+    private function saveAssistantReply(
+        AiChatConversation $conversation,
+        string $content,
+        ?int $tokens,
+        string $provider,
+        bool $supportRequested,
+        bool $supportNotified,
+    ): array {
         AiChatMessage::create([
             'conversation_id' => $conversation->id,
             'role' => 'assistant',
-            'content' => $result['content'],
-            'tokens_used' => $result['tokens_used'],
+            'content' => $content,
+            'tokens_used' => $tokens,
             'provider' => $provider,
         ]);
+        $conversation->touch();
 
         return [
-            'content' => $result['content'],
+            'content' => $content,
             'conversation_id' => $conversation->id,
-            'tokens_used' => $result['tokens_used'],
+            'tokens_used' => $tokens,
             'support_requested' => $supportRequested,
             'support_notified' => $supportNotified,
         ];
@@ -143,12 +167,12 @@ class AiChatService
         $m = strtr($m, ['ı' => 'i', 'ş' => 's', 'ç' => 'c', 'ğ' => 'g', 'ü' => 'u', 'ö' => 'o', 'İ' => 'i']);
 
         $signals = [
-            'canli destek', 'musteri temsilci', 'temsilci', 'yetkili',
+            'canli destek', 'musteri temsilci', 'temsilciye', 'temsilciyle',
             'operator', 'gercek kisi', 'musteri hizmet', 'destek ekibi',
             'insana bag', 'insanla', 'bir insan', 'birine bag', 'yetkiliye bag',
-            'gercek biri', 'canli yardim',
-            'human', 'live support', 'live agent', 'real person', 'real human',
-            'speak to someone', 'talk to a human', 'customer representative', 'agent',
+            'gercek biri', 'canli yardim', 'admine bag', 'adminle', 'yoneticiye bag', 'yoneticiyle', 'whatsapp destek',
+            'live support', 'live agent', 'real person', 'real human',
+            'speak to someone', 'talk to a human', 'customer representative', 'speak to a person',
         ];
 
         foreach ($signals as $needle) {
@@ -157,7 +181,7 @@ class AiChatService
             }
         }
 
-        return false;
+        return in_array(trim($m, " .!?\n\r\t"), ['temsilci', 'yetkili', 'admin', 'human', 'agent'], true);
     }
 
     /** @param \Illuminate\Support\Collection<int,AiChatMessage> $history */
