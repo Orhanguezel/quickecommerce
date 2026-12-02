@@ -142,7 +142,7 @@ export function CategorySection({ categories }: CategorySectionProps) {
   if (!categories.length || !renderableCategories.length) return null;
 
   return (
-    <div className="relative overflow-hidden px-7 lg:px-8">
+    <div className="relative isolate overflow-hidden px-7 lg:px-8">
       <div
         ref={scrollRef}
         className="scrollbar-hide overflow-x-auto"

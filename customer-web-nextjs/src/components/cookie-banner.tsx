@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Cookie, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useBottomBarClearance } from "@/hooks/use-bottom-bar-clearance";
 
 const STORAGE_KEY = "sportoonline_cookie_consent_v1";
 const SHOW_DELAY_FALLBACK_MS = 500;
@@ -66,7 +67,7 @@ export function CookieBanner({ apiUrl, locale }: Props) {
   const [content, setContent] = useState<GdprContent | null>(null);
   const [visible, setVisible] = useState(false);
   const [showManage, setShowManage] = useState(false);
-  const banner = useRef<HTMLDivElement>(null);
+  const banner = useBottomBarClearance("--cookie-banner-clearance");
   const showBanner = visible && content !== null && !showManage;
   const [categoryChoices, setCategoryChoices] = useState<Record<string, boolean>>({});
 
@@ -104,27 +105,6 @@ export function CookieBanner({ apiUrl, locale }: Props) {
       cancelled = true;
     };
   }, [apiUrl, locale]);
-
-  useEffect(() => {
-    const element = banner.current;
-    if (!showBanner || !element) return;
-
-    const root = document.documentElement;
-    const updateClearance = () => {
-      const clearance = Math.ceil(window.innerHeight - element.getBoundingClientRect().top + 12);
-      root.style.setProperty("--cookie-banner-clearance", `${clearance}px`);
-    };
-    const observer = new ResizeObserver(updateClearance);
-    observer.observe(element);
-    window.addEventListener("resize", updateClearance);
-    updateClearance();
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", updateClearance);
-      root.style.removeProperty("--cookie-banner-clearance");
-    };
-  }, [showBanner]);
 
   if (!visible || !content) return null;
 

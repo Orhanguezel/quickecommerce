@@ -25,7 +25,7 @@ export function FloatingPageActions({ whatsappBusinessPhone }: { whatsappBusines
   if (!canScrollUp && !whatsappUrl) return null;
 
   return (
-    <div className="fixed right-6 bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)_+_0.75rem),var(--cookie-banner-clearance,0px))] z-40 flex flex-col items-center gap-2.5">
+    <div className="fixed right-6 bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)_+_0.75rem),var(--cookie-banner-clearance,0px),var(--theme-popup-bottom-clearance,0px))] z-40 flex flex-col items-center gap-2.5">
       {canScrollUp && (
         <button
           type="button"
