@@ -11,7 +11,7 @@ final class WhatsappTemplateDrafts
 {
     private const CUSTOMER = ['Müşteri adı', 'Deniz'];
     private const ORDER = ['Sipariş numarası', '12345'];
-    private const PACKAGE = ['Paket numarası', '12346'];
+    private const SUBORDER = ['Alt sipariş numarası', '12346'];
     private const AMOUNT = ['Tutar', '1.249,00 TL'];
 
     private const DEFINITIONS = [
@@ -24,16 +24,16 @@ final class WhatsappTemplateDrafts
             [self::CUSTOMER, self::ORDER, self::AMOUNT],
         ],
         'shipment_dispatched' => [
-            'Sportoonline siparişiniz {{1}} için {{2}} numaralı paket, {{3}} kargo firmasına teslim edildi. Gönderinizi {{4}} takip numarasıyla kargo firmasından takip edebilirsiniz.',
-            [self::ORDER, self::PACKAGE, ['Kargo firması', 'Yurtiçi Kargo'], ['Takip numarası', '123456789']],
+            'Sportoonline siparişiniz {{1}} için {{2}} numaralı alt siparişin paketi {{3}} kargo firmasına teslim edildi. Gönderinizi {{4}} takip numarasıyla kargo firmasından takip edebilirsiniz.',
+            [self::ORDER, self::SUBORDER, ['Kargo firması', 'Yurtiçi Kargo'], ['Takip numarası', '123456789']],
         ],
         'shipment_delivered' => [
-            'Sportoonline siparişiniz {{1}} için {{2}} numaralı paket kargo firması tarafından teslim edildi olarak bildirildi. Paket size ulaşmadıysa bu mesaja yanıt verebilirsiniz.',
-            [self::ORDER, self::PACKAGE],
+            'Sportoonline siparişiniz {{1}} için {{2}} numaralı alt siparişin paketi kargo firması tarafından teslim edildi olarak bildirildi. Paket size ulaşmadıysa bu mesaja yanıt verebilirsiniz.',
+            [self::ORDER, self::SUBORDER],
         ],
         'order_cancelled' => [
             'Sportoonline siparişiniz {{1}} içinde yer alan {{2}} numaralı alt sipariş iptal edildi. Siparişinizin güncel durumunu hesabınızdan kontrol edebilirsiniz.',
-            [self::ORDER, ['Alt sipariş numarası', '12346']],
+            [self::ORDER, self::SUBORDER],
         ],
         'refund_confirmed' => [
             'Sportoonline siparişiniz {{1}} için {{2}} tutarındaki iade ödeme sağlayıcısı tarafından işlendi. Hesabınıza yansıma süresi bankanıza bağlıdır.',

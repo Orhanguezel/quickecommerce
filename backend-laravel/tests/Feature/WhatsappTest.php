@@ -252,6 +252,11 @@ class WhatsappTest extends TestCase
             $drafts = app(\App\Services\Whatsapp\WhatsappTemplateDrafts::class);
             $initial = $drafts->all($connection)[0];
             $this->assertSame('payment_confirmed', $initial['event']);
+            $support = collect($drafts->all($connection))->firstWhere('event', 'support_followup');
+            $this->assertSame(config('whatsapp.support_followup_template'), $support['name']);
+            $this->assertSame([], $support['variables']);
+            $supportBody = 'Sportoonline destek talebiniz hakkında size ulaşıyoruz.';
+            $this->assertSame($supportBody, $drafts->save($connection, 'support_followup', $supportBody, $support['revision'])['body']);
             $saved = $drafts->save($connection, $initial['event'], 'Merhaba {{1}}, sipariş {{2}} için {{3}} alındı.', $initial['revision']);
             $this->assertNotSame($initial['revision'], $saved['revision']);
             $this->assertSame($saved, $drafts->all($connection)[0]);
