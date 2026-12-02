@@ -6,7 +6,7 @@
 
 ## WhatsApp Business müşteri bildirimleri — 2026-11-08
 
-- [~] Ayarlar ekranı Meta şablon hazırlığı, son bağlantı/eşitleme, pilot alıcı ve pilot önizleme ile yenilendi. Meta’da yalnız ödeme onayı şablonu onaylı. Diğer beş sipariş şablonu ve destek takibi için Meta başvurusu bekliyor.
+- [~] Ayarlar ekranı Meta şablon hazırlığı, son bağlantı/eşitleme, pilot alıcı ve pilot önizleme ile yenilendi. Meta’da yalnız ödeme onayı şablonu onaylı. Diğer beş sipariş şablonu ve destek takibi için Meta başvurusu bekliyor. [PR #45](https://github.com/Orhanguezel/quickecommerce/pull/45).
 
 - [X] 2026-12-02 — OSGB Kokpit örneğiyle Sportoonline WhatsApp gelen kutusu konuşma bazlı yenilendi ve canlıya alındı. Canlı API 2 konuşma ve 13 mesaj döndürdü. Arama, okunmamış filtreleri, dosya açıklaması ve 24 saatlik yanıt akışı masaüstü ve mobilde örnek verilerle doğrulandı. [PR #44](https://github.com/Orhanguezel/quickecommerce/pull/44).
 - [~] Kapalı pencerede destek şablonunun canlı gönderimi için Meta onayı ve eşitleme gerekiyor. [PR #44](https://github.com/Orhanguezel/quickecommerce/pull/44).
