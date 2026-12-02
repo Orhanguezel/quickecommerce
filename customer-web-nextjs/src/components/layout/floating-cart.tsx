@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import { ShoppingBag } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
 import { useTranslations } from "next-intl";
@@ -13,18 +13,13 @@ export function FloatingCart() {
   const t = useTranslations("cart");
   const { formatPrice } = usePrice();
   const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
   const itemCount = mounted ? items.reduce((sum, i) => sum + i.quantity, 0) : 0;
   const priceTotal = mounted ? items.reduce((sum, i) => sum + i.price * i.quantity, 0) : 0;
 
-  // These pages already expose the cart/checkout controls. Keeping the floating
-  // button here covered prices, form hints and the primary mobile CTA.
-  if (/\/(sepet|odeme|giris)(\/|$)/.test(pathname)) {
+  // Keep the floating cart clear of the primary actions on mobile.
+  if (/\/(sepet|odeme|giris|degerlendir)(\/|$)/.test(pathname)) {
     return null;
   }
 
