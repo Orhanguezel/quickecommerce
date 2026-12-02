@@ -21,15 +21,18 @@
             🎁 Değerlendirin, puan kazanın
           </p>
           <p style="margin:0; font-size:14px; color:#374151; line-height:1.5;">
-            Fotoğraflı değerlendirmeye <strong>{{ $reward['with_image_value'] }} TL</strong>,
-            fotoğrafsız değerlendirmeye <strong>{{ $reward['no_image_value'] }} TL</strong>
-            değerinde puan kazanırsınız. {{ $reward['min_redeem_value'] }} TL'ye ulaştığınızda
-            indirim çekine dönüştürebilirsiniz.
+            @if ($reward['with_image_points'] > 0)
+              Fotoğraflı değerlendirme <strong>{{ number_format($reward['with_image_points'], 0, ',', '.') }} puan</strong> kazandırır.
+            @endif
+            @if ($reward['no_image_points'] > 0)
+              Fotoğrafsız değerlendirme <strong>{{ number_format($reward['no_image_points'], 0, ',', '.') }} puan</strong> kazandırır.
+            @endif
+            @if ($reward['min_redeem_points'])
+              Kullanılabilir bakiyeniz {{ number_format($reward['min_redeem_points'], 0, ',', '.') }} puana ulaştığında indirim çeki oluşturabilirsiniz.
+            @endif
           </p>
           <p style="margin:8px 0 0; font-size:12px; color:#6b7280; line-height:1.5;">
-            Puan, verdiğiniz yıldız sayısından bağımsız olarak verilir ve her ürün için
-            bir kez geçerlidir.@if (!empty($reward['hold_days'])) Kazanılan puanlar
-            {{ $reward['hold_days'] }} gün bekledikten sonra kullanıma açılır.@endif
+            {{ $reward['disclosure'] }}
           </p>
         </div>
       @endif

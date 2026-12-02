@@ -3,6 +3,7 @@
 import { Star } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
+import { formatLoyaltyPoints } from "@/modules/loyalty/loyalty-format";
 import { useLoyaltyCampaignQuery } from "@/modules/loyalty/loyalty.service";
 
 /**
@@ -16,7 +17,7 @@ import { useLoyaltyCampaignQuery } from "@/modules/loyalty/loyalty.service";
  * olur.
  *
  * KAMPANYADAN BAGIMSIZ CALISIR: puan kapaliyken buton yine gorunur, sadece
- * "X TL kazan" ibaresi dusulur. Degerlendirme yazabilmek kampanyaya bagli
+ * "X puana kadar" ibaresi dusulur. Degerlendirme yazabilmek kampanyaya bagli
  * olmamali.
  */
 
@@ -38,9 +39,8 @@ function useBonusLabel() {
 
   if (!campaign?.active) return null;
 
-  // Fotografli degerlendirme ustteki tutari kazandirir; tesvik en yuksek
-  // rakamla anlatilir, kosullar sayfasi ayrimi zaten yaziyor.
-  return `${campaign.review_bonus_with_image_value} TL kazan`;
+  const maxPoints = Math.max(campaign.review_bonus_with_image, campaign.review_bonus_no_image);
+  return maxPoints > 0 ? `${formatLoyaltyPoints(maxPoints)} puana kadar` : null;
 }
 
 /**

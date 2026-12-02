@@ -83,24 +83,22 @@ class OrderReviewRequest extends Mailable
     {
         $loyalty = app(\App\Services\Loyalty\LoyaltyService::class);
 
-        if (! $loyalty->enabled()) {
+        if (! $loyalty->enabled() || $this->order->hasCheckoutDiscount()) {
             return null;
         }
 
-        $withImage = (int) (com_option_get('com_loyalty_review_bonus_with_image') ?: 0);
-        $noImage = (int) (com_option_get('com_loyalty_review_bonus_no_image') ?: 0);
+        $withImage = $loyalty->reviewBonusPoints(true);
+        $noImage = $loyalty->reviewBonusPoints(false);
 
         if ($withImage <= 0 && $noImage <= 0) {
             return null;
         }
 
         return [
-            'with_image_value' => $loyalty->pointsToCurrency($withImage),
-            'no_image_value'   => $loyalty->pointsToCurrency($noImage),
-            'min_redeem_value' => $loyalty->pointsToCurrency($loyalty->minRedeemPoints()),
-            // Bekleme suresi varsa mailde de yazar: musteriye "kazandiniz"
-            // deyip puani gorunmez kilmak destek talebi uretir.
-            'hold_days'        => $loyalty->holdDays(),
+            'with_image_points' => $withImage,
+            'no_image_points'   => $noImage,
+            'min_redeem_points' => $loyalty->redeemEnabled() ? $loyalty->minRedeemPoints() : null,
+            'disclosure'        => $loyalty->reviewRewardDisclosure(),
         ];
     }
 }

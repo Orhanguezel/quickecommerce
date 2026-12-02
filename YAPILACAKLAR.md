@@ -6,6 +6,8 @@
 
 ## Müşteri hesabı ve sipariş merkezi
 
+- [X] 2026-12-02 — Değerlendirmelerim, Puanlarım ve Puan Programı Koşulları güncellendi. 1.000 puan 10 TL indirim çeki karşılığıdır. Kupon veya sepet kampanyası uygulanan siparişler alışveriş ve değerlendirme puanı kazandırmaz. Puan çeki için mevcut kampanya/kupon birleştirme kontrolü doğrulandı. Kampanya API’si ve koşullar sayfası canlıda doğrulandı. PHPUnit 43 test geçti. [PR #49](https://github.com/Orhanguezel/quickecommerce/pull/49).
+
 - [X] 2026-12-02 — Mevcut üst menüye paket ikonlu Siparişlerim bağlantısı eklendi. Arama geçmişi satır görünümünde, tekil silme ve klavye seçimiyle çalışıyor. Canlı mağaza ve 390 px mobil giriş yönlendirmesi doğrulandı. [PR #48](https://github.com/Orhanguezel/quickecommerce/pull/48).
 
 - [X] 2026-12-02 — Siparişlerim ve Sipariş Detayı masaüstü ve mobil düzenleriyle canlıda. Sipariş arama, filtreleme, yeniden satın alma, ürün desteği, kargo, iade, hediye makbuzu, fatura, ürün ve satıcı değerlendirmesi hesapta. WhatsApp bağlantısı oturumdan sonra ilgili siparişin yorum bölümünü açıyor. Örnek bağlantı HTTP 200 ve oturumsuz sipariş API’si HTTP 401. PHPUnit 39 test geçti. [PR #47](https://github.com/Orhanguezel/quickecommerce/pull/47).
