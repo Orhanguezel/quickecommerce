@@ -62,11 +62,11 @@ export function ReviewRewardBanner({ variant = "full", className = "" }: Props) 
           {campaign.redeem_enabled && !compact && (
             <div className="mt-2 space-y-1 text-sm text-muted-foreground">
               <p>
-                Kullanılabilir bakiyeniz{" "}
-                <strong className="text-foreground">
-                  {formatLoyaltyPoints(campaign.min_redeem_points)} puana
+                En az <strong className="text-foreground">
+                  {formatLoyaltyPoints(campaign.min_redeem_points)} kullanılabilir puan
                 </strong>{" "}
-                ulaştığında indirim çeki oluşturabilirsiniz.
+                ile {formatLoyaltyValue(campaign.min_redeem_value)} tutarında indirim çeki
+                oluşturabilirsiniz.
               </p>
               <p>
                 {campaign.voucher_min_order > 0
@@ -74,16 +74,17 @@ export function ReviewRewardBanner({ variant = "full", className = "" }: Props) 
                   : "Çekler "}
                 {campaign.voucher_valid_days} gün geçerlidir.
               </p>
+              {campaign.voucher_combination_rule && <p>{campaign.voucher_combination_rule}</p>}
             </div>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2 max-w-prose text-xs text-muted-foreground">
             {campaign.disclosure}{" "}
-            {campaign.terms_url && !compact && (
+            {campaign.terms_url && (
               <Link
                 href={campaign.terms_url}
                 className="underline underline-offset-2 hover:text-foreground"
               >
-                Kampanya koşulları
+                Puan Programı Koşulları
               </Link>
             )}
           </p>

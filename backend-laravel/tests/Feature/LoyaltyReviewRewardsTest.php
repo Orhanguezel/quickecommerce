@@ -3,14 +3,18 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Api\V1\Customer\CustomerLoyaltyController;
+use App\Http\Resources\Com\PrivacyPolicyResource;
+use App\Mail\OrderReviewRequest;
 use App\Models\Customer;
 use App\Models\LoyaltyPointTransaction;
 use App\Models\Order;
 use App\Models\OrderMaster;
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\Review;
 use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -49,7 +53,7 @@ class LoyaltyReviewRewardsTest extends TestCase
 
         $this->setting('enabled', 'on');
         $this->setting('hold_days', '14');
-        $this->setting('min_redeem_points', '50');
+        $this->setting('min_redeem_points', '5000');
     }
 
     protected function tearDown(): void
@@ -103,7 +107,8 @@ class LoyaltyReviewRewardsTest extends TestCase
         $campaign = app(CustomerLoyaltyController::class)->campaign()->getData(true)['data'];
         $this->assertSame(0.25, $campaign['review_bonus_with_image_value']);
         $this->assertSame(0.11, $campaign['review_bonus_no_image_value']);
-        $this->assertSame(0.5, $campaign['min_redeem_value']);
+        $this->assertSame(5000, $campaign['min_redeem_points']);
+        $this->assertEquals(50, $campaign['min_redeem_value']);
 
         $loyalty = app(LoyaltyService::class);
         $oneStar = $loyalty->awardForApprovedReview($this->review(5, 1, '34'));
@@ -142,14 +147,63 @@ class LoyaltyReviewRewardsTest extends TestCase
         $this->assertSame(100, $loyalty->awardForDeliveredOrder($order)?->points);
     }
 
+    public function test_the_minimum_and_rules_match_the_account_terms_and_review_email(): void
+    {
+        $this->setting('review_bonus_with_image', '25');
+        $this->setting('review_bonus_no_image', '11');
+        DB::table('pages')->insert(['slug' => LoyaltyService::TERMS_SLUG, 'status' => 'publish']);
+
+        $page = new Page(['slug' => LoyaltyService::TERMS_SLUG, 'content' => 'Eski oran']);
+        $page->setRelation('related_translations', collect());
+        $content = (new PrivacyPolicyResource($page))->toArray(Request::create('/'))['content'];
+
+        $order = new Order;
+        $order->setRelation('orderMaster', (new OrderMaster)->setRelation('customer', null));
+        $order->setRelation('orderDetail', collect());
+        $mail = (new OrderReviewRequest($order))->render();
+
+        foreach ([$content, $mail] as $message) {
+            $this->assertStringContainsString('5.000 kullanılabilir puan', $message);
+            $this->assertStringContainsString('50,00 TL indirim çeki', $message);
+            $this->assertStringContainsString(LoyaltyService::DISCOUNTED_ORDER_RULE, $message);
+            $this->assertStringContainsString(LoyaltyService::VOUCHER_COMBINATION_RULE, $message);
+        }
+        $this->assertStringNotContainsString('Eski oran', $content);
+        $this->assertStringContainsString('/tr/puan-programi', $mail);
+
+        foreach (['2024_12_04_082107_create_coupons_table.php', '2025_01_01_085646_create_coupon_lines_table.php'] as $migration) {
+            (require database_path('migrations/' . $migration))->up();
+        }
+        $customer = new Customer;
+        $customer->id = 101;
+        $this->actingAs($customer, 'api_customer');
+        $loyalty = app(LoyaltyService::class);
+        $loyalty->adjustManually($customer->id, 5000);
+        $controller = app(CustomerLoyaltyController::class);
+
+        $rules = $controller->index(Request::create('/'))->getData(true)['data']['rules'];
+        $this->assertSame(5000, $rules['min_redeem_points']);
+        $this->assertEquals(50, $rules['min_redeem_value']);
+
+        $tooSmall = $controller->redeem(Request::create('/', 'POST', ['points' => 4999]));
+        $this->assertSame(422, $tooSmall->getStatusCode());
+        $this->assertStringContainsString('5.000 puan', $tooSmall->getData()->message);
+        $this->assertSame(5000, $loyalty->balance($customer->id));
+
+        $valid = $controller->redeem(Request::create('/', 'POST', ['points' => 5000]));
+        $this->assertSame(200, $valid->getStatusCode());
+        $this->assertEquals(50, $valid->getData()->data->discount);
+        $this->assertSame(0, $loyalty->balance($customer->id));
+    }
+
     public function test_points_cannot_be_spent_on_a_zero_value_voucher(): void
     {
-        $this->setting('redeem_points_per_unit', '10000');
+        $this->setting('redeem_points_per_unit', '100000');
         $this->setting('redeem_value', '0.01');
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('İndirim çeki oluşturmak için daha fazla puan girin.');
 
-        app(LoyaltyService::class)->redeem(new Customer, 50);
+        app(LoyaltyService::class)->redeem(new Customer, 5000);
     }
 }

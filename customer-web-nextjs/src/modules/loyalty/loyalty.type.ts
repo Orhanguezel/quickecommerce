@@ -24,6 +24,7 @@ export interface LoyaltyRules {
   redeem_points_per_unit: number;
   redeem_value: number;
   min_redeem_points: number;
+  min_redeem_value: number;
   voucher_min_order: number;
   voucher_valid_days: number;
   /** Kazanilan puanin kullanima acilmasi icin beklenen gun sayisi. */
@@ -89,6 +90,8 @@ export interface LoyaltyCampaign {
   hold_days: number;
   /** Yasal aciklama metni; tek yerden gelir. */
   disclosure: string;
+  discounted_order_rule: string;
+  voucher_combination_rule: string;
   /** Kosullar sayfasi yayinda degilse null gelir; arayuz baglantiyi basmaz. */
   terms_url: string | null;
 }

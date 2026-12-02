@@ -71,7 +71,7 @@ class OrderReviewRequest extends Mailable
                 'siteName'     => com_option_get('com_site_title') ?: config('app.name'),
                 // Puan kampanyasi ACIKSA sablonda duyurulur. Kapali kampanyayi
                 // duyurmak yaniltici olurdu, o yuzden null gecilir.
-                'reward'       => $this->rewardInfo(),
+                'reward'       => $this->rewardInfo($frontendUrl),
             ],
         );
     }
@@ -79,7 +79,7 @@ class OrderReviewRequest extends Mailable
     /**
      * Degerlendirme kampanyasi bilgisi; kapaliysa null.
      */
-    private function rewardInfo(): ?array
+    private function rewardInfo(string $frontendUrl): ?array
     {
         $loyalty = app(\App\Services\Loyalty\LoyaltyService::class);
 
@@ -94,10 +94,14 @@ class OrderReviewRequest extends Mailable
             return null;
         }
 
+        $termsPath = $loyalty->publishedTermsUrl();
+
         return [
             'with_image_points' => $withImage,
             'no_image_points'   => $noImage,
-            'min_redeem_points' => $loyalty->redeemEnabled() ? $loyalty->minRedeemPoints() : null,
+            'redemption'       => $loyalty->redeemEnabled() ? $loyalty->redemptionRules() : null,
+            'voucher_combination_rule' => $loyalty::VOUCHER_COMBINATION_RULE,
+            'terms_url'        => $termsPath ? $frontendUrl . '/tr' . $termsPath : null,
             'disclosure'        => $loyalty->reviewRewardDisclosure(),
         ];
     }

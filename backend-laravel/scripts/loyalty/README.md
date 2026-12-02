@@ -8,7 +8,6 @@ cd backend-laravel        # VPS'te: /var/www/quikecommerce/backend-laravel
 php artisan tinker scripts/loyalty/create_loyalty_page.php
 php artisan tinker scripts/loyalty/add_loyalty_topbar.php
 php artisan tinker scripts/loyalty/add_loyalty_banner.php
-php artisan cache:clear
 ```
 
 Hepsi **tekrar çalıştırılabilir** (idempotent). Tema JSON'una dokunanlar önce
@@ -16,16 +15,15 @@ Hepsi **tekrar çalıştırılabilir** (idempotent). Tema JSON'una dokunanlar ö
 
 | Script | Ne yapar |
 |---|---|
-| `create_loyalty_page.php` | `sadakat-programi` koşullar sayfasını canlı ayarlardan üretir. **Yayın durumuna dokunmaz** — yayındaysa yayında kalır. |
+| `create_loyalty_page.php` | `sadakat-programi` koşullar sayfasının CMS kaydını hazırlar. Kurallar istek sırasında kayıtlı ayarlardan oluşturulur. **Yayın durumuna dokunmaz** — yayındaysa yayında kalır. |
 | `add_loyalty_topbar.php` | Üst duyuru şeridini `theme_one` JSON'una ekler/günceller |
 | `add_loyalty_banner.php` | Anasayfa banner'ını ekler + layout bloğunu yerleştirir |
 
-## ⚠️ Oranlar değişirse bunları TEKRAR ÇALIŞTIR
+## Oranlar değiştiğinde
 
-Tema popup ve banner sistemi metin içinde **değişken desteklemiyor**; tutarlar
-JSON'a ve `banners` tablosuna **sabit** yazılıyor. `com_loyalty_review_bonus_*`
-değerlerini değiştirirsen duyurular eski rakamı göstermeye devam eder —
-yayınlanmış bir vaadin yanlış olması demektir.
+Puan Programı Koşulları, kampanya ve hesap API’leri sadakat ayarlarını
+kullanır. Üst şerit ile ana sayfa banner’ı müşteriyi güncel koşullara
+yönlendirir. Bu duyurular için ayrıca tutar güncellenmez.
 
 ## ⚠️ Kampanya kapatılırsa duyurular KENDİLİĞİNDEN kapanmaz
 

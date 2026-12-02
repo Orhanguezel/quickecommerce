@@ -39,13 +39,11 @@ const ManagementGuide = () => {
             <section>
               <h4 className="font-semibold">Program nasıl çalışır?</h4>
               <p className="mt-1 text-gray-600 dark:text-gray-300">
-                Müşteri iki yerden puan kazanır: siparişi{" "}
-                <strong>teslim edildiğinde</strong> (ödendiğinde değil — iptal
-                edilen sipariş hayalet puan bırakmasın diye) ve satın aldığı
-                ürünü <strong>değerlendirdiğinde</strong>. Biriken puanı kendisine
-                özel bir indirim çekine dönüştürür. Çek, mevcut kupon
-                altyapısında çalışır: tek kullanımlık, minimum sepet şartlı,
-                süreli ve yalnızca o müşteriye ait.
+                Uygun siparişler teslimatta, ürün değerlendirmeleri onaylandığında
+                puan kazandırır. Kupon, puan çeki veya sepet kampanyası indirimi
+                uygulanan siparişler puan kazandırmaz. Puan çeki hesaba özeldir ve bir
+                kez kullanılabilir. İndirimli ürünlerle veya başka bir kupon ya da
+                sepet kampanyası indirimiyle birleştirilemez.
               </p>
             </section>
 
@@ -54,9 +52,11 @@ const ManagementGuide = () => {
               <ol className="mt-1 list-decimal space-y-1 pl-5 text-gray-600 dark:text-gray-300">
                 <li>Oranları gözden geçirin, kaydedin (kazanım kapalıyken).</li>
                 <li>
-                  Koşullar sayfasını (<em>Sayfalar → Puan Programı Koşulları</em>)
-                  okuyup <strong>yayınlayın</strong>. Şu an taslak; kampanyayı
-                  yayınlanmamış koşullarla açmayın.
+                  <a href="https://sportoonline.com/tr/puan-programi" className="underline">
+                    Puan Programı Koşulları
+                  </a>{" "}
+                  sayfası kayıtlı ayarları gösterir. Kampanyayı açmadan önce
+                  koşullar sayfasının yayında olduğunu kontrol edin.
                 </li>
                 <li>
                   Sunucuda <code>php artisan loyalty:selftest</code> çalıştırın.
