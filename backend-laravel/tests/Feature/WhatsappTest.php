@@ -46,6 +46,79 @@ class WhatsappTest extends TestCase
         return $m;
     }
 
+    public function test_inbox_groups_threads_and_marks_only_the_selected_thread_seen(): void
+    {
+        \Illuminate\Support\Facades\Schema::create('customers', function ($table) {
+            $table->id();
+            $table->string('first_name');
+            $table->string('last_name');
+        });
+        DB::table('customers')->insert(['id' => 1, 'first_name' => 'Ayşe', 'last_name' => 'Demir']);
+        $c = $this->connection();
+        $incoming = $this->incoming($c);
+        $incoming->update(['customer_id' => 1, 'created_at' => now()->subMinutes(10)]);
+        $latest = $this->message($c);
+        $this->message($c)->update(['recipient' => '', 'status' => 'suppressed']);
+        $other = $this->incoming($c);
+        $other->update(['recipient' => '+4915123456789']);
+        $controller = app(\App\Http\Controllers\Api\V1\Whatsapp\InboxController::class);
+        $request = fn (array $data = [], string $method = 'GET') => \Illuminate\Http\Request::create('/', $method, $data);
+
+        $result = $controller->index($request())->getData(true);
+        $this->assertSame(['all' => 2, 'unread' => 2, 'inbound' => 2, 'outbound' => 1], $result['counts']);
+        $matching = $controller->index($request(['search' => 'Ayşe Demir', 'view' => 'inbound']))->getData(true)['data'];
+        $this->assertCount(1, $matching);
+        $this->assertSame($latest->id, $matching[0]['id']);
+        $this->assertSame('Ayşe Demir', $matching[0]['name']);
+        $this->assertSame($matching, $controller->index($request(['search' => '+90 (532)']))->getData(true)['data']);
+        $this->assertCount(0, $controller->index($request(['search' => '%']))->getData(true)['data']);
+
+        $controller->markSeen($request(['ids' => [$incoming->id, $other->id]], 'POST'), $latest->id);
+        $this->assertNotNull($incoming->fresh()->read_at);
+        $this->assertNull($other->fresh()->read_at);
+        $unread = $controller->index($request(['view' => 'unread']))->getData(true);
+        $this->assertSame([$other->id], array_column($unread['data'], 'id'));
+        Http::assertNothingSent();
+    }
+
+    public function test_approved_support_followup_is_queued_once_per_closed_window(): void
+    {
+        $c = $this->connection();
+        $c->update(['enabled' => false]);
+        $incoming = $this->incoming($c);
+        $incoming->update(['provider_at' => now()->subHours(25)]);
+        $name = config('whatsapp.support_followup_template');
+        $body = 'Destek talebiniz için size ulaşıyoruz.';
+        $components = json_encode([['type' => 'BODY', 'text' => $body]]);
+        DB::table('whatsapp_templates')->insert([
+            'connection_id' => $c->id, 'name' => $name, 'language' => 'tr', 'category' => 'UTILITY',
+            'status' => 'APPROVED', 'components' => $components, 'content_hash' => hash('sha256', $components), 'checked_at' => now(),
+        ]);
+
+        $request = \Illuminate\Http\Request::create('/', 'POST', ['confirmed' => true]);
+        $request->setUserResolver(fn () => (new \App\Models\User)->forceFill(['id' => 1]));
+        $controller = app(\App\Http\Controllers\Api\V1\Whatsapp\InboxController::class);
+        $followup = app(\App\Services\Whatsapp\WhatsappFollowup::class);
+        $sender = app(WhatsappSender::class);
+        $recorder = app(WhatsappMessageRecorder::class);
+        $this->assertFalse($controller->sendFollowup($incoming->id, $request, $followup, $sender, $recorder)->getData()->existing);
+        $this->assertTrue($controller->sendFollowup($incoming->id, $request, $followup, $sender, $recorder)->getData()->existing);
+        Queue::assertPushed(\App\Jobs\SendWhatsappMessageJob::class, 1);
+        $queued = WhatsappMessage::where('event_type', $followup::EVENT)->sole();
+        $this->assertSame($body, $queued->payload['body']);
+        $this->assertNull($sender->gate($queued, $c));
+        $c->update(['pilot_numbers' => []]);
+        $this->assertSame('outside_pilot', $sender->gate($queued, $c));
+        $c->update(['pilot_numbers' => [$incoming->recipient]]);
+        $fresh = $this->incoming($c);
+        $this->assertSame('followup_window_changed', $sender->gate($queued, $c));
+        $fresh->delete();
+        Http::fake(['*' => Http::response(['messages' => [['id' => 'wamid.followup']]])]);
+        $sender->send($queued->id);
+        Http::assertSent(fn ($call) => $call['template'] === ['name' => $name, 'language' => ['code' => 'tr']]);
+        $this->assertSame('accepted', $queued->fresh()->status);
+    }
+
     public function test_secrets_and_bodies_are_encrypted_and_hidden(): void
     {
         $c = $this->connection();

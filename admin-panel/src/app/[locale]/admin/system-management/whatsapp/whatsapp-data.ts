@@ -14,6 +14,13 @@ export const eventLabels: Record<string, string> = {
   refund_confirmed: "İade onayı",
 };
 
+export const messageStatuses: Record<string, string> = {
+  pending: "Kuyrukta", retry_wait: "Yeniden deneme bekliyor", sending: "Gönderiliyor",
+  accepted: "Meta kabul etti", sent: "Gönderildi", delivered: "Teslim edildi",
+  read: "Okundu", failed: "İletilemedi", unknown: "Sonuç belirsiz",
+  suppressed: "Gönderilmedi", received: "Alındı",
+};
+
 export type Connection = {
   business_account_id: string;
   phone_number_id: string;
@@ -45,7 +52,14 @@ export function useWhatsappStatus() {
   });
 }
 
-export function replyReady(status: WhatsappStatus) {
-  return !!(status.channel_available && status.connection?.subscribed &&
-    status.connection.health.connected && status.connection.health.messaging_status === "AVAILABLE");
+type InboxStatus = { configured: boolean; connected: boolean; ready: boolean; phone: string | null };
+
+export function useWhatsappInboxStatus() {
+  const api = useBaseService<unknown>(WHATSAPP_API).getAxiosInstance();
+  return useQuery({
+    queryKey: ["whatsapp-inbox-status"],
+    queryFn: async ({ signal }) => (await api.get<InboxStatus>(`${WHATSAPP_API}/inbox/status`, { signal })).data,
+    refetchInterval: 30000,
+    retry: false,
+  });
 }
