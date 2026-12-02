@@ -3,6 +3,7 @@
 namespace App\Services\Whatsapp;
 
 use App\Models\WhatsappConnection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 final class WhatsappTemplateService
@@ -25,32 +26,69 @@ final class WhatsappTemplateService
                 ]);
             }
         });
+        Cache::put($this->syncKey($c), now()->toIso8601String(), now()->addDays(7));
+    }
+
+    public function inventory(WhatsappConnection $connection): array
+    {
+        $rows = DB::table('whatsapp_templates')->where('connection_id', $connection->id)
+            ->where('status', '<>', 'NOT_FOUND')->get();
+        $latest = $rows->max('checked_at');
+        $syncedAt = Cache::get($this->syncKey($connection)) ?? ($latest ? \Illuminate\Support\Carbon::parse($latest)->toIso8601String() : null);
+        $turkish = $rows->where('language', 'tr')->keyBy('name');
+        $requirements = config('whatsapp.events') + [
+            WhatsappFollowup::EVENT => ['template' => config('whatsapp.support_followup_template'), 'parameters' => 0],
+        ];
+        $statuses = [];
+        foreach ($requirements as $event => $requirement) {
+            $template = $turkish->get($requirement['template']);
+            $status = $template?->status ?? ($syncedAt ? 'NOT_FOUND' : 'UNSYNCED');
+            if ($status === 'APPROVED') {
+                $status = match (true) {
+                    ! $this->matches($template, $requirement['parameters']) => 'INCOMPATIBLE',
+                    \Illuminate\Support\Carbon::parse($template->checked_at)->lt(now()->subMinutes(config('whatsapp.template_ttl_minutes'))) => 'STALE',
+                    default => 'APPROVED',
+                };
+            }
+            $statuses[$event] = $status;
+        }
+
+        return ['synced_at' => $syncedAt, 'statuses' => $statuses];
+    }
+
+    private function syncKey(WhatsappConnection $connection): string
+    {
+        return "whatsapp:templates:synced:{$connection->id}:{$connection->version}";
     }
 
     public function approved(int $connectionId, string $name, int $count, ?string $hash = null): ?object
     {
         $t = DB::table('whatsapp_templates')->where(['connection_id' => $connectionId, 'name' => $name, 'language' => 'tr', 'status' => 'APPROVED', 'category' => 'UTILITY'])
             ->where('checked_at', '>=', now()->subMinutes(config('whatsapp.template_ttl_minutes')))->first();
-        if (! $t || ($hash && ! hash_equals($hash, $t->content_hash))) {
-            return null;
+        return $t && (! $hash || hash_equals($hash, $t->content_hash)) && $this->matches($t, $count) ? $t : null;
+    }
+
+    private function matches(object $template, int $count): bool
+    {
+        if ($template->category !== 'UTILITY') {
+            return false;
         }
-        $components = json_decode($t->components, true) ?: [];
+        $components = json_decode($template->components, true) ?: [];
         $body = collect($components)->firstWhere('type', 'BODY');
-        preg_match_all('/\{\{(\d+)\}\}/', $body['text'] ?? '', $matches);
+        if (! is_string($body['text'] ?? null) || trim($body['text']) === '') {
+            return false;
+        }
+        preg_match_all('/\{\{(\d+)\}\}/', $body['text'], $matches);
         $numbers = array_values(array_unique(array_map('intval', $matches[1])));
         sort($numbers);
         if ($numbers !== ($count ? range(1, $count) : [])) {
-            return null;
+            return false;
         }
         foreach ($components as $component) {
             if (($component['type'] ?? '') !== 'BODY' && (str_contains(json_encode($component), '{{') || in_array($component['format'] ?? '', ['IMAGE', 'DOCUMENT', 'VIDEO', 'LOCATION']))) {
-                return null;
+                return false;
             }
         }
-        if (preg_match('/\{\{[^0-9]/', $body['text'] ?? '')) {
-            return null;
-        }
-
-        return $t;
+        return ! preg_match('/\{\{[^0-9]/', $body['text']);
     }
 }

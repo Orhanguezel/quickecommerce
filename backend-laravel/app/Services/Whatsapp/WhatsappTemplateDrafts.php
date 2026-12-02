@@ -11,7 +11,7 @@ final class WhatsappTemplateDrafts
 {
     private const CUSTOMER = ['Müşteri adı', 'Deniz'];
     private const ORDER = ['Sipariş numarası', '12345'];
-    private const PACKAGE = ['Paket numarası', '12346'];
+    private const SUBORDER = ['Alt sipariş numarası', '12346'];
     private const AMOUNT = ['Tutar', '1.249,00 TL'];
 
     private const DEFINITIONS = [
@@ -20,24 +20,28 @@ final class WhatsappTemplateDrafts
             [self::CUSTOMER, self::ORDER, self::AMOUNT],
         ],
         'cod_order_accepted' => [
-            'Merhaba {{1}}, {{2}} numaralı kapıda ödemeli siparişiniz alındı. Ödenecek tutar: {{3}}.',
+            'Merhaba {{1}}, {{2}} numaralı kapıda ödemeli siparişiniz alındı. Teslimat sırasında {{3}} ödemeniz gerekir. Sipariş durumunu hesabınızdan takip edebilirsiniz.',
             [self::CUSTOMER, self::ORDER, self::AMOUNT],
         ],
         'shipment_dispatched' => [
-            '{{1}} numaralı siparişinizin {{2}} paketi {{3}} kargosuna verildi. Takip numarası: {{4}}.',
-            [self::ORDER, self::PACKAGE, ['Kargo firması', 'Yurtiçi Kargo'], ['Takip numarası', '123456789']],
+            'Sportoonline siparişiniz {{1}} için {{2}} numaralı alt siparişin paketi {{3}} kargo firmasına teslim edildi. Gönderinizi {{4}} takip numarasıyla kargo firmasından takip edebilirsiniz.',
+            [self::ORDER, self::SUBORDER, ['Kargo firması', 'Yurtiçi Kargo'], ['Takip numarası', '123456789']],
         ],
         'shipment_delivered' => [
-            '{{1}} numaralı siparişinizin {{2}} paketi teslim edildi olarak bildirildi. Destek için bize ulaşabilirsiniz.',
-            [self::ORDER, self::PACKAGE],
+            'Sportoonline siparişiniz {{1}} için {{2}} numaralı alt siparişin paketi kargo firması tarafından teslim edildi olarak bildirildi. Paket size ulaşmadıysa bu mesaja yanıt verebilirsiniz.',
+            [self::ORDER, self::SUBORDER],
         ],
         'order_cancelled' => [
-            '{{1}} numaralı siparişinizin {{2}} bölümü iptal edildi. İade durumu varsa ayrıca bilgilendirileceksiniz.',
-            [self::ORDER, self::PACKAGE],
+            'Sportoonline siparişiniz {{1}} içinde yer alan {{2}} numaralı alt sipariş iptal edildi. Siparişinizin güncel durumunu hesabınızdan kontrol edebilirsiniz.',
+            [self::ORDER, self::SUBORDER],
         ],
         'refund_confirmed' => [
-            '{{1}} numaralı siparişiniz için {{2}} tutarındaki iade ödeme sağlayıcısı tarafından işlendi. Hesabınıza yansıma süresi bankanıza bağlıdır.',
+            'Sportoonline siparişiniz {{1}} için {{2}} tutarındaki iade ödeme sağlayıcısı tarafından işlendi. Hesabınıza yansıma süresi bankanıza bağlıdır.',
             [self::ORDER, self::AMOUNT],
+        ],
+        WhatsappFollowup::EVENT => [
+            'Merhaba, Sportoonline destek ekibi olarak daha önce bize ilettiğiniz destek talebinizle ilgili size ulaşıyoruz. Talebiniz hakkında görüşmeye devam etmek için bu mesaja yanıt verebilirsiniz.',
+            [],
         ],
     ];
 
@@ -50,10 +54,10 @@ final class WhatsappTemplateDrafts
     {
         abort_unless(isset(self::DEFINITIONS[$event]), 404);
         $body = trim($body);
-        $count = config("whatsapp.events.$event.parameters");
+        $count = count(self::DEFINITIONS[$event][1]);
         preg_match_all('/\{\{([1-9][0-9]*)\}\}/', $body, $matches);
         $rest = preg_replace('/\{\{[1-9][0-9]*\}\}/', '', $body);
-        if ($matches[1] !== array_map('strval', range(1, $count)) || strpbrk($rest, '{}') !== false) {
+        if ($body === '' || $matches[1] !== ($count ? array_map('strval', range(1, $count)) : []) || strpbrk($rest, '{}') !== false) {
             throw ValidationException::withMessages(['body' => 'Numaralı alanları birer kez ve gösterilen sırayla kullanın.']);
         }
 
@@ -80,10 +84,11 @@ final class WhatsappTemplateDrafts
         $stored = File::isFile($path) ? json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR) : [];
         $body = $stored['body'] ?? $default;
         $savedAt = $stored['saved_at'] ?? null;
+        $name = $event === WhatsappFollowup::EVENT ? config('whatsapp.support_followup_template') : config("whatsapp.events.$event.template");
 
         return [
             'event' => $event,
-            'name' => config("whatsapp.events.$event.template"),
+            'name' => $name,
             'body' => $body,
             'variables' => array_map(fn ($variable) => ['label' => $variable[0], 'sample' => $variable[1]], $variables),
             'saved_at' => $savedAt,

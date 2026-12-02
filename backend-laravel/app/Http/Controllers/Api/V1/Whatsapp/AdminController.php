@@ -51,7 +51,8 @@ final class AdminController extends Controller
             $service->sync($c);
         }
 
-        return response()->json(['data' => DB::table('whatsapp_templates')->where('connection_id', $c->id)->get()]);
+        return response()->json(['data' => DB::table('whatsapp_templates')->where('connection_id', $c->id)->where('status', '<>', 'NOT_FOUND')->get(),
+            'inventory' => $service->inventory($c)]);
     }
 
     public function templateDrafts(WhatsappTemplateDrafts $drafts)
@@ -232,7 +233,11 @@ final class AdminController extends Controller
         abort_unless(count($data['parameters']) === $spec['parameters'], 422, 'Şablon parametre sayısı hatalı.');
         $template = $templates->approved($c->id, $spec['template'], $spec['parameters']);
 
-        return response()->json(['recipient_masked' => WhatsappPhone::mask($phone), 'template' => $spec['template'], 'parameters' => $data['parameters'],
+        $body = $template ? collect(json_decode($template->components, true))->firstWhere('type', 'BODY')['text'] : null;
+        $parameters = array_values($data['parameters']);
+
+        return response()->json(['recipient_masked' => WhatsappPhone::mask($phone), 'template' => $spec['template'], 'parameters' => $parameters,
+            'body' => $body ? preg_replace_callback('/\{\{(\d+)\}\}/', fn ($match) => $parameters[(int) $match[1] - 1] ?? $match[0], $body) : null,
             'approved' => $template !== null, 'pilot_allowed' => in_array($phone, $c->pilot_numbers ?? [], true), 'enabled' => $c->enabled && config('whatsapp.enabled')]);
     }
 

@@ -252,6 +252,11 @@ class WhatsappTest extends TestCase
             $drafts = app(\App\Services\Whatsapp\WhatsappTemplateDrafts::class);
             $initial = $drafts->all($connection)[0];
             $this->assertSame('payment_confirmed', $initial['event']);
+            $support = collect($drafts->all($connection))->firstWhere('event', 'support_followup');
+            $this->assertSame(config('whatsapp.support_followup_template'), $support['name']);
+            $this->assertSame([], $support['variables']);
+            $supportBody = 'Sportoonline destek talebiniz hakkında size ulaşıyoruz.';
+            $this->assertSame($supportBody, $drafts->save($connection, 'support_followup', $supportBody, $support['revision'])['body']);
             $saved = $drafts->save($connection, $initial['event'], 'Merhaba {{1}}, sipariş {{2}} için {{3}} alındı.', $initial['revision']);
             $this->assertNotSame($initial['revision'], $saved['revision']);
             $this->assertSame($saved, $drafts->all($connection)[0]);
@@ -604,6 +609,35 @@ class WhatsappTest extends TestCase
         $this->assertTrue($controller->show($request)->getData(true)['available']);
         $c->update(['enabled' => false]);
         $this->assertFalse($controller->show($request)->getData(true)['available']);
+    }
+
+    public function test_inventory_distinguishes_unchecked_missing_pending_and_usable_templates(): void
+    {
+        $connection = $this->connection();
+        $service = app(\App\Services\Whatsapp\WhatsappTemplateService::class);
+        $this->assertSame('UNSYNCED', $service->inventory($connection)['statuses']['payment_confirmed']);
+        $body = [['type' => 'BODY', 'text' => 'Merhaba {{1}}, {{2}} için {{3}} ödeme alındı.']];
+        Http::fake(['*' => Http::sequence()->push(['data' => [
+            ['name' => config('whatsapp.events.payment_confirmed.template'), 'language' => 'tr', 'status' => 'APPROVED', 'category' => 'UTILITY', 'components' => $body],
+            ['name' => config('whatsapp.events.cod_order_accepted.template'), 'language' => 'tr', 'status' => 'APPROVED', 'category' => 'MARKETING', 'components' => $body],
+            ['name' => config('whatsapp.support_followup_template'), 'language' => 'tr', 'status' => 'PENDING', 'category' => 'UTILITY', 'components' => [['type' => 'BODY', 'text' => 'Destek görüşmeniz.']]],
+        ]])->push(['data' => []])]);
+        $service->sync($connection);
+        $status = $service->inventory($connection);
+        $this->assertNotNull($status['synced_at']);
+        $this->assertSame('APPROVED', $status['statuses']['payment_confirmed']);
+        $this->assertSame('INCOMPATIBLE', $status['statuses']['cod_order_accepted']);
+        $this->assertSame('NOT_FOUND', $status['statuses']['shipment_dispatched']);
+        $this->assertSame('PENDING', $status['statuses']['support_followup']);
+
+        $this->travel(61)->minutes();
+        $this->assertSame('STALE', $service->inventory($connection)['statuses']['payment_confirmed']);
+        Http::fake(['*' => Http::sequence()->push(['data' => []])]);
+        $service->sync($connection);
+        $this->assertSame('NOT_FOUND', $service->inventory($connection)['statuses']['payment_confirmed']);
+        $request = \Illuminate\Http\Request::create('/', 'GET');
+        $controller = app(\App\Http\Controllers\Api\V1\Whatsapp\AdminController::class);
+        $this->assertSame([], $controller->templates($service, $request)->getData(true)['data']);
     }
 
     public function test_panel_activation_requires_approved_event_templates(): void

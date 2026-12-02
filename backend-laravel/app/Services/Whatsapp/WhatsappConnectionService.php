@@ -106,6 +106,7 @@ final class WhatsappConnectionService
 
         return ['configured' => $c !== null, 'channel_available' => (bool) config('whatsapp.enabled'), 'callback_url' => config('whatsapp.callback_url'),
             'events' => config('whatsapp.events'), 'connection' => $c?->toArray(),
-            'pilot_number_count' => count($c?->pilot_numbers ?? [])];
+            'pilot_number_count' => count($c?->pilot_numbers ?? []),
+            'template_inventory' => $c ? app(WhatsappTemplateService::class)->inventory($c) : null];
     }
 }

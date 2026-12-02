@@ -12,6 +12,7 @@ export const eventLabels: Record<string, string> = {
   shipment_delivered: "Teslim edildi",
   order_cancelled: "Sipariş iptali",
   refund_confirmed: "İade onayı",
+  support_followup: "Destek talebi takibi",
 };
 
 export const messageStatuses: Record<string, string> = {
@@ -21,6 +22,22 @@ export const messageStatuses: Record<string, string> = {
   suppressed: "Gönderilmedi", received: "Alındı",
 };
 
+export const templateStatusLabels: Record<string, string> = {
+  APPROVED: "Onaylı",
+  PENDING: "İncelemede",
+  REJECTED: "Reddedildi",
+  NOT_FOUND: "Meta’da yok",
+  UNSYNCED: "Henüz eşitlenmedi",
+  STALE: "Eşitleme gerekiyor",
+  INCOMPATIBLE: "Şablon uyumsuz",
+  PAUSED: "Duraklatıldı",
+  DISABLED: "Devre dışı",
+  IN_APPEAL: "İtiraz incelemesinde",
+  ARCHIVED: "Arşivlendi",
+};
+
+export type TemplateInventory = { synced_at: string | null; statuses: Record<string, string> };
+
 export type Connection = {
   business_account_id: string;
   phone_number_id: string;
@@ -28,6 +45,7 @@ export type Connection = {
   pilot_mode: boolean;
   enabled_events: string[];
   subscribed: boolean;
+  checked_at?: string | null;
   out_of_hours_enabled: boolean;
   out_of_hours_text?: string;
   office_start: number;
@@ -42,6 +60,7 @@ export type WhatsappStatus = {
   events: Record<string, { template: string; parameters: number }>;
   connection: Connection | null;
   pilot_number_count: number;
+  template_inventory: TemplateInventory | null;
 };
 
 export function useWhatsappStatus() {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardCopy, RefreshCw } from "lucide-react";
+import { ClipboardCopy, ExternalLink, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useBaseService } from "@/modules/core/base.service";
-import { eventLabels, useWhatsappStatus, WHATSAPP_API } from "../whatsapp-data";
+import { eventLabels, templateStatusLabels, useWhatsappStatus, WHATSAPP_API, type TemplateInventory } from "../whatsapp-data";
 
 type Draft = {
   event: string;
@@ -23,13 +23,9 @@ type MetaTemplate = { id: number; name: string; language: string; category: stri
 
 const draftsKey = ["whatsapp-drafts"];
 const templatesKey = ["whatsapp-templates"];
-const statusLabels: Record<string, string> = {
-  APPROVED: "Onaylı", PENDING: "İncelemede", REJECTED: "Reddedildi",
-  NOT_FOUND: "Meta’da yok", PAUSED: "Duraklatıldı", DISABLED: "Devre dışı",
-  IN_APPEAL: "İtiraz incelemesinde", ARCHIVED: "Arşivlendi",
-};
-
-function DraftEditor({ draft, onSave, onReload }: {
+function DraftEditor({ draft, provider, manageUrl, onSave, onReload }: {
+  provider: string;
+  manageUrl: string;
   draft: Draft;
   onSave: (body: string) => Promise<void>;
   onReload: () => Promise<unknown>;
@@ -39,7 +35,7 @@ function DraftEditor({ draft, onSave, onReload }: {
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState(false);
   const matches = [...body.matchAll(/\{\{([1-9][0-9]*)\}\}/g)].map(match => Number(match[1]));
-  const valid = matches.length === draft.variables.length &&
+  const valid = !!body.trim() && matches.length === draft.variables.length &&
     matches.every((number, index) => number === index + 1) &&
     !/[{}]/.test(body.replace(/\{\{[1-9][0-9]*\}\}/g, ""));
   const preview = body.replace(/\{\{([1-9][0-9]*)\}\}/g, (token, number) => draft.variables[Number(number) - 1]?.sample ?? token);
@@ -47,10 +43,21 @@ function DraftEditor({ draft, onSave, onReload }: {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">{eventLabels[draft.event] ?? draft.event}</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-lg">{eventLabels[draft.event] ?? draft.event}</CardTitle>
+          <Badge variant={provider === "APPROVED" ? "default" : "outline"}>{templateStatusLabels[provider] ?? provider}</Badge>
+        </div>
         <CardDescription className="break-all">{draft.name} · Türkçe · UTILITY</CardDescription>
       </CardHeader>
       <CardContent>
+        {provider === "NOT_FOUND" && (
+          <div className="mb-4 grid gap-2 rounded-md border bg-muted/50 p-3 text-sm">
+            <p>Bu taslak için Meta’da Türkçe bir Utility şablonu oluşturun. Aynı adı ve değişken sırasını kullanın. Meta onayından sonra bu sayfada eşitleyin.</p>
+            <Button asChild size="sm" variant="outline" className="w-fit">
+              <a href={manageUrl} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden className="size-4" /> WhatsApp Manager’da aç</a>
+            </Button>
+          </div>
+        )}
         <form className="flex flex-col gap-4" onSubmit={async event => {
           event.preventDefault();
           if (!valid || busy || conflict) return;
@@ -78,7 +85,9 @@ function DraftEditor({ draft, onSave, onReload }: {
                 <Badge variant="outline" key={label}>{`{{${index + 1}}}`} {label}</Badge>
               ))}
             </div>
-            {!valid && <p role="alert" className="text-sm text-destructive">Numaralı alanları birer kez ve gösterilen sırayla kullanın.</p>}
+            {!valid && <p role="alert" className="text-sm text-destructive">
+              {!body.trim() ? "Şablon metni girin." : draft.variables.length ? "Numaralı alanları birer kez ve gösterilen sırayla kullanın." : "Bu şablon değişken içeremez."}
+            </p>}
           </div>
           <section className="flex flex-col gap-2 rounded-lg bg-muted p-4" aria-labelledby="wa-draft-preview">
             <h3 id="wa-draft-preview" className="text-sm font-medium">Önizleme</h3>
@@ -94,6 +103,18 @@ function DraftEditor({ draft, onSave, onReload }: {
                 setNotice("Metin kopyalanamadı.");
               }
             }}><ClipboardCopy data-icon="inline-start" /> Metni kopyala</Button>
+            {provider === "NOT_FOUND" && <Button type="button" variant="outline" className="gap-2" disabled={!valid} onClick={async () => {
+              const samples = draft.variables.map(({ label, sample }, index) => `{{${index + 1}}} ${label} — ${sample}`);
+              try {
+                await navigator.clipboard.writeText([
+                  `Ad: ${draft.name}`, "Kategori: Utility", "Dil: Türkçe (tr)", "", body.trim(),
+                  ...(samples.length ? ["", "Örnek değişkenler", ...samples] : []),
+                ].join("\n"));
+                setNotice("Meta başvuru bilgileri kopyalandı.");
+              } catch {
+                setNotice("Başvuru bilgileri kopyalanamadı.");
+              }
+            }}><ClipboardCopy data-icon="inline-start" /> Meta bilgilerini kopyala</Button>}
             <Button type="submit" disabled={busy || conflict || !valid || body.trim() === draft.body}>
               {busy ? "Kaydediliyor…" : "Taslağı kaydet"}
             </Button>
@@ -118,24 +139,29 @@ export default function WhatsappTemplatesPage() {
   });
   const templates = useQuery({
     queryKey: templatesKey, enabled,
-    queryFn: async () => (await api.get<{ data: MetaTemplate[] }>(`${WHATSAPP_API}/templates`)).data.data,
+    queryFn: async () => (await api.get<{ data: MetaTemplate[]; inventory: TemplateInventory }>(`${WHATSAPP_API}/templates`)).data,
   });
   const sync = useMutation({
-    mutationFn: async () => (await api.post<{ data: MetaTemplate[] }>(`${WHATSAPP_API}/templates`)).data.data,
+    mutationFn: async () => (await api.post<{ data: MetaTemplate[]; inventory: TemplateInventory }>(`${WHATSAPP_API}/templates`)).data,
     onSuccess: data => {
       cache.setQueryData(templatesKey, data);
+      void cache.invalidateQueries({ queryKey: ["whatsapp-status"] });
+      void cache.invalidateQueries({ queryKey: ["whatsapp-thread"] });
       setNotice("Meta şablonları eşitlendi.");
     },
     onError: () => setNotice("Meta şablonları eşitlenemedi."),
   });
 
   if (status.isPending) return <p className="rounded-xl border bg-card p-5">Şablonlar yükleniyor…</p>;
+  if (status.isError) return <p role="alert" className="rounded-xl border bg-card p-5">Şablon yönetimi yüklenemedi. Yönetim yetkisini kontrol edin.</p>;
   if (!enabled) return <p className="rounded-xl border bg-card p-5">Şablonları yönetmek için Ayarlar sekmesinden hesabı bağlayın.</p>;
 
   const current = drafts.data?.find(item => item.event === selected) ?? drafts.data?.[0];
-  const metaStatus = new Map(templates.data?.filter(item => item.language === "tr").map(item => [item.name, item.status]));
+  const inventory = templates.data?.inventory ?? status.data?.template_inventory;
+  const providerStatus = (event: string) => inventory?.statuses[event] ?? "UNSYNCED";
+  const manageUrl = `https://business.facebook.com/wa/manage/message-templates/?waba_id=${encodeURIComponent(status.data?.connection?.business_account_id ?? "")}`;
   const managedNames = new Set(drafts.data?.map(item => item.name));
-  const otherTemplates = templates.data?.filter(item => !managedNames.has(item.name) || item.language !== "tr");
+  const otherTemplates = templates.data?.data.filter(item => item.status !== "NOT_FOUND" && (!managedNames.has(item.name) || item.language !== "tr"));
 
   return (
     <div className="flex flex-col gap-4">
@@ -143,7 +169,7 @@ export default function WhatsappTemplatesPage() {
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
             <CardTitle className="text-lg">Mesaj şablonları</CardTitle>
-            <CardDescription>Taslaklar burada saklanır. Gönderimde Meta’nın onayladığı sürüm kullanılır.</CardDescription>
+            <CardDescription>Taslak kaydetmek metni panelde saklar. WhatsApp Manager başvuruları Meta’da incelenir. Eşitleme mevcut Meta durumlarını getirir.</CardDescription>
           </div>
           <Button type="button" variant="outline" className="gap-2" disabled={sync.isPending} onClick={() => { setNotice(""); sync.mutate(); }}>
             <RefreshCw data-icon="inline-start" /> Meta’dan eşitle
@@ -151,7 +177,7 @@ export default function WhatsappTemplatesPage() {
         </CardHeader>
         {(notice || templates.isError) && (
           <CardContent>
-            {notice && <p role="status" className="flex items-center gap-2 text-sm"><CheckCircle2 aria-hidden className="size-4" />{notice}</p>}
+            {notice && <p role={sync.isError ? "alert" : "status"} className="text-sm">{notice}</p>}
             {templates.isError && <p role="alert" className="text-sm">Meta durumları yüklenemedi.</p>}
           </CardContent>
         )}
@@ -161,10 +187,10 @@ export default function WhatsappTemplatesPage() {
       {current && (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
           <Card>
-            <CardHeader><CardTitle className="text-base">Sipariş bildirimleri</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">Sipariş ve destek şablonları</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-1">
               {drafts.data?.map(item => {
-                const provider = metaStatus.get(item.name) ?? (templates.isPending || templates.isError ? "UNKNOWN" : "NOT_FOUND");
+                const provider = providerStatus(item.event);
                 return (
                   <button key={item.event} type="button" aria-pressed={item.event === current.event}
                     className={cn("flex min-w-0 items-center justify-between gap-2 rounded-md px-3 py-3 text-left",
@@ -172,7 +198,7 @@ export default function WhatsappTemplatesPage() {
                     onClick={() => { setSelected(item.event); setNotice(""); }}>
                     <span className="text-sm font-medium">{eventLabels[item.event] ?? item.event}</span>
                     <Badge variant={provider === "APPROVED" ? "default" : "outline"} className="shrink-0 whitespace-nowrap">
-                      {statusLabels[provider] ?? (provider === "UNKNOWN" ? "Durum yok" : provider)}
+                      {templateStatusLabels[provider] ?? provider}
                     </Badge>
                   </button>
                 );
@@ -181,13 +207,13 @@ export default function WhatsappTemplatesPage() {
                 <details className="mt-2 rounded-md border p-3 text-sm">
                   <summary className="cursor-pointer font-medium">Diğer Meta şablonları ({otherTemplates.length})</summary>
                   <ul className="mt-2 flex flex-col gap-2">
-                    {otherTemplates.map(item => <li key={item.id} className="break-all text-muted-foreground">{item.name} · {item.language} · {statusLabels[item.status] ?? item.status}</li>)}
+                    {otherTemplates.map(item => <li key={item.id} className="break-all text-muted-foreground">{item.name} · {item.language} · {templateStatusLabels[item.status] ?? item.status}</li>)}
                   </ul>
                 </details>
               )}
             </CardContent>
           </Card>
-          <DraftEditor key={current.revision + current.event} draft={current}
+          <DraftEditor key={current.revision + current.event} draft={current} provider={providerStatus(current.event)} manageUrl={manageUrl}
             onReload={() => drafts.refetch()}
             onSave={async body => {
               const { data } = await api.put<{ data: Draft }>(`${WHATSAPP_API}/template-drafts/${current.event}`, { body, revision: current.revision });

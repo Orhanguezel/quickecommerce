@@ -201,3 +201,7 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+.settings button[role="switch"][data-state="checked"] {
+  background-color: hsl(var(--primary)) !important;
+}
