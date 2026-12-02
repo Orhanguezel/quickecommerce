@@ -34,6 +34,8 @@ class ReviewService
                 $reviewable_type = 'App\Models\Product';
             } elseif ($filters['reviewable_type'] === 'delivery_man') {
                 $reviewable_type = 'App\Models\User';
+            } elseif ($filters['reviewable_type'] === 'store') {
+                $reviewable_type = Store::class;
             } else {
                 $reviewable_type = 'undefined';
             }
@@ -76,6 +78,8 @@ class ReviewService
             $reviewable_type = 'App\Models\Product';
         } elseif ($data['reviewable_type'] === 'delivery_man') {
             $reviewable_type = 'App\Models\User';
+        } elseif ($data['reviewable_type'] === 'store') {
+            $reviewable_type = Store::class;
         } else {
             $reviewable_type = 'undefined';
         }
@@ -154,6 +158,8 @@ class ReviewService
                 $reviewable_type = 'App\Models\Product';
             } elseif ($filters['reviewable_type'] === 'delivery_man') {
                 $reviewable_type = 'App\Models\User';
+            } elseif ($filters['reviewable_type'] === 'store') {
+                $reviewable_type = Store::class;
             } else {
                 $reviewable_type = 'undefined';
             }

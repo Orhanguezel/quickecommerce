@@ -4,6 +4,11 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
+## Müşteri hesabı ve sipariş merkezi
+
+- [X] 2026-12-02 — Siparişlerim ve Sipariş Detayı masaüstü ve mobil düzenleriyle canlıda. Sipariş arama, filtreleme, yeniden satın alma, ürün desteği, kargo, iade, hediye makbuzu, fatura, ürün ve satıcı değerlendirmesi hesapta. WhatsApp bağlantısı oturumdan sonra ilgili siparişin yorum bölümünü açıyor. Örnek bağlantı HTTP 200 ve oturumsuz sipariş API’si HTTP 401. PHPUnit 39 test geçti. [PR #47](https://github.com/Orhanguezel/quickecommerce/pull/47).
+- [~] Teslimat WhatsApp şablonunun Meta başvurusu ve pilot teslimat doğrulaması bekliyor. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
+
 ## WhatsApp Business müşteri bildirimleri — 2026-11-08
 
 - [X] 2026-12-02 — Teslimat mesajının değerlendirme sayfası ve Şablonlar sekmesindeki Meta düğme ayarları canlıda. Örnek sayfa HTTP 200, mobil giriş bağlantısı siparişe dönüş adresini koruyor. WhatsApp gönderim bileşenleri taklit edilen Meta API ile doğrulandı. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).

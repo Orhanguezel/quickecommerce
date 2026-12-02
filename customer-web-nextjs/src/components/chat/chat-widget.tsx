@@ -3,11 +3,14 @@
 import { useState, useRef, useEffect } from "react";
 import { Bot, X, Send, Trash2, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { usePathname } from "next/navigation";
+import { isOrderCenterPath } from "@/config/routes";
 import { useChatWidgetStore } from "@/stores/chat-widget-store";
 import { useAiChatSendMutation } from "@/modules/ai-chat/ai-chat.service";
 
 export function ChatWidget() {
   const t = useTranslations("chat_widget");
+  const pathname = usePathname();
   const {
     isOpen,
     messages,
@@ -63,6 +66,8 @@ export function ChatWidget() {
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [isOpen]);
+
+  if (isOrderCenterPath(pathname)) return null;
 
   return (
     <>

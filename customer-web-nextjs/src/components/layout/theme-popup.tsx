@@ -1,5 +1,7 @@
 "use client";
 
+import { isOrderCenterPath } from "@/config/routes";
+
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
@@ -55,6 +57,7 @@ export function ThemePopup() {
   }, []);
 
   const eligiblePopups = useMemo(() => {
+    if (isOrderCenterPath(pathname)) return [];
     const normalizedPath = (pathname || "").replace(/\/+$/, "");
     const segments = normalizedPath.split("/").filter(Boolean);
     const isHome = segments.length === 1 && segments[0] === locale;

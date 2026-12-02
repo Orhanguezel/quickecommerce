@@ -46,3 +46,7 @@ export const ROUTES = {
   CHECKOUT: "/odeme",
   ORDER_SUCCESS: "/siparis-basarili",
 } as const;
+
+export function isOrderCenterPath(pathname: string) {
+  return /^\/(?:[a-z]{2}\/)?(?:siparislerim|siparis\/[1-9][0-9]*)\/?$/.test(pathname);
+}

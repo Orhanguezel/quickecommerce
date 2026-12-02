@@ -8,6 +8,7 @@ use App\Http\Resources\Seller\Store\StoreDetailsPublicResource;
 use App\Http\Resources\Seller\Store\StoreDetailsResource;
 use App\Http\Resources\Store\StoreDetailsForOrderResource;
 use App\Models\Order;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -46,6 +47,8 @@ class CustomerOrderResource extends JsonResource
             'delivery_completed_at' => $this->delivery_completed_at,
             'payment_status' => $this->payment_status,
             'status' => $this->status,
+            'store_review_status' => $this->status === 'delivered' && $this->store_id && auth('api_customer')->check()
+                && $this->isReviewedByCustomer(auth('api_customer')->id(), $this->id, $this->store_id, Store::class),
             'refund_status' => $this->refund_status,
             'store_details' => new StoreDetailsForOrderResource($this->whenLoaded('store')),
             'deliveryman' => new DeliverymanResource($this->whenLoaded('deliveryman')),

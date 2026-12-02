@@ -1,5 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { isOrderCenterPath } from "@/config/routes";
+import { OrderAccountHeader } from "@/components/orders/order-account-header";
 import { useThemeConfig } from "@/modules/theme/use-theme-config";
 import { HeaderVariant1 } from "./header-variant-1";
 import { HeaderVariant2 } from "./header-variant-2";
@@ -15,6 +18,8 @@ import { HeaderVariant2 } from "./header-variant-2";
  */
 export function Header() {
   const { headerConfig, isLoading } = useThemeConfig();
+  const pathname = usePathname();
+  if (isOrderCenterPath(pathname)) return <OrderAccountHeader />;
 
   // Loading state - varsayılan variant göster
   if (isLoading) {

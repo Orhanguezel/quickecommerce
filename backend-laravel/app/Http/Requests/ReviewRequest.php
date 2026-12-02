@@ -27,7 +27,7 @@ class ReviewRequest extends FormRequest
             'order_id' => 'required|exists:orders,id',
             'store_id' => 'required|exists:stores,id',
             'reviewable_id' => 'required|integer',
-            'reviewable_type' => 'required|string|in:product,delivery_man',
+            'reviewable_type' => 'required|string|in:product,delivery_man,store',
             'review' => 'required|string|max:1000',
             'rating' => 'required|numeric|between:1,5',
             'images' => 'sometimes|array|max:5',

@@ -15,6 +15,7 @@ export interface OrderDetail {
   product_name: string;
   /** Urun sayfasina gidip degerlendirme yazabilmek icin (rota slug tabanli). */
   product_slug?: string | null;
+  product_available?: boolean;
   product_image_url: string;
   product_sku: string;
   variant_details: Record<string, string> | null;
@@ -92,6 +93,8 @@ export interface Order {
   payment_status: string;
   status: OrderStatus;
   refund_status: RefundStatus;
+  store_review_status?: boolean;
+  delivery_completed_at?: string | null;
   store_details: OrderStoreDetails;
   order_master: OrderMaster;
   order_details: OrderDetail[];

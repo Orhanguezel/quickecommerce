@@ -388,9 +388,10 @@ export function ProductDetailClient({
   const [activeTab, setActiveTab] = useState<
     "description" | "specs" | "reviews" | "questions" | "delivery" | "refund"
   >("description");
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
-    product.variants?.[0] ?? null
-  );
+  const reorderSku = searchParams.get("yeniden");
+  const reorderVariant = reorderSku ? product.variants?.find(variant => variant.sku === reorderSku) : null;
+  const [chosenVariant, setSelectedVariant] = useState<{ sku: string | null; variant: ProductVariant } | null>(null);
+  const selectedVariant = chosenVariant?.sku === reorderSku ? chosenVariant.variant : reorderVariant ?? product.variants?.[0] ?? null;
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.wishlist));
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -1142,6 +1143,9 @@ export function ProductDetailClient({
             ))}
           </div>
 
+          {reorderSku && !reorderVariant && chosenVariant?.sku !== reorderSku && (
+            <p role="status" className="mt-3 rounded-md border bg-muted p-3 text-sm">Daha önce satın aldığınız seçenek artık sunulmuyor. Mevcut seçeneği kontrol edin.</p>
+          )}
           {variantOptions.length > 0 && (
             <div className="mt-4">
               <p className="mb-2 text-sm font-semibold">{t.options}</p>
@@ -1149,7 +1153,7 @@ export function ProductDetailClient({
                 {(product.variants ?? []).map((variant, idx) => (
                   <button
                     key={variant.id}
-                    onClick={() => { setSelectedVariant(variant); setSelectedImage(0); }}
+                    onClick={() => { setSelectedVariant({ sku: reorderSku, variant }); setSelectedImage(0); }}
                     className={`rounded px-3 py-1.5 text-sm transition-colors ${
                       selectedVariant?.id === variant.id
                         ? "bg-primary text-primary-foreground"

@@ -125,11 +125,31 @@ class CustomerOrderController extends Controller
             });
         });
 
-        $ordersQuery->when($request->search, fn($query) => $query
-            ->where('id', 'like', '%' . $request->search . '%')
-            ->orwhere('invoice_number', 'like', '%' . $request->search . '%'));
+        if ($request->query('group') === 'shipping') {
+            $ordersQuery->whereIn('status', ['pickup', 'shipped']);
+        } elseif ($request->query('group') === 'returns') {
+            $ordersQuery->where(fn ($query) => $query->where('status', 'cancelled')->orWhereNotNull('refund_status'));
+        }
 
-        $orders = $ordersQuery->orderBy('created_at', 'desc')->paginate($request->per_page ?? 10);
+        $months = match ($request->query('period')) {
+            '3m' => 3,
+            '12m' => 12,
+            default => null,
+        };
+        if ($months !== null) {
+            $ordersQuery->where('created_at', '>=', now()->subMonthsNoOverflow($months));
+        }
+
+        $search = $request->query('search');
+        if (is_string($search) && trim($search) !== '') {
+            $keyword = '%'.mb_substr(ltrim(trim($search), '#'), 0, 100).'%';
+            $ordersQuery->where(fn ($query) => $query->where('id', 'like', $keyword)
+                ->orWhere('order_master_id', 'like', $keyword)
+                ->orWhere('invoice_number', 'like', $keyword)
+                ->orWhereHas('orderDetail.product', fn ($product) => $product->withoutGlobalScope('storeOrderLimit')->where('name', 'like', $keyword)));
+        }
+
+        $orders = $ordersQuery->orderByDesc('created_at')->orderByDesc('id')->paginate(max(1, min(50, $request->integer('per_page', 10))));
 
         return response()->json([
             'message' => __('messages.data_found'),

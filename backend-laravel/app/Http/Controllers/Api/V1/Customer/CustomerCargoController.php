@@ -42,10 +42,15 @@ class CustomerCargoController extends Controller
             ]);
         }
 
+        $trackingUrl = data_get($cargo->raw_response, 'latest_webhook.tracking_url');
+        $trackingUrl = is_string($trackingUrl) && filter_var($trackingUrl, FILTER_VALIDATE_URL)
+            && parse_url($trackingUrl, PHP_URL_SCHEME) === 'https' ? $trackingUrl : null;
+
         return response()->json([
             'success' => true,
             'data'    => [
                 'carrier_name'    => $cargo->carrier_name,
+                'tracking_url'    => $trackingUrl,
                 'tracking_number' => $cargo->tracking_number,
                 'barcode'         => $cargo->barcode,
                 'status'          => $cargo->status,

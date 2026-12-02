@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Admin;
 
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,10 +23,12 @@ class AdminReviewResource extends JsonResource
         $store_translation = $this->store?->related_translations->where('language', $language);
         return [
             "id" => $this->id,
-            "reviewable_type" => $this->reviewable_type ?
-                ($this->reviewable_type == User::class ? 'Deliveryman' :
-                    ($this->reviewable_type == Product::class ? 'Product' : null)
-                ) : null,
+            "reviewable_type" => match ($this->reviewable_type) {
+                User::class => 'Deliveryman',
+                Product::class => 'Product',
+                Store::class => 'Mağaza',
+                default => null,
+            },
             "reviewer" => $this->customer ? $this->customer->first_name . ' ' . $this->customer->last_name : null,
             "review" => $this->review,
             "images" => $this->images
@@ -41,7 +44,7 @@ class AdminReviewResource extends JsonResource
             "reviewed" => $this->reviewable ?
                 ($this->reviewable_type == 'App\Models\User' ?
                     $this->reviewable->first_name . ' ' . $this->reviewable->last_name :
-                    ($this->reviewable_type == 'App\Models\Product' ?
+                    ($this->reviewable_type == Product::class || $this->reviewable_type == Store::class ?
                         $this->reviewable->name : null)) : null,
             "slug" => $this->reviewable_type == Product::class ? $this->reviewable?->slug : null,
             "store" => !empty($store_translation) && $store_translation->where('key', 'name')->first()
