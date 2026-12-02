@@ -4,6 +4,10 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
+## Yapay zekâ sohbeti ve kullanım raporu
+
+- [X] 2026-12-03 — Sunplex’in OpenAI anahtarı Sportoonline’da şifreli kaydedildi. Mağaza sohbeti GPT‑6 Luna’ya bağlandı ve canlı sohbet yanıtı doğrulandı. Kullanım raporu Türkiye saatiyle günlük ve aylık çağrıları, tokenleri ve tahmini USD maliyetini ilk kayıt tarihinden itibaren gösterir. [PR #52](https://github.com/Orhanguezel/quickecommerce/pull/52).
+
 ## Müşteri hesabı ve sipariş merkezi
 
 - [X] 2026-12-02 — Minimum çek eşiği 5.000 kullanılabilir puana (50 TL) çıkarıldı. Hesap, koşullar sayfası ve değerlendirme e-postası aynı sadakat ayarlarını kullanıyor. Ana sayfadaki eski kampanya rakamları ve Türkçe/İngilizce üst şerit metinleri güncellendi. 4.999 puan reddedildi, 5.000 puanın 50 TL çeke dönüştüğü izole PHPUnit testinde doğrulandı. [PR #50](https://github.com/Orhanguezel/quickecommerce/pull/50).

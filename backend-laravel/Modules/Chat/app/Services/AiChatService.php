@@ -6,6 +6,8 @@ use App\Models\OrderMaster;
 use App\Models\Product;
 use App\Models\Translation;
 use App\Services\AdminNotifier;
+use App\Services\OpenAI\OpenAiChatCompletions;
+use App\Services\OpenAI\OpenAiCredentials;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Chat\app\Models\AiChatConversation;
@@ -526,42 +528,42 @@ class AiChatService
         return match ($provider) {
             'anthropic' => $this->callAnthropic($messages),
             'gemini' => $this->callGemini($messages),
-            default => $this->callOpenAICompatible($messages),
+            default => $this->callOpenAICompatible($provider, $messages),
         };
     }
 
     /**
      * Call OpenAI-compatible API (OpenAI or Groq).
      */
-    private function callOpenAICompatible(array $messages): array
+    private function callOpenAICompatible(string $provider, array $messages): array
     {
         $apiKey = trim(com_option_get('com_ai_chat_api_key') ?: '');
-        $model = com_option_get('com_ai_chat_model') ?: 'llama-3.3-70b-versatile';
+        $sharedKey = $provider === 'openai' ? app(OpenAiCredentials::class)->sharedOpenAiKey() : '';
+        $apiKey = $sharedKey ?: $apiKey;
+        $isGroq = str_starts_with($apiKey, 'gsk_');
+        $defaultModel = $isGroq ? 'llama-3.3-70b-versatile' : OpenAiChatCompletions::DEFAULT_MODEL;
+        $model = com_option_get('com_ai_chat_model') ?: $defaultModel;
         $maxTokens = (int) (com_option_get('com_ai_chat_max_tokens') ?: 1024);
         $temperature = (float) (com_option_get('com_ai_chat_temperature') ?: 0.7);
 
-        // Auto-detect Groq keys
-        $endpoint = str_starts_with($apiKey, 'gsk_')
-            ? 'https://api.groq.com/openai/v1/chat/completions'
-            : 'https://api.openai.com/v1/chat/completions';
+        if ($isGroq) {
+            $response = Http::timeout(30)->withToken($apiKey)
+                ->post('https://api.groq.com/openai/v1/chat/completions', [
+                    'model' => $model,
+                    'messages' => $messages,
+                    'max_tokens' => $maxTokens,
+                    'temperature' => $temperature,
+                ]);
+            if (!$response->successful()) {
+                throw new \RuntimeException('Groq request failed (HTTP ' . $response->status() . ').');
+            }
+            $data = $response->json();
+        } else {
+            $data = app(OpenAiChatCompletions::class)->send($apiKey, $model, $messages, $maxTokens, $temperature, 30);
+        }
 
-        $response = Http::timeout(30)
-            ->withHeaders([
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Content-Type' => 'application/json',
-            ])
-            ->post($endpoint, [
-                'model' => $model,
-                'messages' => $messages,
-                'max_tokens' => $maxTokens,
-                'temperature' => $temperature,
-            ]);
-
-        $data = $response->json();
-
-        if (isset($data['error'])) {
-            Log::error('AI Chat OpenAI/Groq Error', ['error' => $data['error']]);
-            throw new \Exception($data['error']['message'] ?? 'AI provider error');
+        if (blank($data['choices'][0]['message']['content'] ?? null)) {
+            throw new \RuntimeException('AI provider returned an empty answer.');
         }
 
         return [
