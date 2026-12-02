@@ -25,6 +25,8 @@ import {
   ChatSettingsSchema,
 } from "@/modules/admin-section/chat/chat.schema";
 import { AiChatKnowledgeItem } from "@/modules/admin-section/chat/chat.type";
+import { Link } from "@/routing";
+import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormEvent, useMemo, useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -51,6 +53,7 @@ const buildEmptyKnowledgeTranslations = (langs: Array<any>, primaryLangId: strin
 };
 
 const ChatSettingsForm = () => {
+  const aiManagement = useTranslations("openai_management");
   const languageTabs = useMemo(() => {
     const list = Array.isArray(multiLang) ? (multiLang as Array<any>) : [];
     return list.filter((l) => String(l?.id || "").length > 0);
@@ -178,7 +181,7 @@ const ChatSettingsForm = () => {
       com_ai_chat_enabled: data?.com_ai_chat_enabled || "",
       com_ai_chat_guest_enabled: data?.com_ai_chat_guest_enabled || "",
       com_ai_chat_active_provider: data?.com_ai_chat_active_provider || "groq",
-      com_ai_chat_api_key: data?.com_ai_chat_api_key || "",
+      com_ai_chat_api_key: "",
       com_ai_chat_model: data?.com_ai_chat_model || "",
       com_ai_chat_max_tokens: String(data?.com_ai_chat_max_tokens || "1024"),
       com_ai_chat_temperature: String(data?.com_ai_chat_temperature || "0.7"),
@@ -188,7 +191,6 @@ const ChatSettingsForm = () => {
     (AiChatSettingsData as any)?.com_ai_chat_enabled,
     (AiChatSettingsData as any)?.com_ai_chat_guest_enabled,
     (AiChatSettingsData as any)?.com_ai_chat_active_provider,
-    (AiChatSettingsData as any)?.com_ai_chat_api_key,
     (AiChatSettingsData as any)?.com_ai_chat_model,
     (AiChatSettingsData as any)?.com_ai_chat_max_tokens,
     (AiChatSettingsData as any)?.com_ai_chat_temperature,
@@ -197,6 +199,12 @@ const ChatSettingsForm = () => {
     JSON.stringify(languageTabs),
     primaryLangId,
   ]);
+
+  const chatKeySettings = AiChatSettingsData as {
+    provider_key_configured?: boolean;
+    openai_shared_key_configured?: boolean;
+  };
+  const sharedOpenAi = aiForm.com_ai_chat_active_provider === "openai" && chatKeySettings?.openai_shared_key_configured;
 
   useEffect(() => {
     setAiForm((prev) => {
@@ -274,6 +282,7 @@ const ChatSettingsForm = () => {
       } as any,
       {
         onSuccess: () => {
+          setAiForm((prev) => ({ ...prev, com_ai_chat_api_key: "" }));
           refetchAiSettings();
         },
       }
@@ -470,22 +479,34 @@ const ChatSettingsForm = () => {
                     <option value="gemini">Gemini</option>
                   </select>
                 </div>
-                <div>
-                  <p className="text-sm font-medium mb-1">API Key</p>
-                  <Input
-                    className="app-input"
-                    value={aiForm.com_ai_chat_api_key}
-                    onChange={(e) => setAiForm((prev) => ({ ...prev, com_ai_chat_api_key: e.target.value }))}
-                    placeholder="Provider API Key"
-                  />
-                </div>
+                {sharedOpenAi ? (
+                  <Link href="/admin/system-management/openai-settings" className="block rounded-md border p-3 text-sm text-primary hover:underline">
+                    {aiManagement("shared_key")}
+                  </Link>
+                ) : (
+                  <div>
+                    <label className="text-sm font-medium mb-1 block" htmlFor="chat-provider-key">API Key</label>
+                    <Input
+                      id="chat-provider-key"
+                      type="password"
+                      autoComplete="new-password"
+                      className="app-input"
+                      value={aiForm.com_ai_chat_api_key}
+                      onChange={(e) => setAiForm((prev) => ({ ...prev, com_ai_chat_api_key: e.target.value }))}
+                      placeholder="Provider API Key"
+                    />
+                    {chatKeySettings?.provider_key_configured && (
+                      <p className="mt-1 text-xs text-muted-foreground">{aiManagement("provider_key_saved")}</p>
+                    )}
+                  </div>
+                )}
                 <div>
                   <p className="text-sm font-medium mb-1">Model</p>
                   <Input
                     className="app-input"
                     value={aiForm.com_ai_chat_model}
                     onChange={(e) => setAiForm((prev) => ({ ...prev, com_ai_chat_model: e.target.value }))}
-                    placeholder="llama-3.3-70b-versatile / gpt-4o-mini / ..."
+                    placeholder="gpt-6-luna / llama-3.3-70b-versatile / ..."
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">

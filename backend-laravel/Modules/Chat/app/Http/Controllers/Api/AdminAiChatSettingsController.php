@@ -5,6 +5,7 @@ namespace Modules\Chat\app\Http\Controllers\Api;
 use App\Http\Controllers\Api\V1\Controller;
 use App\Models\SettingOption;
 use App\Models\Translation;
+use App\Services\OpenAI\OpenAiCredentials;
 use Illuminate\Http\Request;
 use Modules\Chat\app\Models\AiChatConversation;
 use Modules\Chat\app\Models\AiChatMessage;
@@ -41,7 +42,13 @@ class AdminAiChatSettingsController extends Controller
                 'com_ai_chat_guest_enabled',
             ];
 
+            $provider = $request->input('com_ai_chat_active_provider', com_option_get('com_ai_chat_active_provider'));
+            $usesSharedKey = $provider === 'openai' && app(OpenAiCredentials::class)->sharedOpenAiKey() !== '';
+
             foreach ($fields as $field) {
+                if ($field === 'com_ai_chat_api_key' && ($usesSharedKey || !$request->filled($field))) {
+                    continue;
+                }
                 if ($request->has($field)) {
                     com_option_update($field, $request->input($field, ''));
                 }
@@ -85,7 +92,6 @@ class AdminAiChatSettingsController extends Controller
         $fields = [
             'com_ai_chat_enabled',
             'com_ai_chat_active_provider',
-            'com_ai_chat_api_key',
             'com_ai_chat_model',
             'com_ai_chat_max_tokens',
             'com_ai_chat_temperature',
@@ -96,6 +102,9 @@ class AdminAiChatSettingsController extends Controller
         foreach ($fields as $field) {
             $settings[$field] = com_option_get($field);
         }
+
+        $settings['openai_shared_key_configured'] = app(OpenAiCredentials::class)->sharedOpenAiKey() !== '';
+        $settings['provider_key_configured'] = filled(com_option_get('com_ai_chat_api_key'));
 
         // Include saved translations for system prompt so admin can edit existing texts.
         $translations = [];

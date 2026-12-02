@@ -8,6 +8,9 @@ use App\Http\Resources\Admin\AdminGdprResource;
 use App\Interfaces\TranslationInterface;
 use App\Models\SettingOption;
 use App\Services\LicenseService;
+use App\Services\OpenAI\OpenAiCredentials;
+use App\Services\OpenAI\OpenAiUsage;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
@@ -497,7 +500,7 @@ class SystemManagementController extends Controller
         }
     }
 
-    public function openAiSettings(Request $request)
+    public function openAiSettings(Request $request, OpenAiCredentials $credentials)
     {
         if ($request->isMethod('POST')) {
             $validator = Validator::make($request->all(), [
@@ -515,7 +518,9 @@ class SystemManagementController extends Controller
                     'errors' => $validator->errors(),
                 ], 422);
             }
-            com_option_update('com_openai_api_key', $request->com_openai_api_key);
+            if ($request->filled('com_openai_api_key')) {
+                $credentials->save($request->string('com_openai_api_key')->trim()->value());
+            }
             com_option_update('com_openai_model', $request->com_openai_model);
             com_option_update('com_openai_timeout', $request->com_openai_timeout);
             com_option_update('com_openai_enable_disable', $request->com_openai_enable_disable);
@@ -529,7 +534,7 @@ class SystemManagementController extends Controller
         }
 
 
-        $com_openai_api_key = com_option_get('com_openai_api_key');
+        $openaiKeyConfigured = $credentials->key() !== '';
         $com_openai_model = com_option_get('com_openai_model');
         $com_openai_timeout = com_option_get('com_openai_timeout');
         $com_openai_enable_disable = com_option_get('com_openai_enable_disable');
@@ -541,7 +546,7 @@ class SystemManagementController extends Controller
 
         //demo check
         if (Config::get('demoMode.check')) {
-            $com_openai_api_key = '';
+            $openaiKeyConfigured = false;
             $com_openai_model = '';
             $com_claude_api_key = '';
             $com_claude_model = '';
@@ -550,7 +555,7 @@ class SystemManagementController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'com_openai_api_key'        => $com_openai_api_key,
+                'openai_key_configured'     => $openaiKeyConfigured,
                 'com_openai_model'          => $com_openai_model,
                 'com_openai_timeout'        => $com_openai_timeout,
                 'com_openai_enable_disable' => $com_openai_enable_disable,
@@ -561,6 +566,17 @@ class SystemManagementController extends Controller
             ]
         ], 200);
 
+    }
+
+    public function openAiUsage(Request $request, OpenAiUsage $usage)
+    {
+        $validated = $request->validate(['month' => 'sometimes|required|date_format:Y-m']);
+        $month = isset($validated['month'])
+            ? Carbon::createFromFormat('!Y-m', $validated['month'], OpenAiUsage::TIMEZONE)
+            : Carbon::now(OpenAiUsage::TIMEZONE);
+
+        return response()->json(['success' => true, 'data' => $usage->month($month)])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     /**

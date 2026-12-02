@@ -636,7 +636,10 @@ Route::group(['namespace' => 'Api\V1', 'middleware' => ['auth:sanctum']], functi
             Route::match(['get', 'post'], '/gdpr-cookie-settings', [SystemManagementController::class, 'gdprCookieSettings'])->middleware('permission:' . PermissionKey::GDPR_COOKIE_SETTINGS->value);
             Route::match(['get', 'post'], '/firebase-settings', [SystemManagementController::class, 'firebaseSettings'])->middleware('permission:' . PermissionKey::FIREBASE_SETTINGS->value);
             Route::match(['get', 'post'], '/social-login-settings', [SystemManagementController::class, 'socialLoginSettings'])->middleware('permission:' . PermissionKey::SOCIAL_LOGIN_SETTINGS->value);
-            Route::match(['get', 'post'], '/openai-settings', [SystemManagementController::class, 'openAiSettings'])->middleware('permission:' . PermissionKey::GOOGLE_MAP_SETTINGS->value);
+            Route::middleware('permission:' . PermissionKey::OPEN_AI_SETTINGS->value)->group(function () {
+                Route::match(['get', 'post'], '/openai-settings', [SystemManagementController::class, 'openAiSettings']);
+                Route::get('/openai-settings/usage', [SystemManagementController::class, 'openAiUsage']);
+            });
             // Sadakat puani ayarlari (kazanim ve bozdurma AYRI anahtar)
             Route::match(['get', 'post'], '/loyalty-settings', [SystemManagementController::class, 'loyaltySettings'])->middleware('permission:' . PermissionKey::GENERAL_SETTINGS->value);
             Route::match(['get', 'post'], '/google-map-settings', [SystemManagementController::class, 'googleMapSettings'])->middleware('permission:' . PermissionKey::GOOGLE_MAP_SETTINGS->value);
