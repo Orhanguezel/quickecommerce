@@ -8,6 +8,7 @@ export interface SiteSettings {
   com_site_email: string;
   com_site_website_url: string;
   com_site_contact_number: string;
+  whatsapp_business_phone?: string | null;
   com_site_full_address: string;
   com_maintenance_mode: boolean;
   com_user_login_otp?: string | null;

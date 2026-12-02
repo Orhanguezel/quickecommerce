@@ -13,7 +13,7 @@ import { ChatWidget } from '@/components/chat/chat-widget';
 import { FloatingCart } from '@/components/layout/floating-cart';
 import { CartDrawer } from '@/components/layout/cart-drawer';
 import { LocationSelector } from '@/components/layout/location-selector';
-import { ScrollToTop } from '@/components/layout/scroll-to-top';
+import { FloatingPageActions } from '@/components/layout/floating-page-actions';
 import { ThemePopup } from '@/components/layout/theme-popup';
 import { ThemeSideBanner } from '@/components/layout/theme-side-banner';
 import { ExitIntentPopup } from '@/components/cart/exit-intent-popup';
@@ -357,7 +357,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
                 <ExperimentProvider>{null}</ExperimentProvider>
                 <AnalyticsProvider />
                 <CookieBanner apiUrl={API_URL} locale={locale} />
-                <ScrollToTop />
+                <FloatingPageActions whatsappBusinessPhone={settings?.whatsapp_business_phone} />
               </ThemeProvider>
             </NextThemesProvider>
           </QueryProvider>

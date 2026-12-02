@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Cookie, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useBottomBarClearance } from "@/hooks/use-bottom-bar-clearance";
 
 const STORAGE_KEY = "sportoonline_cookie_consent_v1";
 const SHOW_DELAY_FALLBACK_MS = 500;
@@ -66,6 +67,8 @@ export function CookieBanner({ apiUrl, locale }: Props) {
   const [content, setContent] = useState<GdprContent | null>(null);
   const [visible, setVisible] = useState(false);
   const [showManage, setShowManage] = useState(false);
+  const banner = useBottomBarClearance("--cookie-banner-clearance");
+  const showBanner = visible && content !== null && !showManage;
   const [categoryChoices, setCategoryChoices] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -145,8 +148,8 @@ export function CookieBanner({ apiUrl, locale }: Props) {
 
   return (
     <>
-      {!showManage && (
-        <div className="fixed bottom-4 left-4 right-4 z-[80] rounded-lg border bg-background/95 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:left-6 sm:right-6 lg:bottom-6">
+      {showBanner && (
+        <div ref={banner} className="fixed bottom-4 left-4 right-4 z-[80] rounded-lg border bg-background/95 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:left-6 sm:right-6 lg:bottom-6">
           <div className="px-4 py-3 sm:px-6 sm:py-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
               <div className="flex flex-1 items-start gap-3">

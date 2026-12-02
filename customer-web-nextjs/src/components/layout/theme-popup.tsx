@@ -1,6 +1,7 @@
 "use client";
 
 import { isOrderCenterPath } from "@/config/routes";
+import { useBottomBarClearance } from "@/hooks/use-bottom-bar-clearance";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { usePathname } from "next/navigation";
@@ -44,6 +45,7 @@ export function ThemePopup() {
   const [topVisible, setTopVisible] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [bottomVisible, setBottomVisible] = useState(false);
+  const bottomPopup = useBottomBarClearance("--theme-popup-bottom-clearance");
   const topTimerRef = useRef<number | null>(null);
   const modalTimerRef = useRef<number | null>(null);
   const bottomTimerRef = useRef<number | null>(null);
@@ -249,7 +251,7 @@ export function ThemePopup() {
       {bottomVisible && currentBottomPopup ? (() => {
         const { containerStyle, closeButtonStyle } = buildStyles(currentBottomPopup);
         return (
-          <div className="fixed bottom-0 left-0 right-0 z-[70] border bg-primary text-primary-foreground" style={containerStyle}>
+          <div ref={bottomPopup} className="fixed bottom-0 left-0 right-0 z-[70] border bg-primary text-primary-foreground" style={containerStyle}>
             <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
               <div className="min-w-0 flex-1">{renderText(currentBottomPopup)}</div>
               {currentBottomPopup.couponCode ? (

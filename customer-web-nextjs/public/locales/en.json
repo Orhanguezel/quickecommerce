@@ -69,6 +69,10 @@
     "explore_store_types": "Explore Store Types",
     "store_type": "Store Type"
   },
+  "floating_actions": {
+    "whatsapp": "Contact us on WhatsApp",
+    "scroll_top": "Back to top"
+  },
   "home": {
     "hero_title": "Best Deals Are Here",
     "hero_subtitle": "Discounted prices on thousands of products",
