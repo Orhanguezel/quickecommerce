@@ -142,7 +142,7 @@ export function OrderDetailClient({ orderId, reviewTarget, initialAction, transl
 
   return (
     <OrderCenterLayout>
-      <nav className="mb-4 flex items-center gap-2 text-sm sm:mb-5" aria-label="Sipariş yolu">
+      <nav className="mb-2 flex items-center gap-2 text-sm sm:mb-5" aria-label="Sipariş yolu">
         <Link href={ROUTES.ORDERS} className="inline-flex items-center gap-1 font-medium text-[#12603c] hover:underline">
           <ArrowLeft className="size-4 sm:hidden" aria-hidden="true" /> Siparişlerim
         </Link>
@@ -153,13 +153,13 @@ export function OrderDetailClient({ orderId, reviewTarget, initialAction, transl
         <span className="inline-flex items-center gap-2 rounded-full bg-[#def1e5] px-3 py-1 text-sm font-semibold text-[#12603c] sm:bg-transparent sm:px-0 sm:text-base">
           {getStatusLabel(order.status)}{delivered && completedOn ? ` · ${completedOn}` : ""}
         </span>
-        {order.store && <span className="text-sm text-muted-foreground">{order.store}</span>}
+        {order.store && <span className="hidden text-sm text-muted-foreground sm:inline">{order.store}</span>}
       </div>
-      <div className="mb-5 mt-4 grid grid-cols-2 gap-2 xl:hidden">
+      <div className="mb-3 mt-4 grid grid-cols-2 gap-2 xl:hidden">
         {order.status !== "cancelled" && <Button asChild className={styles.primary}><a href="#kargo-takibi"><Truck aria-hidden="true" /> Kargo Takibi</a></Button>}
         <Button asChild variant="outline" className={styles.action}><a href="#siparis-islemleri"><MoreHorizontal aria-hidden="true" /> Diğer İşlemler</a></Button>
       </div>
-      <div className={`${styles.detailGrid} mt-5`}>
+      <div className={`${styles.detailGrid} mt-3 sm:mt-5`}>
         <div className={`${styles.detailProducts} min-w-0 space-y-5`}>
           {order.status !== "cancelled" && (
             <ol className="mb-6 hidden grid-cols-3 text-center text-sm font-medium sm:grid" aria-label="Teslimat aşamaları">

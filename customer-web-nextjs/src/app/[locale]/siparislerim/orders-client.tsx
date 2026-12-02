@@ -68,10 +68,10 @@ function OrderCard({ order, labels }: { order: Order; labels: Record<string, str
           })}
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[#dce7e0] py-1 text-sm">
-          <Button asChild size="sm" variant="ghost"><Link href={detailPath}><FileText aria-hidden="true" /> Sipariş Detayı</Link></Button>
-          {!shipping && order.status !== "cancelled" && <Button asChild size="sm" variant="ghost"><Link href={`${detailPath}#kargo-takibi`}><Truck aria-hidden="true" /> Kargo Takibi</Link></Button>}
+          <Button asChild size="sm" variant="ghost" className="gap-2"><Link href={detailPath}><FileText aria-hidden="true" /> Sipariş Detayı</Link></Button>
+          {!shipping && order.status !== "cancelled" && <Button asChild size="sm" variant="ghost" className="gap-2"><Link href={`${detailPath}#kargo-takibi`}><Truck aria-hidden="true" /> Kargo Takibi</Link></Button>}
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button size="sm" variant="ghost"><MoreHorizontal aria-hidden="true" /> Diğer İşlemler <ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button size="sm" variant="ghost" className="gap-2"><MoreHorizontal aria-hidden="true" /> Diğer İşlemler <ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild><Link href={`${detailPath}#siparis-islemleri`}>Sipariş İşlemleri</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link href={{ pathname: ROUTES.SUPPORT, query: { siparis: String(order.order_id) } }}>Ürün Desteği Al</Link></DropdownMenuItem>

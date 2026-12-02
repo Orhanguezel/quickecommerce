@@ -29,10 +29,10 @@ export function OrderProducts({ order, reviewTarget }: { order: Order; reviewTar
           const canReview = delivered && !reviewed && item.product_available !== false && !!item.product_id && !!item.store_id;
           const expanded = canReview && item.id === open;
           return (
-            <article key={item.id} className={`rounded-xl border p-3 sm:p-4 ${expanded ? styles.focusProduct : "border-[#dce7e0]"}`}>
+            <article key={item.id} className={`relative rounded-xl border p-3 sm:p-4 ${expanded ? styles.focusProduct : "border-[#dce7e0]"}`}>
               <div className={styles.product}>
                 <OrderProductThumb item={item} />
-                <div className="min-w-0">
+                <div className={expanded ? "min-w-0 pr-8 sm:pr-0" : "min-w-0"}>
                   {item.product_slug && item.product_available !== false ? (
                     <Link href={ROUTES.PRODUCT_DETAIL(item.product_slug)} className="break-words font-bold hover:underline sm:text-lg">{item.product_name}</Link>
                   ) : <p className="break-words font-bold">{item.product_name || "Ürün"}</p>}
@@ -41,7 +41,7 @@ export function OrderProducts({ order, reviewTarget }: { order: Order; reviewTar
                   {reviewed && <p role="status" className="mt-1 text-sm font-medium text-[#12603c]">{posted.includes(item.product_id) ? "Değerlendirmeniz kaydedildi." : "Değerlendirildi"}</p>}
                 </div>
                 {canReview && (
-                  <div className={styles.productActions}>
+                  <div className={`${styles.productActions} ${expanded ? "absolute right-2 top-2 sm:static" : ""}`}>
                     <Button type="button" size="sm" variant={expanded ? "ghost" : "outline"} className={expanded ? "min-h-11" : styles.action}
                       aria-expanded={expanded} aria-controls={`urun-yorum-${item.id}`} onClick={() => setOpen(expanded ? null : item.id)}>
                       {expanded ? <><ChevronUp aria-hidden="true" /><span className="sr-only">Yorum formunu kapat</span></> : <><Star aria-hidden="true" /> Ürünü Değerlendir <ChevronDown aria-hidden="true" /></>}
