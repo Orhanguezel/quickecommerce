@@ -20,23 +20,23 @@ final class WhatsappTemplateDrafts
             [self::CUSTOMER, self::ORDER, self::AMOUNT],
         ],
         'cod_order_accepted' => [
-            'Merhaba {{1}}, {{2}} numaralı kapıda ödemeli siparişiniz alındı. Ödenecek tutar: {{3}}.',
+            'Merhaba {{1}}, {{2}} numaralı kapıda ödemeli siparişiniz alındı. Teslimat sırasında {{3}} ödemeniz gerekir. Sipariş durumunu hesabınızdan takip edebilirsiniz.',
             [self::CUSTOMER, self::ORDER, self::AMOUNT],
         ],
         'shipment_dispatched' => [
-            '{{1}} numaralı siparişinizin {{2}} paketi {{3}} kargosuna verildi. Takip numarası: {{4}}.',
+            'Sportoonline siparişiniz {{1}} için {{2}} numaralı paket, {{3}} kargo firmasına teslim edildi. Gönderinizi {{4}} takip numarasıyla kargo firmasından takip edebilirsiniz.',
             [self::ORDER, self::PACKAGE, ['Kargo firması', 'Yurtiçi Kargo'], ['Takip numarası', '123456789']],
         ],
         'shipment_delivered' => [
-            '{{1}} numaralı siparişinizin {{2}} paketi teslim edildi olarak bildirildi. Destek için bize ulaşabilirsiniz.',
+            'Sportoonline siparişiniz {{1}} için {{2}} numaralı paket kargo firması tarafından teslim edildi olarak bildirildi. Paket size ulaşmadıysa bu mesaja yanıt verebilirsiniz.',
             [self::ORDER, self::PACKAGE],
         ],
         'order_cancelled' => [
-            '{{1}} numaralı siparişinizin {{2}} bölümü iptal edildi. İade durumu varsa ayrıca bilgilendirileceksiniz.',
-            [self::ORDER, self::PACKAGE],
+            'Sportoonline siparişiniz {{1}} içinde yer alan {{2}} numaralı alt sipariş iptal edildi. Siparişinizin güncel durumunu hesabınızdan kontrol edebilirsiniz.',
+            [self::ORDER, ['Alt sipariş numarası', '12346']],
         ],
         'refund_confirmed' => [
-            '{{1}} numaralı siparişiniz için {{2}} tutarındaki iade ödeme sağlayıcısı tarafından işlendi. Hesabınıza yansıma süresi bankanıza bağlıdır.',
+            'Sportoonline siparişiniz {{1}} için {{2}} tutarındaki iade ödeme sağlayıcısı tarafından işlendi. Hesabınıza yansıma süresi bankanıza bağlıdır.',
             [self::ORDER, self::AMOUNT],
         ],
         WhatsappFollowup::EVENT => [
@@ -84,10 +84,11 @@ final class WhatsappTemplateDrafts
         $stored = File::isFile($path) ? json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR) : [];
         $body = $stored['body'] ?? $default;
         $savedAt = $stored['saved_at'] ?? null;
+        $name = $event === WhatsappFollowup::EVENT ? config('whatsapp.support_followup_template') : config("whatsapp.events.$event.template");
 
         return [
             'event' => $event,
-            'name' => ($event === WhatsappFollowup::EVENT ? config('whatsapp.support_followup_template') : config("whatsapp.events.$event.template")),
+            'name' => $name,
             'body' => $body,
             'variables' => array_map(fn ($variable) => ['label' => $variable[0], 'sample' => $variable[1]], $variables),
             'saved_at' => $savedAt,
