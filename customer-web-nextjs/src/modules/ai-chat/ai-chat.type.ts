@@ -19,5 +19,6 @@ export interface AiChatStatusResponse {
   data: {
     enabled: boolean;
     guest_enabled: boolean;
+    whatsapp_support_phone?: string | null;
   };
 }

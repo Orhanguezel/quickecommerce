@@ -680,6 +680,8 @@
     "more_info": "More Info"
   },
   "chat_widget": {
+    "whatsapp_support": "Live support on WhatsApp",
+    "whatsapp_message": "Hello, I am contacting you from the Sportoonline store. Could you help me?",
     "title": "Help Center",
     "ai_tab": "AI Assistant",
     "live_tab": "Live Support",

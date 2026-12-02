@@ -680,6 +680,8 @@
     "more_info": "Daha Fazla Bilgi"
   },
   "chat_widget": {
+    "whatsapp_support": "WhatsApp ile canlı destek",
+    "whatsapp_message": "Merhaba, Sportoonline mağazasından yazıyorum. Destek alabilir miyim?",
     "title": "Yardım Merkezi",
     "ai_tab": "AI Asistan",
     "live_tab": "Canlı Destek",

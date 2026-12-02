@@ -4,6 +4,10 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
+## Sohbet Merkezi ve WhatsApp desteği
+
+- [X] 2026-12-03 — 48 yapay zekâ konuşması ve 208 mesaj incelendi. Sohbet Merkezi konuşma, arama, filtre ve mobil detay ekranıyla canlıya alındı. Mağaza sohbeti +90 555 090 70 70 numarasını WhatsApp’ta açıyor. Asistan üzerinden açılan #55 test talebinin Meta onaylı yönetici bildirimi, teslimat webhook’u ile doğrulandı. [PR #53](https://github.com/Orhanguezel/quickecommerce/pull/53).
+
 ## Yapay zekâ sohbeti ve kullanım raporu
 
 - [X] 2026-12-03 — Sunplex’in OpenAI anahtarı Sportoonline’da şifreli kaydedildi. Mağaza sohbeti GPT‑6 Luna’ya bağlandı ve canlı sohbet yanıtı doğrulandı. Kullanım raporu Türkiye saatiyle günlük ve aylık çağrıları, tokenleri ve tahmini USD maliyetini ilk kayıt tarihinden itibaren gösterir. [PR #52](https://github.com/Orhanguezel/quickecommerce/pull/52).

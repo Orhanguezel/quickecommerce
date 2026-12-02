@@ -14,6 +14,13 @@ final class WhatsappSender
     {
         $manualReply = $m->actor_id !== null && in_array($m->event_type, ['reply', 'media'], true);
         $supportFollowup = $m->actor_id !== null && $m->event_type === WhatsappFollowup::EVENT;
+        $aiSupportAlert = $m->event_type === WhatsappAiSupportAlert::EVENT;
+        if ($aiSupportAlert && (
+            ! WhatsappAiSupportAlert::phone() || $m->recipient !== WhatsappAiSupportAlert::phone()
+            || $m->template_name !== config('whatsapp.ai_support_admin_template') || empty($m->payload['template_hash'])
+        )) {
+            return 'invalid_admin_alert';
+        }
         if (! config('whatsapp.enabled') || (! $c->enabled && ! $manualReply && ! $supportFollowup)) {
             return 'channel_disabled';
         }
@@ -27,7 +34,7 @@ final class WhatsappSender
             return 'opted_out';
         }
         $requiresPilot = (! $manualReply && $c->pilot_mode) || $m->event_type === 'pilot_test';
-        if ($requiresPilot && ! in_array($m->recipient, $c->pilot_numbers ?? [], true)) {
+        if ($requiresPilot && ! $aiSupportAlert && ! in_array($m->recipient, $c->pilot_numbers ?? [], true)) {
             return 'outside_pilot';
         }
         if (! $c->subscribed || ! ($c->health['connected'] ?? false) || ($c->health['messaging_status'] ?? '') !== 'AVAILABLE'
@@ -51,7 +58,7 @@ final class WhatsappSender
             if ($m->template_name !== config('whatsapp.support_followup_template')) {
                 return 'template_unavailable';
             }
-        } elseif ($m->event_type !== 'pilot_test') {
+        } elseif (! $aiSupportAlert && $m->event_type !== 'pilot_test') {
             if (! in_array($m->event_type, $c->enabled_events ?? [])) {
                 return 'event_disabled';
             }
