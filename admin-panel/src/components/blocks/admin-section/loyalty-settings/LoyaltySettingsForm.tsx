@@ -73,13 +73,13 @@ const NUMERIC_FIELDS: {
   {
     key: 'com_loyalty_min_redeem_points',
     label: 'Minimum bozdurma (puan)',
-    help: 'Bu puanın altında çek oluşturulamaz.',
+    help: 'Çek oluşturmak için gereken kullanılabilir puan. TL karşılığı formda hesaplanır.',
     section: 'redeem',
   },
   {
     key: 'com_loyalty_voucher_min_order',
     label: 'Çekin minimum sepet tutarı (TL)',
-    help: 'Çek yalnızca bu tutarın üzerindeki sepetlerde kullanılabilir.',
+    help: 'Çek bu tutar ve üzerindeki sepetlerde kullanılabilir.',
     section: 'redeem',
   },
   {
@@ -174,6 +174,8 @@ const LoyaltySettingsForm = () => {
   // Canli onizleme: girilen oranla ortalama sepet ne kadar geri verir.
   const perUnit = Number(watch('com_loyalty_redeem_points_per_unit')) || 0;
   const unitValue = Number(watch('com_loyalty_redeem_value')) || 0;
+  const minimumPoints = Number(watch('com_loyalty_min_redeem_points')) || 0;
+  const minimumValue = perUnit > 0 ? (minimumPoints / perUnit) * unitValue : 0;
   const earnRate = Number(watch('com_loyalty_earn_per_currency')) || 0;
   const givebackPct =
     perUnit > 0 && earnRate > 0 ? ((unitValue / perUnit) * earnRate * 100).toFixed(2) : null;
@@ -296,6 +298,19 @@ const LoyaltySettingsForm = () => {
               <div dir={dir} className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-8">
                 {NUMERIC_FIELDS.filter((f) => f.section === 'redeem').map(renderField)}
               </div>
+
+              {minimumPoints > 0 && minimumValue > 0 && (
+                <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+                  Minimum çek{' '}
+                  <strong>
+                    {minimumPoints.toLocaleString('tr-TR')} puan ={' '}
+                    {minimumValue.toLocaleString('tr-TR', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{' '}TL
+                  </strong>
+                </p>
+              )}
 
               {givebackPct && (
                 <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">

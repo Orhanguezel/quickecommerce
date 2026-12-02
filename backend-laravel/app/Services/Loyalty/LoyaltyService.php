@@ -39,6 +39,14 @@ use Illuminate\Support\Facades\Log;
  */
 class LoyaltyService
 {
+    public const DEFAULT_MIN_REDEEM_POINTS = 5000;
+    public const PROGRAM_TITLE = 'Sportoonline Puan Programı';
+    public const PROGRAM_SUMMARY = 'Puan kazanma ve indirim çeki koşullarını inceleyin.';
+    public const TERMS_SLUG = 'sadakat-programi';
+    public const TERMS_PATH = '/puan-programi';
+    public const DISCOUNTED_ORDER_RULE = 'Kupon, puan çeki veya sepet kampanyası indirimi kullanılan siparişler alışveriş ve değerlendirme puanı kazandırmaz.';
+    public const VOUCHER_COMBINATION_RULE = 'Puan çeki indirimli ürünlerle, başka bir kuponla veya sepet kampanyası indirimiyle birleştirilemez.';
+
     private const PARENT_COUPON_TITLE = 'Sadakat Puanı Çeki';
 
     /** Yeni puan KAZANIMI acik mi. */
@@ -129,7 +137,7 @@ class LoyaltyService
 
     public function minRedeemPoints(): int
     {
-        return max(1, (int) (com_option_get('com_loyalty_min_redeem_points') ?: 2500));
+        return max(1, (int) (com_option_get('com_loyalty_min_redeem_points') ?: self::DEFAULT_MIN_REDEEM_POINTS));
     }
 
     public function voucherMinOrder(): float
@@ -195,6 +203,50 @@ class LoyaltyService
     public function pointsToCurrency(int $points): float
     {
         return round($points / $this->redeemPointsPerUnit() * $this->redeemValue(), 2);
+    }
+
+    public function redemptionRules(): array
+    {
+        $minimum = $this->minRedeemPoints();
+
+        return [
+            'redeem_points_per_unit' => $this->redeemPointsPerUnit(),
+            'redeem_value' => $this->redeemValue(),
+            'min_redeem_points' => $minimum,
+            'min_redeem_value' => $this->pointsToCurrency($minimum),
+            'voucher_min_order' => $this->voucherMinOrder(),
+            'voucher_valid_days' => $this->voucherValidDays(),
+        ];
+    }
+
+    public function campaignRules(): array
+    {
+        $withImage = $this->reviewBonusPoints(true);
+        $noImage = $this->reviewBonusPoints(false);
+
+        return [
+            ...$this->redemptionRules(),
+            'active' => $this->enabled(),
+            'redeem_enabled' => $this->redeemEnabled(),
+            'review_bonus_with_image' => $withImage,
+            'review_bonus_with_image_value' => $this->pointsToCurrency($withImage),
+            'review_bonus_no_image' => $noImage,
+            'review_bonus_no_image_value' => $this->pointsToCurrency($noImage),
+            'earn_per_currency' => $this->earnPerCurrency(),
+            'points_expire_days' => $this->pointsExpireDays(),
+            'max_per_order' => $this->reviewMaxPerOrder(),
+            'hold_days' => $this->holdDays(),
+            'discounted_order_rule' => self::DISCOUNTED_ORDER_RULE,
+            'voucher_combination_rule' => self::VOUCHER_COMBINATION_RULE,
+            'disclosure' => $this->reviewRewardDisclosure(),
+        ];
+    }
+
+    public function publishedTermsUrl(): ?string
+    {
+        return \App\Models\Page::where('slug', self::TERMS_SLUG)
+            ->where('status', 'publish')
+            ->exists() ? self::TERMS_PATH : null;
     }
 
     // ---------------------------------------------------------------- kazanma
@@ -341,7 +393,7 @@ class LoyaltyService
         $days = $this->holdDays();
 
         return 'Satın aldığınız ürüne yazdığınız yorum onaylandığında puan kazanırsınız. '
-            . 'Kupon veya sepet kampanyası indirimi kullanılan siparişler puan kazandırmaz. '
+            . self::DISCOUNTED_ORDER_RULE . ' '
             . 'Puan, verdiğiniz yıldız sayısından bağımsızdır. Her ürün için bir kez, '
             . 'sipariş başına en fazla ' . $this->reviewMaxPerOrder() . ' ürün için verilir. '
             . ($days > 0
@@ -553,7 +605,7 @@ class LoyaltyService
 
         if ($points < $this->minRedeemPoints()) {
             throw new \RuntimeException(__('En az :points puan bozdurabilirsiniz.', [
-                'points' => $this->minRedeemPoints(),
+                'points' => number_format($this->minRedeemPoints(), 0, ',', '.'),
             ]));
         }
 

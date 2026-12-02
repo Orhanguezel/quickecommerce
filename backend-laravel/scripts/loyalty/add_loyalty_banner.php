@@ -11,29 +11,25 @@
 
 use App\Services\Loyalty\LoyaltyService;
 
-$loyalty = app(LoyaltyService::class);
-$imgTL   = $loyalty->pointsToCurrency((int) (com_option_get('com_loyalty_review_bonus_with_image') ?: 0));
-$noImgTL = $loyalty->pointsToCurrency((int) (com_option_get('com_loyalty_review_bonus_no_image') ?: 0));
-
 $BLOCK_ID = 'banner_section__loyalty';
-$TITLE    = "Yorum Yaz, {$imgTL} TL Kazan";
+$url = "https://sportoonline.com/tr" . LoyaltyService::TERMS_PATH;
 
 // --- 1) Banner kaydi (tekrar calistirilabilir) ---
-$existing = DB::table('banners')->where('title', $TITLE)->where('location', 'home_page')->first();
+$existing = DB::table('banners')->where('redirect_url', $url)->where('location', 'home_page')->first();
 
 $payload = [
     'theme_name' => 'theme_one',
     'user_id' => 1,
-    'title' => $TITLE,
+    'title' => LoyaltyService::PROGRAM_TITLE,
     'title_color' => '#7F1D1D',
-    'description' => "Satın aldığınız ürünü fotoğraflı değerlendirin {$imgTL} TL, fotoğrafsız {$noImgTL} TL değerinde puan kazanın. Her ürün için bir kez geçerli.",
+    'description' => LoyaltyService::PROGRAM_SUMMARY,
     'description_color' => '#475569',
     'background_color' => '#FEF2F2',
     'button_text' => 'Nasıl Çalışır?',
     'button_text_color' => '#FFFFFF',
     'button_color' => '#E11D48',
     'button_hover_color' => '#BE123C',
-    'redirect_url' => 'https://sportoonline.com/tr/puan-programi',
+    'redirect_url' => $url,
     'location' => 'home_page',
     'display_order' => 0,
     'desktop_row' => 1,

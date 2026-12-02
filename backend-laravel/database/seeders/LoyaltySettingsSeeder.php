@@ -33,8 +33,8 @@ class LoyaltySettingsSeeder extends Seeder
             'com_loyalty_redeem_points_per_unit' => '1000',
             'com_loyalty_redeem_value' => '10',
 
-            // Minimum bozdurma 2500 puan = 25 TL
-            'com_loyalty_min_redeem_points' => '2500',
+            // Minimum bozdurma
+            'com_loyalty_min_redeem_points' => (string) \App\Services\Loyalty\LoyaltyService::DEFAULT_MIN_REDEEM_POINTS,
 
             // Cek kurallari
             'com_loyalty_voucher_min_order' => '500',

@@ -48,11 +48,7 @@ class CustomerLoyaltyController extends Controller
                 'is_guest' => (bool) ($customer->is_guest ?? false),
                 'rules' => [
                     'earn_per_currency' => $this->loyalty->earnPerCurrency(),
-                    'redeem_points_per_unit' => $this->loyalty->redeemPointsPerUnit(),
-                    'redeem_value' => $this->loyalty->redeemValue(),
-                    'min_redeem_points' => $this->loyalty->minRedeemPoints(),
-                    'voucher_min_order' => $this->loyalty->voucherMinOrder(),
-                    'voucher_valid_days' => $this->loyalty->voucherValidDays(),
+                    ...$this->loyalty->redemptionRules(),
                     'hold_days' => $this->loyalty->holdDays(),
                 ],
                 'transactions' => $history->getCollection()->map(fn ($t) => [
@@ -78,52 +74,13 @@ class CustomerLoyaltyController extends Controller
      */
     public function campaign(): JsonResponse
     {
-        $withImage = $this->loyalty->reviewBonusPoints(true);
-        $noImage = $this->loyalty->reviewBonusPoints(false);
-
         return response()->json([
             'status' => true,
             'data' => [
-                // Kampanya yalnizca puan KAZANIMI acikken duyurulur.
-                'active' => $this->loyalty->enabled(),
-                'redeem_enabled' => $this->loyalty->redeemEnabled(),
-                'review_bonus_with_image' => $withImage,
-                'review_bonus_with_image_value' => $this->loyalty->pointsToCurrency($withImage),
-                'review_bonus_no_image' => $noImage,
-                'review_bonus_no_image_value' => $this->loyalty->pointsToCurrency($noImage),
-                'redeem_points_per_unit' => $this->loyalty->redeemPointsPerUnit(),
-                'redeem_value' => $this->loyalty->redeemValue(),
-                'points_expire_days' => $this->loyalty->pointsExpireDays(),
-                'earn_per_currency' => $this->loyalty->earnPerCurrency(),
-                'min_redeem_points' => $this->loyalty->minRedeemPoints(),
-                'min_redeem_value' => $this->loyalty->pointsToCurrency($this->loyalty->minRedeemPoints()),
-                'voucher_min_order' => $this->loyalty->voucherMinOrder(),
-                'voucher_valid_days' => $this->loyalty->voucherValidDays(),
-                'max_per_order' => $this->loyalty->reviewMaxPerOrder(),
-                'hold_days' => $this->loyalty->holdDays(),
-                // Yasal aciklama metni tek yerden gelsin ki arayuzler
-                // birbirinden ayrismasin.
-                'disclosure' => $this->loyalty->reviewRewardDisclosure(),
-                // Kosullar sayfasi TASLAK ise link verilmez -- yayinlanmamis
-                // sayfa 404 doner ve banner'daki "Kampanya kosullari" baglantisi
-                // kirik cikardi. Arayuz null gelince baglantiyi hic basmaz.
-                'terms_url' => $this->publishedTermsUrl(),
+                ...$this->loyalty->campaignRules(),
+                'terms_url' => $this->loyalty->publishedTermsUrl(),
             ],
         ]);
-    }
-
-    /** Kosullar sayfasi yayindaysa adresi, degilse null. */
-    private function publishedTermsUrl(): ?string
-    {
-        // DIKKAT: pages.status degeri 'publish' (sonda 'ed' YOK). 'published'
-        // yazmak sessizce hicbir zaman eslesmez ve link hep gizli kalirdi.
-        $published = \App\Models\Page::where('slug', 'sadakat-programi')
-            ->where('status', 'publish')
-            ->exists();
-
-        // Frontend'de jenerik /sayfa/{slug} rotasi YOK; her sayfanin kendi
-        // Turkce rotasi var. Karsiligi: app/[locale]/puan-programi
-        return $published ? '/puan-programi' : null;
     }
 
     /**

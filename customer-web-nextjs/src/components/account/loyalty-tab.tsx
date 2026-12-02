@@ -70,6 +70,7 @@ export function LoyaltyTab({ enabled }: Props) {
   };
   const points = Number(redeemPoints);
   const redemptionValue = pointsToValue(points);
+  const minimumValue = rules?.min_redeem_value ?? pointsToValue(minPoints);
 
   const handleRedeem = async () => {
     setError("");
@@ -231,8 +232,8 @@ export function LoyaltyTab({ enabled }: Props) {
                 kullanılabilir.
               </li>
             )}
-            {(earnRate > 0 || reviewRewardsActive) && (
-              <li>• Kupon veya sepet kampanyası indirimi kullanılan siparişler puan kazandırmaz.</li>
+            {(earnRate > 0 || reviewRewardsActive) && campaign?.discounted_order_rule && (
+              <li>• {campaign.discounted_order_rule}</li>
             )}
             {info.redeem_enabled && (
               <>
@@ -240,20 +241,24 @@ export function LoyaltyTab({ enabled }: Props) {
                   • <strong>{formatLoyaltyPoints(rules.redeem_points_per_unit)} puan</strong> ={" "}
                   <strong>{formatLoyaltyValue(rules.redeem_value)} indirim çeki</strong>. Çek
                   oluşturmak için en az {formatLoyaltyPoints(minPoints)} kullanılabilir puan
-                  gerekir{pointsToValue(minPoints) >= 0.005
-                    ? ` (${formatLoyaltyValue(pointsToValue(minPoints))})`
+                  gerekir{minimumValue > 0
+                    ? ` (${formatLoyaltyValue(minimumValue)})`
                     : ""}.
                 </li>
                 <li>
                   • Çekler {rules.voucher_min_order > 0
                     ? `${formatLoyaltyValue(rules.voucher_min_order)} ve üzeri sepetlerde kullanılabilir ve `
                     : ""}
-                  {rules.voucher_valid_days} gün geçerlidir. Puan çeki indirimli ürün, başka bir kupon veya sepet kampanyasıyla
-                  birleştirilemez.
+                  {rules.voucher_valid_days} gün geçerlidir. {campaign?.voucher_combination_rule}
                 </li>
               </>
             )}
           </ul>
+          {campaign?.terms_url && (
+            <Link href={campaign.terms_url} className="mt-2 inline-block text-primary underline underline-offset-2">
+              Puan Programı Koşulları
+            </Link>
+          )}
         </div>
       )}
 

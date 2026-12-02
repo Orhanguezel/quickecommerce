@@ -27,12 +27,25 @@
             @if ($reward['no_image_points'] > 0)
               Fotoğrafsız değerlendirme <strong>{{ number_format($reward['no_image_points'], 0, ',', '.') }} puan</strong> kazandırır.
             @endif
-            @if ($reward['min_redeem_points'])
-              Kullanılabilir bakiyeniz {{ number_format($reward['min_redeem_points'], 0, ',', '.') }} puana ulaştığında indirim çeki oluşturabilirsiniz.
-            @endif
           </p>
+          @if ($rules = $reward['redemption'])
+            <p style="margin:8px 0 0; font-size:14px; color:#374151; line-height:1.5;">
+              {{ number_format($rules['redeem_points_per_unit'], 0, ',', '.') }} puan =
+              {{ number_format($rules['redeem_value'], 2, ',', '.') }} TL indirim çeki.
+              En az <strong>{{ number_format($rules['min_redeem_points'], 0, ',', '.') }} kullanılabilir puan</strong>
+              gerekir ({{ number_format($rules['min_redeem_value'], 2, ',', '.') }} TL indirim çeki).
+              @if ($rules['voucher_min_order'] > 0)
+                Çekler {{ number_format($rules['voucher_min_order'], 2, ',', '.') }} TL ve üzeri sepetlerde kullanılabilir.
+              @endif
+              Geçerlilik süresi {{ $rules['voucher_valid_days'] }} gündür.
+              {{ $reward['voucher_combination_rule'] }}
+            </p>
+          @endif
           <p style="margin:8px 0 0; font-size:12px; color:#6b7280; line-height:1.5;">
             {{ $reward['disclosure'] }}
+            @if ($reward['terms_url'])
+              <a href="{{ $reward['terms_url'] }}">Puan Programı Koşulları</a>
+            @endif
           </p>
         </div>
       @endif
