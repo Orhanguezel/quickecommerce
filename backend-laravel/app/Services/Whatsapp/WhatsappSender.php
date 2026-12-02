@@ -64,6 +64,9 @@ final class WhatsappSender
             && $m->event_type !== 'pilot_test' && ! $m->order_id) {
             return 'order_missing';
         }
+        if ($m->template_name && $this->templates->headerImageUrl($m->template_name) && empty($m->payload['template_hash'])) {
+            return 'template_unavailable';
+        }
         if (! $this->templates->approved($c->id, $m->template_name, count($m->payload['parameters'] ?? []), $m->payload['template_hash'] ?? null)) {
             return 'template_unavailable';
         }
@@ -171,8 +174,11 @@ final class WhatsappSender
         }
 
         $template = ['name' => $m->template_name, 'language' => ['code' => 'tr']];
+        if ($image = $this->templates->headerImageUrl($m->template_name)) {
+            $template['components'][] = ['type' => 'header', 'parameters' => [['type' => 'image', 'image' => ['link' => $image]]]];
+        }
         if ($m->payload['parameters']) {
-            $template['components'] = [['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $m->payload['parameters'])]];
+            $template['components'][] = ['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $m->payload['parameters'])];
         }
 
         if (WhatsappReviewLink::isTemplate($m->template_name)) {

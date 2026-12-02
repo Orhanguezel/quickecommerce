@@ -20,30 +20,44 @@ final class WhatsappTemplateDrafts
             [self::CUSTOMER, self::ORDER, self::AMOUNT],
         ],
         'cod_order_accepted' => [
-            'Merhaba {{1}}, {{2}} numaralı kapıda ödemeli siparişiniz alındı. Teslimat sırasında {{3}} ödemeniz gerekir. Sipariş durumunu hesabınızdan takip edebilirsiniz.',
-            [self::CUSTOMER, self::ORDER, self::AMOUNT],
+            "Merhaba,\n\n{{1}} numaralı siparişinizi aldık ✅\n\nSiparişiniz hazırlanmaya başlanmıştır.\n\nSipariş durumunuzu aşağıdaki bağlantıdan görüntüleyebilirsiniz.\n\nSPORTOONLINE'ı tercih ettiğiniz için teşekkür ederiz.",
+            [self::ORDER],
         ],
         'shipment_dispatched' => [
-            'Sportoonline siparişiniz {{1}} için {{2}} numaralı alt siparişin paketi {{3}} kargo firmasına teslim edildi. Gönderinizi {{4}} takip numarasıyla kargo firmasından takip edebilirsiniz.',
-            [self::ORDER, self::SUBORDER, ['Kargo firması', 'Yurtiçi Kargo'], ['Takip numarası', '123456789']],
+            "Merhaba,\n\n{{1}} numaralı siparişiniz kargoya verilmiştir 📦\n\nKargo firması: {{2}}\nTakip numarası: {{3}}\n\nSiparişinizi aşağıdaki bağlantıdan görüntüleyebilirsiniz.\n\nSPORTOONLINE'ı tercih ettiğiniz için teşekkür ederiz.",
+            [self::SUBORDER, ['Kargo firması', 'Yurtiçi Kargo'], ['Takip numarası', '123456789']],
         ],
         'shipment_delivered' => [
-            'Sportoonline siparişiniz {{1}} için {{2}} numaralı alt siparişin paketi kargo firması tarafından teslim edildi olarak bildirildi. Teslim aldığınız ürünleri değerlendirmek için aşağıdaki düğmeyi kullanabilirsiniz. Paket size ulaşmadıysa bu mesaja yanıt verebilirsiniz.',
-            [self::ORDER, self::SUBORDER],
+            "Merhaba,\n\n{{1}} numaralı siparişiniz teslim edilmiştir 📦\n\nTeslimatla ilgili herhangi bir sorun yaşarsanız bu mesaja yanıt vererek bizimle iletişime geçebilirsiniz.\n\nSPORTOONLINE'ı tercih ettiğiniz için teşekkür ederiz.",
+            [self::SUBORDER],
         ],
         'order_cancelled' => [
-            'Sportoonline siparişiniz {{1}} içinde yer alan {{2}} numaralı alt sipariş iptal edildi. Siparişinizin güncel durumunu hesabınızdan kontrol edebilirsiniz.',
-            [self::ORDER, self::SUBORDER],
+            "Merhaba,\n\n{{1}} numaralı siparişiniz iptal edilmiştir.\n\nİptal nedeni: {{2}}\n\nDetayları aşağıdaki bağlantıdan görüntüleyebilirsiniz.\n\nSPORTOONLINE'ı tercih ettiğiniz için teşekkür ederiz.",
+            [self::SUBORDER, ['İptal nedeni', 'Belirtilmedi.']],
         ],
         'refund_confirmed' => [
-            'Sportoonline siparişiniz {{1}} için {{2}} tutarındaki iade ödeme sağlayıcısı tarafından işlendi. Hesabınıza yansıma süresi bankanıza bağlıdır.',
-            [self::ORDER, self::AMOUNT],
+            "Merhaba,\n\n{{1}} numaralı siparişiniz için {{2}} TL tutarındaki iade işlemi tamamlanmıştır ✅\n\nÖdemeniz, bankanızın işlem sürelerine bağlı olarak hesabınıza yansıyacaktır.\n\nDetayları aşağıdaki bağlantıdan görüntüleyebilirsiniz.\n\nSPORTOONLINE'ı tercih ettiğiniz için teşekkür ederiz.",
+            [self::SUBORDER, ['Tutar (para birimi hariç)', '1.249,00']],
         ],
         WhatsappFollowup::EVENT => [
             'Merhaba, Sportoonline destek ekibi olarak daha önce bize ilettiğiniz destek talebinizle ilgili size ulaşıyoruz. Talebiniz hakkında görüşmeye devam etmek için bu mesaja yanıt verebilirsiniz.',
             [],
         ],
     ];
+
+    public function __construct(private WhatsappTemplateService $templates) {}
+
+    private function definition(string $event): array
+    {
+        if ($event === 'shipment_delivered' && WhatsappReviewLink::isTemplate(config('whatsapp.events.shipment_delivered.template'))) {
+            return [
+                'Sportoonline siparişiniz {{1}} için {{2}} numaralı alt siparişin paketi kargo firması tarafından teslim edildi olarak bildirildi. Teslim aldığınız ürünleri değerlendirmek için aşağıdaki düğmeyi kullanabilirsiniz. Paket size ulaşmadıysa bu mesaja yanıt verebilirsiniz.',
+                [self::ORDER, self::SUBORDER],
+            ];
+        }
+
+        return self::DEFINITIONS[$event];
+    }
 
     public function all(WhatsappConnection $connection): array
     {
@@ -54,7 +68,7 @@ final class WhatsappTemplateDrafts
     {
         abort_unless(isset(self::DEFINITIONS[$event]), 404);
         $body = trim($body);
-        $count = count(self::DEFINITIONS[$event][1]);
+        $count = count($this->definition($event)[1]);
         preg_match_all('/\{\{([1-9][0-9]*)\}\}/', $body, $matches);
         $rest = preg_replace('/\{\{[1-9][0-9]*\}\}/', '', $body);
         if ($body === '' || $matches[1] !== ($count ? array_map('strval', range(1, $count)) : []) || strpbrk($rest, '{}') !== false) {
@@ -79,7 +93,7 @@ final class WhatsappTemplateDrafts
 
     private function draft(WhatsappConnection $connection, string $event): array
     {
-        [$default, $variables] = self::DEFINITIONS[$event];
+        [$default, $variables] = $this->definition($event);
         $path = $this->path($connection, $event);
         $stored = File::isFile($path) ? json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR) : [];
         $body = $stored['body'] ?? $default;
@@ -91,15 +105,16 @@ final class WhatsappTemplateDrafts
             'name' => $name,
             'body' => $body,
             'variables' => array_map(fn ($variable) => ['label' => $variable[0], 'sample' => $variable[1]], $variables),
-            'button' => $this->button($event),
+            'button' => $this->button($event, $name),
+            'header_image_url' => $this->templates->headerImageUrl($name),
             'saved_at' => $savedAt,
             'revision' => hash('sha256', json_encode([$body, $savedAt], JSON_THROW_ON_ERROR)),
         ];
     }
 
-    private function button(string $event): ?array
+    private function button(string $event, string $name): ?array
     {
-        if ($event === 'shipment_delivered') {
+        if (WhatsappReviewLink::isTemplate($name)) {
             return [
                 'label' => 'Siparişi Değerlendir',
                 'type' => 'dynamic',
@@ -108,16 +123,12 @@ final class WhatsappTemplateDrafts
             ];
         }
 
-        $label = match ($event) {
-            'shipment_dispatched' => 'Siparişi Takip Et',
-            'cod_order_accepted', 'order_cancelled', 'refund_confirmed' => 'Siparişlerimi Gör',
-            default => null,
-        };
+        $label = config("whatsapp.events.$event.button_label");
 
         return $label === null ? null : [
             'label' => $label,
             'type' => 'static',
-            'url' => rtrim(config('app.frontend_url'), '/').'/tr/siparislerim',
+            'url' => $this->templates->legacyOrdersUrl(),
         ];
     }
 
@@ -125,6 +136,8 @@ final class WhatsappTemplateDrafts
     {
         $account = hash('sha256', $connection->environment.':'.$connection->business_account_id);
 
-        return storage_path("app/whatsapp-template-drafts/$account/$event.json");
+        $file = config("whatsapp.events.$event.image_header") ? "$event-image" : $event;
+
+        return storage_path("app/whatsapp-template-drafts/$account/$file.json");
     }
 }

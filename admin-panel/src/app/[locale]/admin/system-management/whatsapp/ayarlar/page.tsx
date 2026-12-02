@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
+
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import { Check, FileText, RefreshCw } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -150,13 +152,21 @@ function SettingsForm({ status, connection, saving, update }: { status: Whatsapp
   );
 }
 
-type PilotPreview = { recipient_masked: string; approved: boolean; pilot_allowed: boolean; enabled: boolean; body: string | null; button_url?: string | null };
+type PilotPreview = { recipient_masked: string; approved: boolean; pilot_allowed: boolean; enabled: boolean; body: string | null; button_url?: string | null; button_label?: string | null; header_image_url?: string | null };
 
 function PilotSend({ status, sending, update }: { status: WhatsappStatus; sending: boolean; update: Update }) {
   const api = useBaseService<unknown>(WHATSAPP_API).getAxiosInstance();
   const events = Object.keys(status.events).filter(event => status.template_inventory?.statuses[event] === "APPROVED");
+  const drafts = useQuery({
+    queryKey: ["whatsapp-drafts"],
+    enabled: events.length > 0,
+    queryFn: async () => (await api.get<{ data: { event: string; variables: { label: string; sample: string }[] }[] }>(
+      `${WHATSAPP_API}/template-drafts`
+    )).data.data,
+  });
   const [chosen, setChosen] = useState("");
   const eventName = events.includes(chosen) ? chosen : events[0];
+  const fields = drafts.data?.find(draft => draft.event === eventName)?.variables;
   const [preview, setPreview] = useState<PilotPreview | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [previewError, setPreviewError] = useState(false);
@@ -195,16 +205,20 @@ function PilotSend({ status, sending, update }: { status: WhatsappStatus; sendin
               </Label>
               <Label className="grid gap-2">Pilot numarası<Input name="phone" type="tel" readOnly={busy} required /></Label>
               {Array.from({ length: status.events[eventName]?.parameters ?? 0 }, (_, index) => (
-                <Label key={`${eventName}-${index}`} className="grid gap-2">Şablon alanı {index + 1}
-                  <Input name="parameter" readOnly={busy} maxLength={200} required />
+                <Label key={`${eventName}-${index}`} className="grid gap-2">{fields?.[index]?.label ?? `Şablon alanı ${index + 1}`}
+                  <Input name="parameter" placeholder={fields?.[index]?.sample} readOnly={busy} maxLength={200} required />
                 </Label>
               ))}
             </div>
             {preview && <div role="status" className="grid gap-2 rounded-md bg-muted p-3 text-sm">
               <strong>Alıcı {preview.recipient_masked}</strong>
+              {preview.header_image_url && (
+                <Image src={preview.header_image_url} alt="Sportoonline WhatsApp başlığı" width={320} height={320}
+                  unoptimized className="h-auto max-w-full rounded-lg" />
+              )}
               {preview.body && <p className="whitespace-pre-wrap break-words">{preview.body}</p>}
               {preview.button_url && <a className="underline" href={preview.button_url} target="_blank" rel="noopener noreferrer">
-                Siparişi Değerlendir · Örnek bağlantı
+                {preview.button_label ?? "Bağlantıyı aç"}
               </a>}
               <p>{!preview.approved ? "Şablon güncel ve onaylı olmalı." : !preview.pilot_allowed ? "Numara kayıtlı pilot listesinde yok." : !preview.enabled ? "Bildirimleri etkinleştirin." : "Pilot gönderime hazır."}</p>
             </div>}

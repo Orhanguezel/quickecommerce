@@ -10,7 +10,6 @@ use App\Services\Whatsapp\WhatsappConsentService;
 use App\Services\Whatsapp\WhatsappMessageRecorder;
 use App\Services\Whatsapp\WhatsappPhone;
 use App\Services\Whatsapp\WhatsappTemplateService;
-use App\Services\Whatsapp\WhatsappReviewLink;
 use App\Services\Whatsapp\WhatsappTemplateDrafts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -236,10 +235,12 @@ final class AdminController extends Controller
 
         $body = $template ? collect(json_decode($template->components, true))->firstWhere('type', 'BODY')['text'] : null;
         $parameters = array_values($data['parameters']);
+        $button = $template ? $templates->buttonPreview($template) : null;
 
         return response()->json(['recipient_masked' => WhatsappPhone::mask($phone), 'template' => $spec['template'], 'parameters' => $parameters,
             'body' => $body ? preg_replace_callback('/\{\{(\d+)\}\}/', fn ($match) => $parameters[(int) $match[1] - 1] ?? $match[0], $body) : null,
-            'button_url' => $template && WhatsappReviewLink::isTemplate($spec['template']) ? WhatsappReviewLink::url(WhatsappReviewLink::EXAMPLE) : null,
+            'button_url' => $button['url'] ?? null, 'button_label' => $button['label'] ?? null,
+            'header_image_url' => $template ? $templates->headerImageUrl($spec['template']) : null,
             'approved' => $template !== null, 'pilot_allowed' => in_array($phone, $c->pilot_numbers ?? [], true), 'enabled' => $c->enabled && config('whatsapp.enabled')]);
     }
 

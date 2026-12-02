@@ -34,7 +34,7 @@ final class WhatsappEventService
         app(WhatsappConsentService::class)->save($master->customer_id, 'order:'.$master->id, $phone, $enabled, 'checkout');
         if ($master->payment_gateway === 'cash_on_delivery') {
             $this->recorder->record('cod_order_accepted', 'master:'.$master->id, $master->customer_id, $master->id,
-                [$master->customer?->first_name ?: 'Müşterimiz', (string) $master->id, $this->money($master->order_amount, $master->currency_code)]);
+                [(string) $master->id]);
         }
     }
 
@@ -49,7 +49,11 @@ final class WhatsappEventService
             return;
         }
         $event = $shipment->status === 'delivered' ? 'shipment_delivered' : 'shipment_dispatched';
-        $parameters = [(string) $master->id, (string) $order->id];
+        // The approved Meta text identifies one package's order.
+        $parameters = [(string) $order->id];
+        if ($event === 'shipment_delivered' && WhatsappReviewLink::isTemplate(config('whatsapp.events.shipment_delivered.template'))) {
+            $parameters = [(string) $master->id, (string) $order->id];
+        }
         if ($event === 'shipment_dispatched') {
             if (! $shipment->tracking_number && ! $shipment->barcode) {
                 return;
@@ -64,7 +68,7 @@ final class WhatsappEventService
         if (! config('whatsapp.enabled') || $order->status !== 'cancelled' || $order->refund_status === 'refunded' || ! ($master = $order->orderMaster)) {
             return;
         }
-        $this->recorder->record('order_cancelled', 'order:'.$order->id, $master->customer_id, $master->id, [(string) $master->id, (string) $order->id], ['order_id' => $order->id]);
+        $this->recorder->record('order_cancelled', 'order:'.$order->id, $master->customer_id, $master->id, [(string) $order->id, 'Belirtilmedi.'], ['order_id' => $order->id]);
     }
 
     /** Called only after the payment provider confirmed an actual refund. */
@@ -73,7 +77,11 @@ final class WhatsappEventService
         if (! config('whatsapp.enabled') || ! ($master = $order->orderMaster) || $amount <= 0 || $reference === '') {
             return;
         }
+        // Meta's approved body appends TL to the amount.
+        if (strtoupper($master->currency_code ?: $master->default_currency_code ?: 'TRY') !== 'TRY') {
+            return;
+        }
         $this->recorder->record('refund_confirmed', $reference, $master->customer_id, $master->id,
-            [(string) $master->id, $this->money($amount, $master->currency_code)], ['order_id' => $order->id]);
+            [(string) $order->id, number_format($amount, 2, ',', '.')], ['order_id' => $order->id]);
     }
 }

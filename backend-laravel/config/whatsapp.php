@@ -12,10 +12,24 @@ return [
     'support_followup_template' => 'sportoonline_support_followup_v1',
     'events' => [
         'payment_confirmed' => ['template' => 'sportoonline_payment_confirmed_v1', 'parameters' => 3, 'ttl_hours' => 24],
-        'cod_order_accepted' => ['template' => 'sportoonline_cod_order_received_v1', 'parameters' => 3, 'ttl_hours' => 24],
-        'shipment_dispatched' => ['template' => 'sportoonline_shipment_dispatched_v1', 'parameters' => 4, 'ttl_hours' => 12],
-        'shipment_delivered' => ['template' => 'sportoonline_shipment_delivered_v1', 'parameters' => 2, 'ttl_hours' => 24],
-        'order_cancelled' => ['template' => 'sportoonline_order_cancelled_v1', 'parameters' => 2, 'ttl_hours' => 24],
-        'refund_confirmed' => ['template' => 'sportoonline_refund_confirmed_v1', 'parameters' => 2, 'ttl_hours' => 72],
+        'cod_order_accepted' => [
+            'template' => 'sportoonline_cod_order_received_v1', 'parameters' => 1, 'ttl_hours' => 24, 'image_header' => true,
+            'button_label' => 'Siparişlerimi Gör',
+        ],
+        'shipment_dispatched' => [
+            'template' => 'sportoonline_shipment_dispatched_v1', 'parameters' => 3, 'ttl_hours' => 12, 'image_header' => true,
+            'button_label' => 'Siparişi takip edin',
+        ],
+        'shipment_delivered' => [
+            'template' => 'sportoonline_order_delivered_v1', 'parameters' => 1, 'ttl_hours' => 24, 'image_header' => true,
+        ],
+        'order_cancelled' => [
+            'template' => 'sportoonline_order_cancelled_v1', 'parameters' => 2, 'ttl_hours' => 24, 'image_header' => true,
+            'button_label' => 'Siparişlerimi Gör',
+        ],
+        'refund_confirmed' => [
+            'template' => 'sportoonline_refund_confirmed_v1', 'parameters' => 2, 'ttl_hours' => 72, 'image_header' => true,
+            'button_label' => 'Siparişlerimi Gör',
+        ],
     ],
 ];

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardCopy, ExternalLink, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ type Draft = {
   body: string;
   revision: string;
   variables: { label: string; sample: string }[];
+  header_image_url?: string | null;
   button?: { label: string; type: "dynamic" | "static"; url: string; example_url?: string } | null;
 };
 type MetaTemplate = { id: number; name: string; language: string; category: string; status: string };
@@ -92,11 +94,18 @@ function DraftEditor({ draft, provider, manageUrl, onSave, onReload }: {
             </p>}
           </div>
           <section className="flex flex-col gap-2 rounded-lg bg-muted p-4" aria-labelledby="wa-draft-preview">
-            <h3 id="wa-draft-preview" className="text-sm font-medium">Önizleme</h3>
+            <h3 id="wa-draft-preview" className="text-sm font-medium">Taslak önizlemesi</h3>
+            {draft.header_image_url && (
+              <Image src={draft.header_image_url} alt="Sportoonline WhatsApp başlığı" width={320} height={320}
+                unoptimized className="h-auto max-w-full rounded-lg" />
+            )}
             <p className="whitespace-pre-wrap break-words rounded-lg bg-primary/10 p-3 text-sm">{preview}</p>
           </section>
           <section className="grid gap-2 rounded-lg border p-4 text-sm" aria-label="Meta düğme ayarı">
-            <h3 className="font-medium">Meta düğme ayarı</h3>
+            <h3 className="font-medium">Meta başlık ve düğme ayarı</h3>
+            {draft.header_image_url && (
+              <p>Başlık türü Görsel. <a href={draft.header_image_url} className="underline" target="_blank" rel="noopener noreferrer">Başlık görselini aç</a></p>
+            )}
             {button ? (
               <>
                 <p>İnternet sitesini ziyaret et → {button.type === "dynamic" ? "Dinamik" : "Sabit"} → {button.label}</p>
@@ -114,7 +123,7 @@ function DraftEditor({ draft, provider, manageUrl, onSave, onReload }: {
                 </dl>
               </>
             ) : <p>Düğme gerekmez.</p>}
-            {draft.event === "shipment_delivered" && (
+            {button?.type === "dynamic" && (
               <p className="text-muted-foreground">Başlığı boş bırakın veya metin başlığı kullanın. Düğmedeki değişkeni mesaj metnindeki değişkenlerden ayrı girin.</p>
             )}
           </section>
@@ -135,7 +144,7 @@ function DraftEditor({ draft, provider, manageUrl, onSave, onReload }: {
                   `Ad: ${draft.name}`, "Kategori: Utility", "Dil: Türkçe (tr)", "", body.trim(),
                   ...(samples.length ? ["", "Örnek değişkenler", ...samples] : []),
                   "",
-                  "Başlık: Boş veya sabit metin",
+                  draft.header_image_url ? `Başlık: Görsel · ${draft.header_image_url}` : "Başlık: Boş veya sabit metin",
                   ...(button ? [
                     "Eylem türü: İnternet sitesini ziyaret et",
                     `Düğme metni: ${button.label}`,
