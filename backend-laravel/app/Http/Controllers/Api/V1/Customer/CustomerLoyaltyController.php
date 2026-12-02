@@ -78,18 +78,22 @@ class CustomerLoyaltyController extends Controller
      */
     public function campaign(): JsonResponse
     {
-        $withImage = (int) (com_option_get('com_loyalty_review_bonus_with_image') ?: 2000);
-        $noImage = (int) (com_option_get('com_loyalty_review_bonus_no_image') ?: 1000);
+        $withImage = $this->loyalty->reviewBonusPoints(true);
+        $noImage = $this->loyalty->reviewBonusPoints(false);
 
         return response()->json([
             'status' => true,
             'data' => [
                 // Kampanya yalnizca puan KAZANIMI acikken duyurulur.
                 'active' => $this->loyalty->enabled(),
+                'redeem_enabled' => $this->loyalty->redeemEnabled(),
                 'review_bonus_with_image' => $withImage,
                 'review_bonus_with_image_value' => $this->loyalty->pointsToCurrency($withImage),
                 'review_bonus_no_image' => $noImage,
                 'review_bonus_no_image_value' => $this->loyalty->pointsToCurrency($noImage),
+                'redeem_points_per_unit' => $this->loyalty->redeemPointsPerUnit(),
+                'redeem_value' => $this->loyalty->redeemValue(),
+                'points_expire_days' => $this->loyalty->pointsExpireDays(),
                 'earn_per_currency' => $this->loyalty->earnPerCurrency(),
                 'min_redeem_points' => $this->loyalty->minRedeemPoints(),
                 'min_redeem_value' => $this->loyalty->pointsToCurrency($this->loyalty->minRedeemPoints()),
@@ -99,12 +103,7 @@ class CustomerLoyaltyController extends Controller
                 'hold_days' => $this->loyalty->holdDays(),
                 // Yasal aciklama metni tek yerden gelsin ki arayuzler
                 // birbirinden ayrismasin.
-                'disclosure' => 'Puan, verdiğiniz yıldız sayısından bağımsız olarak '
-                    . 'satın aldığınız ürünler için verilir. Her ürün için bir kez geçerlidir.'
-                    . ($this->loyalty->holdDays() > 0
-                        ? ' Kazanılan puanlar, iade süresi dolduktan sonra ('
-                            . $this->loyalty->holdDays() . ' gün) kullanıma açılır.'
-                        : ''),
+                'disclosure' => $this->loyalty->reviewRewardDisclosure(),
                 // Kosullar sayfasi TASLAK ise link verilmez -- yayinlanmamis
                 // sayfa 404 doner ve banner'daki "Kampanya kosullari" baglantisi
                 // kirik cikardi. Arayuz null gelince baglantiyi hic basmaz.

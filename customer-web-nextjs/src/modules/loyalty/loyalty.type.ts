@@ -72,6 +72,10 @@ export interface LoyaltyRedeemResponse {
 
 export interface LoyaltyCampaign {
   active: boolean;
+  redeem_enabled: boolean;
+  redeem_points_per_unit: number;
+  redeem_value: number;
+  points_expire_days: number;
   review_bonus_with_image: number;
   review_bonus_with_image_value: number;
   review_bonus_no_image: number;

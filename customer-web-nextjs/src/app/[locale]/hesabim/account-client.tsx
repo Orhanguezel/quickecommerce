@@ -291,7 +291,7 @@ export function AccountClient({ translations: t }: Props) {
 
   useEffect(() => {
     const tab = searchParams.get("tab");
-    const validTabs: Tab[] = ["profile", "orders", "wishlist", "recently_viewed", "reviews", "support", "addresses", "password", "wallet"];
+    const validTabs: Tab[] = ["profile", "loyalty", "orders", "wishlist", "recently_viewed", "reviews", "support", "addresses", "password", "wallet"];
     if (tab && validTabs.includes(tab as Tab)) {
       setActiveTab(tab as Tab);
     }
@@ -2065,7 +2065,7 @@ export function AccountClient({ translations: t }: Props) {
 
           {/* Wallet Tab */}
           {activeTab === "loyalty" && (
-            <LoyaltyTab t={t as unknown as Record<string, string>} enabled={hasAuthToken} />
+            <LoyaltyTab enabled={hasAuthToken} />
           )}
 
           {activeTab === "wallet" && (

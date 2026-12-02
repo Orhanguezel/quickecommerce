@@ -134,7 +134,9 @@ class LoyaltyService
 
     public function voucherMinOrder(): float
     {
-        return (float) (com_option_get('com_loyalty_voucher_min_order') ?: 500);
+        $value = com_option_get('com_loyalty_voucher_min_order');
+
+        return $value === null || $value === '' ? 500 : max(0, (float) $value);
     }
 
     public function voucherValidDays(): int
@@ -206,7 +208,7 @@ class LoyaltyService
      */
     public function awardForDeliveredOrder(Order $order): ?LoyaltyPointTransaction
     {
-        if (! $this->enabled()) {
+        if (! $this->enabled() || $order->hasCheckoutDiscount()) {
             return null;
         }
 
@@ -277,11 +279,9 @@ class LoyaltyService
         }
 
         $hasImage = filled($review->images);
-        $points = $hasImage
-            ? (int) (com_option_get('com_loyalty_review_bonus_with_image') ?: 2000)
-            : (int) (com_option_get('com_loyalty_review_bonus_no_image') ?: 1000);
+        $points = $this->reviewBonusPoints($hasImage);
 
-        if ($points <= 0) {
+        if ($points <= 0 || $review->order?->hasCheckoutDiscount()) {
             return null;
         }
 
@@ -322,6 +322,31 @@ class LoyaltyService
         }
 
         return $transaction;
+    }
+
+    public function reviewBonusPoints(bool $withImage): int
+    {
+        $key = $withImage ? 'com_loyalty_review_bonus_with_image' : 'com_loyalty_review_bonus_no_image';
+        $value = com_option_get($key);
+
+        if ($value === null || $value === '') {
+            return $withImage ? 2000 : 1000;
+        }
+
+        return max(0, (int) $value);
+    }
+
+    public function reviewRewardDisclosure(): string
+    {
+        $days = $this->holdDays();
+
+        return 'Satın aldığınız ürüne yazdığınız yorum onaylandığında puan kazanırsınız. '
+            . 'Kupon veya sepet kampanyası indirimi kullanılan siparişler puan kazandırmaz. '
+            . 'Puan, verdiğiniz yıldız sayısından bağımsızdır. Her ürün için bir kez, '
+            . 'sipariş başına en fazla ' . $this->reviewMaxPerOrder() . ' ürün için verilir. '
+            . ($days > 0
+                ? 'Puanlar onaydan ' . $days . ' gün sonra kullanılabilir.'
+                : 'Puanlar onaydan sonra kullanılabilir.');
     }
 
     /** Siparis basina odullendirilecek yorum sayisi tavani. */
@@ -532,10 +557,10 @@ class LoyaltyService
             ]));
         }
 
-        // Tam birim katina YUVARLANMAZ. Onaylanan semada minimum cek 25 TL,
-        // yani 2.500 puan = 2,5 birim; birim katina yuvarlamak minimumu
-        // bozdurani 2.000 puana (20 TL) dusurur ve arta kalan 500 puan
-        // sessizce bakiyede kalirdi. Deger zaten kurusa yuvarlaniyor.
+        $amount = $this->pointsToCurrency($points);
+        if ($amount <= 0) {
+            throw new \RuntimeException(__('İndirim çeki oluşturmak için daha fazla puan girin.'));
+        }
 
         // Es zamanli iki bozdurma istegi ayni puani iki kez harcamasin.
         $lock = Cache::lock("loyalty-redeem:{$customer->id}", 15);
@@ -545,7 +570,7 @@ class LoyaltyService
         }
 
         try {
-            return DB::transaction(function () use ($customer, $points) {
+            return DB::transaction(function () use ($customer, $points, $amount) {
                 // Bakiye kilit altinda tekrar okunur: kilit alinmadan once
                 // baska bir istek harcamis olabilir. Yalnizca KULLANILABILIR
                 // kayitlar sayilir; bekleme suresi dolmamis puan bozdurulamaz.
@@ -573,7 +598,6 @@ class LoyaltyService
                     throw new \RuntimeException(__('Yetersiz puan. Bakiyeniz: :balance', ['balance' => $balance]));
                 }
 
-                $amount = $this->pointsToCurrency($points);
                 $couponLine = $this->createVoucher($customer, $amount);
 
                 $this->record(
@@ -684,21 +708,19 @@ class LoyaltyService
         try {
             $value = $this->pointsToCurrency($points);
             $formatted = number_format($points, 0, ',', '.');
-
-            // Bekleme suresi varsa musteriye ILK ANDA soylenir; puani gorup
-            // kullanamamak, hic gormemekten daha kotu bir deneyimdir.
+            $voucherValue = $this->redeemEnabled() && $value > 0
+                ? ' (indirim çeki karşılığı ' . number_format($value, 2, ',', '.') . ' TL)'
+                : '';
             $availability = $availableAt
-                ? ' Puanlarınız ' . $availableAt->format('d.m.Y') . ' tarihinde kullanıma açılacak'
-                    . ' (iade süresi dolduktan sonra); o tarihten itibaren Hesabım > Puanlarım'
-                    . ' sayfasından indirim çekine dönüştürebilirsiniz.'
-                : ' Puanlarınızı Hesabım > Puanlarım sayfasından indirim çekine dönüştürebilirsiniz.';
+                ? ' Puanlarınız ' . $availableAt->format('d.m.Y') . ' tarihinde kullanıma açılacak.'
+                : '';
 
             UniversalNotification::create([
                 'notifiable_id' => $customerId,
                 'notifiable_type' => 'customer',
                 'title' => $formatted . ' puan kazandınız',
                 'message' => "{$reason}. Hesabınıza {$formatted} puan eklendi"
-                    . " (yaklaşık {$value} TL değerinde)." . $availability,
+                    . "{$voucherValue}." . $availability,
                 'data' => $data + [
                     'points' => $points,
                     'available_at' => $availableAt?->toIso8601String(),

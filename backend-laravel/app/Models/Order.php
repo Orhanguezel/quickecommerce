@@ -54,6 +54,14 @@ class Order extends Model
         'sla_breached_at' => 'datetime',
     ];
 
+    public function hasCheckoutDiscount(): bool
+    {
+        return (float) $this->coupon_discount_amount_admin > 0
+            || (float) $this->flash_discount_amount_admin > 0
+            || (float) $this->orderMaster?->coupon_discount_amount_admin > 0
+            || (float) $this->orderMaster?->flash_discount_amount_admin > 0;
+    }
+
     public function orderMaster()
     {
         return $this->belongsTo(OrderMaster::class, 'order_master_id', 'id');

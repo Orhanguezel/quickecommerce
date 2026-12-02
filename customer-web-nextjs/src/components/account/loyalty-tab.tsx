@@ -15,15 +15,15 @@ import { Link } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  useLoyaltyCampaignQuery,
   useLoyaltyInfoQuery,
   useLoyaltyRedeemMutation,
   useLoyaltyVouchersQuery,
 } from "@/modules/loyalty/loyalty.service";
+import { formatLoyaltyPoints, formatLoyaltyValue } from "@/modules/loyalty/loyalty-format";
 import type { LoyaltyTransactionType } from "@/modules/loyalty/loyalty.type";
 
 interface Props {
-  /** Hesabim sayfasindan gelen ceviri sozlugu. */
-  t: Record<string, string>;
   enabled: boolean;
 }
 
@@ -36,50 +36,45 @@ const TYPE_LABEL: Record<LoyaltyTransactionType, string> = {
   manual: "Düzenleme",
 };
 
-export function LoyaltyTab({ t, enabled }: Props) {
+export function LoyaltyTab({ enabled }: Props) {
   const [page, setPage] = useState(1);
   const [redeemPoints, setRedeemPoints] = useState("");
   const [error, setError] = useState("");
   const [copiedCode, setCopiedCode] = useState("");
 
-  const { data, isLoading } = useLoyaltyInfoQuery(page, enabled);
+  const { data, isLoading, refetch } = useLoyaltyInfoQuery(page, enabled);
+  const { data: campaignData } = useLoyaltyCampaignQuery();
   const { data: vouchersData } = useLoyaltyVouchersQuery(enabled);
   const redeem = useLoyaltyRedeemMutation();
 
   const info = data?.data;
   const rules = info?.rules;
+  const campaign = campaignData?.data;
   const balance = info?.balance ?? 0;
   const pending = info?.pending_balance ?? 0;
   const vouchers = vouchersData?.data ?? [];
+  const reviewRewardsActive =
+    campaign?.active &&
+    (campaign.review_bonus_with_image > 0 || campaign.review_bonus_no_image > 0);
 
   const formatDate = (value?: string | null) =>
     value ? new Date(value).toLocaleDateString("tr-TR") : "";
 
-  // Kazanma orani 1'in altindaysa ("1 TL = 0,01 puan") oran TERS okunur:
-  // "her 100 TL'ye 1 puan". Kimse 0,01 puani zihninde canlandiramaz.
-  const earnRate = rules?.earn_per_currency ?? 0;
-  const spendPerPoint = earnRate > 0 && earnRate < 1 ? Math.round(1 / earnRate) : 0;
-
-  // Puan ile para birebirse cevrim cumlesini hic kurma; "1 puan = 1 TL"
-  // demek yeterli ve kafa karistirmaz.
-  const oneToOne =
-    rules?.redeem_points_per_unit === 1 && rules?.redeem_value === 1;
-
-  // Bakiyenin tamami bozdurulabilir mi?
-  const minPoints = rules?.min_redeem_points ?? 2500;
+  const earnRate = info?.earning_enabled ? rules?.earn_per_currency ?? 0 : 0;
+  const minPoints = rules?.min_redeem_points ?? 0;
   const canRedeem = Boolean(info?.redeem_enabled) && balance >= minPoints;
 
   const pointsToValue = (points: number) => {
     if (!rules?.redeem_points_per_unit) return 0;
     return (points / rules.redeem_points_per_unit) * rules.redeem_value;
   };
+  const points = Number(redeemPoints);
+  const redemptionValue = pointsToValue(points);
 
   const handleRedeem = async () => {
     setError("");
-    const points = Number(redeemPoints);
-
-    if (!Number.isFinite(points) || points <= 0) {
-      setError("Geçerli bir puan girin.");
+    if (!Number.isSafeInteger(points) || points <= 0) {
+      setError("Puanı tam sayı olarak girin.");
       return;
     }
     if (points < minPoints) {
@@ -95,6 +90,11 @@ export function LoyaltyTab({ t, enabled }: Props) {
               `${pending.toLocaleString("tr-TR")} puanınız hâlâ beklemede.`
           : `Yetersiz puan. Bakiyeniz: ${balance.toLocaleString("tr-TR")}`,
       );
+      return;
+    }
+
+    if (redemptionValue < 0.005) {
+      setError("İndirim çeki oluşturmak için daha fazla puan girin.");
       return;
     }
 
@@ -127,6 +127,17 @@ export function LoyaltyTab({ t, enabled }: Props) {
     );
   }
 
+  if (!info) {
+    return (
+      <div className="rounded-lg border bg-card p-4 text-sm">
+        <p>Puan bilgileriniz şu anda yüklenemedi.</p>
+        <Button className="mt-3" variant="outline" size="sm" onClick={() => refetch()}>
+          Tekrar dene
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Bakiye */}
@@ -134,7 +145,7 @@ export function LoyaltyTab({ t, enabled }: Props) {
         <div className="rounded-lg border bg-card p-4">
           <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
             <Award className="h-4 w-4 text-primary" />
-            Kullanılabilir
+            Kullanılabilir puan
           </div>
           <p className="text-2xl font-bold text-primary">
             {balance.toLocaleString("tr-TR")}
@@ -145,7 +156,7 @@ export function LoyaltyTab({ t, enabled }: Props) {
         <div className="rounded-lg border bg-card p-4">
           <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
             <Clock className="h-4 w-4 text-blue-600" />
-            Beklemede
+            Bekleyen puan
           </div>
           <p className="text-2xl font-bold text-blue-600">
             {pending.toLocaleString("tr-TR")}
@@ -159,11 +170,10 @@ export function LoyaltyTab({ t, enabled }: Props) {
         <div className="rounded-lg border bg-card p-4">
           <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
             <Gift className="h-4 w-4 text-green-600" />
-            Karşılığı
+            İndirim çeki karşılığı
           </div>
           <p className="text-xl font-bold text-green-600">
-            {t.currency}
-            {(info?.balance_value ?? 0).toFixed(2)}
+            {formatLoyaltyValue(info.balance_value)}
           </p>
         </div>
         <div className="rounded-lg border bg-card p-4">
@@ -201,67 +211,48 @@ export function LoyaltyTab({ t, enabled }: Props) {
             Nasıl çalışır?
           </div>
           <ul className="ml-1 space-y-1 text-muted-foreground">
-            {/* Alisveris puani kapaliyken (earn = 0) bundan HIC bahsedilmez;
-                olmayan bir kazanimi vaat etmek yaniltici olur. */}
             {earnRate > 0 && (
               <li>
-                • Siparişiniz <strong>teslim edildiğinde</strong> puan
-                kazanırsınız:{" "}
-                {spendPerPoint > 0 ? (
-                  <>
-                    her {t.currency}
-                    {spendPerPoint.toLocaleString("tr-TR")} alışverişe{" "}
-                    <strong>1 puan</strong>
-                  </>
-                ) : (
-                  <>
-                    her {t.currency}1 alışverişe{" "}
-                    <strong>
-                      {rules.earn_per_currency.toLocaleString("tr-TR")} puan
-                    </strong>
-                  </>
-                )}
-                .
+                • Siparişiniz teslim edildiğinde her 1 TL alışverişe{" "}
+                <strong>{formatLoyaltyPoints(earnRate)} puan</strong> kazanırsınız.
               </li>
             )}
-            <li>
-              • <strong>Satın aldığınız ürünü değerlendirin, puan kazanın.</strong>{" "}
-              Fotoğraflı değerlendirme daha fazla kazandırır. Puan, verdiğiniz
-              yıldız sayısından bağımsızdır ve her ürün için bir kez verilir.
-            </li>
-            {rules.hold_days > 0 && (
+            {reviewRewardsActive && (
               <li>
-                • Kazandığınız puanlar <strong>{rules.hold_days} gün</strong>{" "}
-                beklemede kalır, iade süreniz dolduktan sonra kullanıma açılır.
+                • Onaylanan ürün değerlendirmeleri puan kazandırır.{" "}
+                <Link href="/hesabim?tab=reviews" className="underline underline-offset-2">
+                  Değerlendirme ödüllerini gör
+                </Link>
               </li>
             )}
-            <li>
-              •{" "}
-              {oneToOne ? (
-                <>
-                  <strong>
-                    1 puan = {t.currency}1
-                  </strong>
-                  . En az {rules.min_redeem_points.toLocaleString("tr-TR")} puan
-                  ({t.currency}
-                  {rules.min_redeem_points.toLocaleString("tr-TR")}) biriktirince
-                  indirim çekine dönüştürebilirsiniz.
-                </>
-              ) : (
-                <>
-                  {rules.redeem_points_per_unit.toLocaleString("tr-TR")} puan ={" "}
-                  {t.currency}
-                  {rules.redeem_value} indirim çeki. En az{" "}
-                  {rules.min_redeem_points.toLocaleString("tr-TR")} puan
-                  bozdurabilirsiniz.
-                </>
-              )}
-            </li>
-            <li>
-              • Çekler {t.currency}
-              {rules.voucher_min_order} ve üzeri sepetlerde,{" "}
-              {rules.voucher_valid_days} gün boyunca geçerlidir.
-            </li>
+            {rules.hold_days > 0 && (earnRate > 0 || reviewRewardsActive) && (
+              <li>
+                • Puanlar kazanıldıktan <strong>{rules.hold_days} gün</strong> sonra
+                kullanılabilir.
+              </li>
+            )}
+            {(earnRate > 0 || reviewRewardsActive) && (
+              <li>• Kupon veya sepet kampanyası indirimi kullanılan siparişler puan kazandırmaz.</li>
+            )}
+            {info.redeem_enabled && (
+              <>
+                <li>
+                  • <strong>{formatLoyaltyPoints(rules.redeem_points_per_unit)} puan</strong> ={" "}
+                  <strong>{formatLoyaltyValue(rules.redeem_value)} indirim çeki</strong>. Çek
+                  oluşturmak için en az {formatLoyaltyPoints(minPoints)} kullanılabilir puan
+                  gerekir{pointsToValue(minPoints) >= 0.005
+                    ? ` (${formatLoyaltyValue(pointsToValue(minPoints))})`
+                    : ""}.
+                </li>
+                <li>
+                  • Çekler {rules.voucher_min_order > 0
+                    ? `${formatLoyaltyValue(rules.voucher_min_order)} ve üzeri sepetlerde kullanılabilir ve `
+                    : ""}
+                  {rules.voucher_valid_days} gün geçerlidir. Puan çeki indirimli ürün, başka bir kupon veya sepet kampanyasıyla
+                  birleştirilemez.
+                </li>
+              </>
+            )}
           </ul>
         </div>
       )}
@@ -282,8 +273,9 @@ export function LoyaltyTab({ t, enabled }: Props) {
                 inputMode="numeric"
                 min={minPoints}
                 max={balance}
-                step={100}
-                placeholder={`En az ${minPoints}`}
+                step={1}
+                aria-label="Kullanılacak puan"
+                placeholder={`En az ${formatLoyaltyPoints(minPoints)} puan`}
                 value={redeemPoints}
                 onChange={(e) => {
                   setRedeemPoints(e.target.value);
@@ -293,7 +285,7 @@ export function LoyaltyTab({ t, enabled }: Props) {
               />
               <Button
                 onClick={handleRedeem}
-                disabled={!canRedeem || redeem.isPending}
+                disabled={!canRedeem || !redeemPoints || redeem.isPending}
                 className="shrink-0"
               >
                 {redeem.isPending ? (
@@ -305,12 +297,11 @@ export function LoyaltyTab({ t, enabled }: Props) {
               </Button>
             </div>
 
-            {redeemPoints && Number(redeemPoints) > 0 && (
+            {Number.isSafeInteger(points) && points >= minPoints && points <= balance && redemptionValue >= 0.005 && (
               <p className="mt-2 text-sm text-muted-foreground">
-                {Number(redeemPoints).toLocaleString("tr-TR")} puan ={" "}
+                {formatLoyaltyPoints(points)} puan ={" "}
                 <strong className="text-foreground">
-                  {t.currency}
-                  {pointsToValue(Number(redeemPoints)).toFixed(2)}
+                  {formatLoyaltyValue(redemptionValue)}
                 </strong>{" "}
                 indirim çeki
               </p>
@@ -376,8 +367,9 @@ export function LoyaltyTab({ t, enabled }: Props) {
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {t.currency}
-                      {v.min_order_value} ve üzeri sepetlerde geçerli
+                      {v.min_order_value > 0
+                        ? `${formatLoyaltyValue(v.min_order_value)} ve üzeri sepetlerde geçerli`
+                        : "Minimum sepet tutarı yok"}
                       {v.end_date
                         ? ` • ${new Date(v.end_date).toLocaleDateString("tr-TR")} tarihine kadar`
                         : ""}
@@ -385,8 +377,7 @@ export function LoyaltyTab({ t, enabled }: Props) {
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-primary">
-                      {t.currency}
-                      {v.discount}
+                      {formatLoyaltyValue(v.discount)}
                     </p>
                     {v.is_used && (
                       <p className="text-xs text-muted-foreground">Kullanıldı</p>
@@ -408,8 +399,7 @@ export function LoyaltyTab({ t, enabled }: Props) {
 
         {!info?.transactions?.length ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            Henüz puan hareketiniz yok. Satın aldığınız bir ürünü
-            değerlendirdiğinizde puan kazanmaya başlarsınız.
+            Henüz puan hareketiniz yok.
           </p>
         ) : (
           <>
