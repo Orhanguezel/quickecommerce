@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Search, Mic, X, ArrowUpLeft, Loader2 } from "lucide-react";
@@ -23,7 +24,7 @@ const FALLBACK_POPULAR_TERMS = [
 ];
 
 const LS_RECENT_KEY = "sportoonline_recent_searches";
-const MAX_RECENT = 5;
+const MAX_RECENT = 10;
 const SUGGEST_DEBOUNCE_MS = 180;
 const SUGGEST_MIN_CHARS = 2;
 const MAX_TERM_ROWS = 6;
@@ -89,16 +90,42 @@ function foldTr(value: string): string {
     .toLocaleLowerCase("tr-TR");
 }
 
-export function SearchBar({ mobile = false }: { mobile?: boolean }) {
+function readRecents(): string[] | null {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(LS_RECENT_KEY) ?? "[]");
+    return Array.isArray(data) ? data.filter((term): term is string => typeof term === "string" && !!term.trim()).slice(0, MAX_RECENT) : [];
+  } catch {
+    return null;
+  }
+}
+
+function saveRecents(terms: string[]) {
+  try {
+    if (terms.length) localStorage.setItem(LS_RECENT_KEY, JSON.stringify(terms));
+    else localStorage.removeItem(LS_RECENT_KEY);
+  } catch {
+    // Search remains available when local storage is unavailable.
+  }
+}
+
+const subscribeToSpeechSupport = () => () => {};
+
+export function SearchBar({ mobile = false, compact = false }: { mobile?: boolean; compact?: boolean }) {
   const t = useTranslations();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [recents, setRecents] = useState<string[]>([]);
   const [isListening, setIsListening] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const speechSupported = useSyncExternalStore(subscribeToSpeechSupport, () => getSpeechRecognition() !== null, () => false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const popupId = useId();
+  useEffect(() => {
+    if (open && activeIndex >= 0) document.getElementById(`${popupId}-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex, popupId]);
+  const historyOnly = !query.trim() && recents.length > 0;
+  const browseEnabled = open && !historyOnly;
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -119,7 +146,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
       return res.data as ProductListResponse;
     },
     staleTime: 10 * 60 * 1000, // 10dk
-    enabled: open, // sadece dropdown açıkken fetch
+    enabled: browseEnabled,
   });
 
   // Popüler aramalar (son 7 gun analytics, 1 saat cache backend'de)
@@ -130,7 +157,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
       return res.data as PopularResponse;
     },
     staleTime: 60 * 60 * 1000, // 1 saat
-    enabled: open,
+    enabled: browseEnabled,
   });
   const popularTerms = popularQuery.data?.data?.length
     ? popularQuery.data.data
@@ -140,10 +167,6 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
   const [debouncedQuery, setDebouncedQuery] = useState("");
   useEffect(() => {
     const trimmed = query.trim();
-    if (trimmed.length < SUGGEST_MIN_CHARS) {
-      setDebouncedQuery("");
-      return;
-    }
     const timer = setTimeout(() => setDebouncedQuery(trimmed), SUGGEST_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [query]);
@@ -157,10 +180,10 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
       return res.data as SuggestResponse;
     },
     staleTime: 5 * 60 * 1000,
-    enabled: open && debouncedQuery.length >= SUGGEST_MIN_CHARS,
+    enabled: open && query.trim().length >= SUGGEST_MIN_CHARS && debouncedQuery.length >= SUGGEST_MIN_CHARS,
   });
 
-  const suggest = suggestQuery.data;
+  const suggest = query.trim().length >= SUGGEST_MIN_CHARS ? suggestQuery.data : undefined;
   const terms = useMemo(
     () => (suggest?.terms ?? []).slice(0, MAX_TERM_ROWS),
     [suggest]
@@ -178,7 +201,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
 
   // Klavye navigasyonu icin duz liste — ekrandaki sira ile birebir ayni
   const navItems = useMemo<NavItem[]>(() => {
-    if (!hasSuggestions) return [];
+    if (!hasSuggestions) return recents.map((label): NavItem => ({ kind: "term", label }));
     return [
       ...terms.map((label): NavItem => ({ kind: "term", label })),
       ...categories.map(
@@ -198,7 +221,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
         })
       ),
     ];
-  }, [hasSuggestions, terms, categories, brands, products]);
+  }, [hasSuggestions, terms, categories, brands, products, recents]);
 
   // Input icinde gri "hayalet" tamamlama: yazilan metnin devami
   const ghostCompletion = useMemo(() => {
@@ -212,20 +235,13 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
     return match.slice(typed.length);
   }, [query, terms]);
 
-  // Recent searches localStorage
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(LS_RECENT_KEY);
-      if (raw) setRecents(JSON.parse(raw));
-    } catch {
-      // ignore
+  const openSearch = () => {
+    if (!open) {
+      setRecents(readRecents() ?? recents);
+      setActiveIndex(-1);
+      setOpen(true);
     }
-  }, []);
-
-  // Web Speech API support
-  useEffect(() => {
-    setSpeechSupported(getSpeechRecognition() !== null);
-  }, []);
+  };
 
   // Dropdown'u dış tıklamada kapat
   useEffect(() => {
@@ -255,18 +271,10 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
   const persistRecent = (term: string) => {
     const trimmed = term.trim();
     if (!trimmed) return;
-    setRecents((prev) => {
-      const next = [trimmed, ...prev.filter((r) => r !== trimmed)].slice(
-        0,
-        MAX_RECENT
-      );
-      try {
-        localStorage.setItem(LS_RECENT_KEY, JSON.stringify(next));
-      } catch {
-        // ignore quota
-      }
-      return next;
-    });
+    const previous = readRecents() ?? recents;
+    const next = [trimmed, ...previous.filter(value => foldTr(value) !== foldTr(trimmed))].slice(0, MAX_RECENT);
+    setRecents(next);
+    saveRecents(next);
   };
 
   // Suggest urunden tiklama -> track icin (analytics: hangi arama hangi urune donustu)
@@ -316,19 +324,17 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
     );
   };
 
-  const clearRecents = () => {
-    setRecents([]);
-    try {
-      localStorage.removeItem(LS_RECENT_KEY);
-    } catch {
-      // ignore
-    }
+  const updateRecents = (next: string[]) => {
+    setRecents(next);
+    setActiveIndex(-1);
+    saveRecents(next);
   };
 
   const submitSearch = (term?: string) => {
     const q = (term ?? query).trim();
     if (!q) return;
     persistRecent(q);
+    setQuery("");
     setOpen(false);
     setActiveIndex(-1);
     inputRef.current?.blur();
@@ -365,7 +371,11 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
       return;
     }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      if (!open) setOpen(true);
+      if (!open) {
+        openSearch();
+        e.preventDefault();
+        return;
+      }
       if (navItems.length === 0) return;
       e.preventDefault();
       setActiveIndex((prev) => {
@@ -486,8 +496,25 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
   return (
     <div
       ref={wrapperRef}
-      className={mobile ? "relative w-full" : "relative hidden flex-1 md:flex"}
+      className={mobile ? "relative w-full" : `relative hidden min-w-0 flex-1 md:flex ${compact ? "max-w-[710px]" : ""}`}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+          setActiveIndex(-1);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          setActiveIndex(-1);
+          if (event.target !== inputRef.current) inputRef.current?.focus();
+        }
+      }}
     >
+      {open && createPortal(
+        <div aria-hidden="true" data-search-backdrop className={`fixed inset-0 bg-black/30 ${mobile ? "md:hidden" : "hidden md:block"} ${compact ? "z-[39]" : "z-[70]"}`} />,
+        document.body,
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -496,16 +523,17 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
         className="w-full"
       >
         <div
-          className={`flex h-11 w-full items-center overflow-hidden rounded-[4px] border-2 border-primary bg-background transition-shadow lg:h-12 ${
+          className={`flex h-11 w-full items-center overflow-hidden bg-background transition-shadow ${compact ? "rounded-xl border border-[#d0ddd5] bg-[#f7faf8]" : "rounded-[4px] border-2 border-primary lg:h-12"} ${
             open ? "shadow-[0_0_0_3px_hsl(var(--primary)/0.14)]" : "focus-within:shadow-[0_0_0_3px_hsl(var(--primary)/0.14)]"
           }`}
         >
+          {compact && <button type="submit" className="grid size-11 shrink-0 place-items-center text-[#12603c]" aria-label="Mağazada ara"><Search className="size-5" aria-hidden="true" /></button>}
           <div className="relative h-full min-w-0 flex-1">
             {/* Gri hayalet tamamlama — input ile birebir ayni tipografi */}
             {ghostCompletion && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre px-4 text-sm text-muted-foreground"
+                className={`pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-sm text-muted-foreground ${compact ? "pr-3" : "px-4"}`}
               >
                 <span className="invisible">{query}</span>
                 <span>{ghostCompletion}</span>
@@ -520,16 +548,20 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
               role="combobox"
               aria-expanded={open}
               aria-autocomplete="list"
-              aria-controls="search-suggestions"
-              placeholder={t("common.search_placeholder")}
+              aria-label={compact ? "Ürün, kategori veya marka ara" : t("common.search_placeholder")}
+              aria-controls={open ? popupId : undefined}
+              aria-activedescendant={open && activeIndex >= 0 && navItems[activeIndex] ? `${popupId}-${activeIndex}` : undefined}
+              placeholder={compact ? "Ürün, kategori veya marka ara" : t("common.search_placeholder")}
               value={query}
               onChange={(e) => {
+                openSearch();
                 setQuery(e.target.value);
                 setActiveIndex(-1); // yazi degisince klavye secimi sifirlanir
               }}
-              onFocus={() => setOpen(true)}
+              onFocus={openSearch}
+              onClick={openSearch}
               onKeyDown={handleKeyDown}
-              className="relative h-full w-full border-none bg-transparent px-4 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              className={`relative h-full w-full border-none bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground ${compact ? "pr-3" : "px-4"}`}
             />
           </div>
           {query.length > 0 && (
@@ -545,7 +577,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
               <X className="h-4 w-4" />
             </button>
           )}
-          {speechSupported && (
+          {!compact && speechSupported && (
             <button
               type="button"
               onClick={isListening ? stopVoiceSearch : startVoiceSearch}
@@ -560,20 +592,20 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
               <Mic className="h-4 w-4" />
             </button>
           )}
-          <button
-            type="submit"
-            aria-label={t("common.search")}
-            className="mr-1 flex h-9 w-11 shrink-0 items-center justify-center rounded-[3px] bg-primary text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            <Search className="h-5 w-5" />
-          </button>
+          {!compact && (
+            <button type="submit" aria-label={t("common.search")}
+              className="mr-1 flex h-9 w-11 shrink-0 items-center justify-center rounded-[3px] bg-primary text-primary-foreground transition-opacity hover:opacity-90">
+              <Search className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </form>
 
       {open && (
         <div
-          id="search-suggestions"
+          id={popupId}
           role="listbox"
+          aria-label={t("common.search")}
           className="absolute left-0 right-0 top-full z-[90] mt-2 max-h-[70vh] overflow-y-auto rounded-lg border bg-background p-4 shadow-2xl"
         >
           {/* Sesli arama durumu */}
@@ -599,6 +631,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
                     key={`term-${term}`}
                     type="button"
                     role="option"
+                    id={`${popupId}-${index}`}
                     aria-selected={index === activeIndex}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => submitSearch(term)}
@@ -620,6 +653,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
                     key={`cat-${c.id}`}
                     href={`/kategori/${c.category_slug}`}
                     role="option"
+                    id={`${popupId}-${index}`}
                     aria-selected={index === activeIndex}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => setOpen(false)}
@@ -643,6 +677,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
                     key={`brand-${b.id}`}
                     type="button"
                     role="option"
+                    id={`${popupId}-${index}`}
                     aria-selected={index === activeIndex}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => submitSearch(b.name)}
@@ -671,7 +706,8 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
                         key={`prod-${p.id}`}
                         href={`/urun/${p.slug}`}
                         role="option"
-                        aria-selected={index === activeIndex}
+                        id={`${popupId}-${index}`}
+                    aria-selected={index === activeIndex}
                         onMouseEnter={() => setActiveIndex(index)}
                         onClick={() => {
                           trackProductClick(debouncedQuery, p.id);
@@ -711,7 +747,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
           )}
 
           {/* Yaziliyor ama sonuc henuz gelmedi */}
-          {!hasSuggestions &&
+          {!hasSuggestions && query.trim().length >= SUGGEST_MIN_CHARS &&
             debouncedQuery.length >= SUGGEST_MIN_CHARS &&
             suggestQuery.isFetching && (
               <div className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground">
@@ -721,7 +757,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
             )}
 
           {/* Sonuc yok */}
-          {!hasSuggestions &&
+          {!hasSuggestions && query.trim().length >= SUGGEST_MIN_CHARS &&
             debouncedQuery.length >= SUGGEST_MIN_CHARS &&
             !suggestQuery.isFetching && (
               <div className="mb-3 px-2 py-2 text-sm text-muted-foreground">
@@ -737,56 +773,38 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
               </div>
             )}
 
-          {/* Son aramalar (sadece oneri yokken) */}
           {showBrowseSections && recents.length > 0 && (
-            <div className="mb-4">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-foreground">
-                  {t("common.recent_searches")}
-                </h3>
-                <button
-                  type="button"
-                  onClick={clearRecents}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
+            <div className={historyOnly ? "" : "mb-4"}>
+              <div className="mb-1 flex items-center justify-between gap-2 px-2">
+                <h3 className="text-sm font-bold text-foreground">{t("common.recent_searches")}</h3>
+                <button type="button" onClick={() => { updateRecents([]); inputRef.current?.focus(); }} className="min-h-9 rounded px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
                   {t("common.clear")}
                 </button>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {recents.map((term) => (
-                  <button
-                    key={term}
-                    type="button"
-                    onClick={() => submitSearch(term)}
-                    className="group flex items-center gap-1 rounded-full border bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/5"
-                  >
-                    {term}
-                    <X
-                      className="h-3 w-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setRecents((prev) => {
-                          const next = prev.filter((r) => r !== term);
-                          try {
-                            localStorage.setItem(
-                              LS_RECENT_KEY,
-                              JSON.stringify(next)
-                            );
-                          } catch {
-                            // ignore
-                          }
-                          return next;
-                        });
+              <div className="divide-y divide-border">
+                {recents.map((term, index) => (
+                  <div key={term} role="presentation" className="flex items-center gap-2">
+                    <button id={`${popupId}-${index}`} type="button" role="option" aria-selected={index === activeIndex} onClick={() => submitSearch(term)}
+                      className={`${rowClass(index)} min-h-10 min-w-0 flex-1`}>
+                      <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="truncate">{term}</span>
+                    </button>
+                    <button type="button" aria-label={`Arama geçmişinden kaldır • ${term}`} title={t("common.clear")}
+                      onClick={() => {
+                        updateRecents((readRecents() ?? recents).filter(value => value !== term));
+                        inputRef.current?.focus();
                       }}
-                    />
-                  </button>
+                      className="grid size-10 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+                      <X className="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
           )}
 
           {/* Popüler aramalar (dinamik /search/popular, fallback statik) */}
-          {showBrowseSections && (
+          {showBrowseSections && !historyOnly && (
             <div className="mb-4">
               <h3 className="mb-2 text-sm font-bold text-foreground">
                 {t("common.popular_searches")}
@@ -807,7 +825,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
           )}
 
           {/* Trend ürünler */}
-          {showBrowseSections && trending.length > 0 && (
+          {showBrowseSections && !historyOnly && trending.length > 0 && (
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-sm font-bold text-foreground">

@@ -24,6 +24,7 @@ import {
   Moon,
   Sun,
   ChevronRight,
+  Package,
   PackageSearch,
   Tags,
   Zap,
@@ -257,7 +258,7 @@ export function HeaderVariant1() {
               href={ROUTES.HOME}
               title={siteInfo?.com_site_title || 'Sportoonline'}
               aria-label={siteInfo?.com_site_title || 'Sportoonline'}
-              className="flex flex-1 items-center justify-center md:flex-none md:justify-start"
+              className="flex min-w-0 flex-1 items-center justify-center md:flex-none md:justify-start"
             >
               {siteInfo?.com_site_logo && !logoError ? (
                 <Image
@@ -266,7 +267,7 @@ export function HeaderVariant1() {
                   width={220}
                   height={56}
                   sizes="(max-width: 1024px) 168px, 220px"
-                  className="h-12 w-auto max-w-[168px] object-contain lg:h-14 lg:max-w-[220px]"
+                  className="h-12 w-auto max-w-full object-contain md:max-w-[168px] lg:h-14 lg:max-w-[220px]"
                   onError={() => setLogoError(true)}
                 />
               ) : (
@@ -286,7 +287,7 @@ export function HeaderVariant1() {
             <div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:gap-1">
               <Link
                 href={isAuthenticated ? ROUTES.PROFILE : ROUTES.LOGIN}
-                className="flex min-w-[74px] flex-col items-center justify-center rounded-[4px] px-2 py-2 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/5"
+                className="flex min-w-10 flex-col md:min-w-[74px] items-center justify-center rounded-[4px] px-2 py-2 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/5"
                 aria-label={isAuthenticated ? t('common.account') : t('common.login')}
               >
                 <User className="mb-1 h-5 w-5" strokeWidth={1.8} />
@@ -296,8 +297,18 @@ export function HeaderVariant1() {
               </Link>
 
               <Link
+                href={ROUTES.ORDERS}
+                className="flex min-w-10 flex-col items-center justify-center rounded-[4px] px-2 py-2 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/5 md:min-w-[74px]"
+                aria-label={t('order.my_orders')}
+                title={t('order.my_orders')}
+              >
+                <Package className="mb-1 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+                <span className="whitespace-nowrap text-[9px] lg:text-[11px]">{t('order.my_orders')}</span>
+              </Link>
+
+              <Link
                 href={ROUTES.WISHLIST}
-                className="hidden min-w-[74px] flex-col items-center justify-center rounded-[4px] px-2 py-2 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/5 sm:flex"
+                className="hidden min-w-10 flex-col md:min-w-[74px] items-center justify-center rounded-[4px] px-2 py-2 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/5 sm:flex"
                 aria-label={t('common.wishlist')}
               >
                 <Heart className="mb-1 h-5 w-5" strokeWidth={1.8} />
@@ -307,7 +318,7 @@ export function HeaderVariant1() {
               <button
                 id="header-cart-icon"
                 onClick={openCartDrawer}
-                className="relative flex min-w-[74px] flex-col items-center justify-center rounded-[4px] px-2 py-2 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/5"
+                className="relative flex min-w-10 flex-col md:min-w-[74px] items-center justify-center rounded-[4px] px-2 py-2 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/5"
               >
                 <ShoppingCart className="mb-1 h-5 w-5" strokeWidth={1.8} />
                 <span className="whitespace-nowrap max-lg:sr-only">{t('common.cart')}</span>
