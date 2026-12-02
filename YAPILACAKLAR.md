@@ -4,6 +4,10 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
+## Ana sayfa WhatsApp Business düğmesi
+
+- [X] 2026-12-03 — Ana sayfanın sağ altına, kayıtlı WhatsApp Business hattı +90 232 332 06 90’ı açan düğme eklendi. Masaüstü ve 390 px mobil tarayıcıda bağlantı ile çerez ve kupon çubuğu boşlukları doğrulandı. [PR #54](https://github.com/Orhanguezel/quickecommerce/pull/54).
+
 ## Sohbet Merkezi ve WhatsApp desteği
 
 - [X] 2026-12-03 — 48 yapay zekâ konuşması ve 208 mesaj incelendi. Sohbet Merkezi konuşma, arama, filtre ve mobil detay ekranıyla canlıya alındı. Mağaza sohbeti +90 555 090 70 70 numarasını WhatsApp’ta açıyor. Asistan üzerinden açılan #55 test talebinin Meta onaylı yönetici bildirimi, teslimat webhook’u ile doğrulandı. [PR #53](https://github.com/Orhanguezel/quickecommerce/pull/53).
