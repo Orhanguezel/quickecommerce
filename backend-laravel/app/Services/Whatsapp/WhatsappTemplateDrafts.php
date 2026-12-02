@@ -39,6 +39,10 @@ final class WhatsappTemplateDrafts
             '{{1}} numaralı siparişiniz için {{2}} tutarındaki iade ödeme sağlayıcısı tarafından işlendi. Hesabınıza yansıma süresi bankanıza bağlıdır.',
             [self::ORDER, self::AMOUNT],
         ],
+        WhatsappFollowup::EVENT => [
+            'Merhaba, Sportoonline destek ekibi olarak daha önce bize ilettiğiniz destek talebinizle ilgili size ulaşıyoruz. Talebiniz hakkında görüşmeye devam etmek için bu mesaja yanıt verebilirsiniz.',
+            [],
+        ],
     ];
 
     public function all(WhatsappConnection $connection): array
@@ -50,10 +54,10 @@ final class WhatsappTemplateDrafts
     {
         abort_unless(isset(self::DEFINITIONS[$event]), 404);
         $body = trim($body);
-        $count = config("whatsapp.events.$event.parameters");
+        $count = count(self::DEFINITIONS[$event][1]);
         preg_match_all('/\{\{([1-9][0-9]*)\}\}/', $body, $matches);
         $rest = preg_replace('/\{\{[1-9][0-9]*\}\}/', '', $body);
-        if ($matches[1] !== array_map('strval', range(1, $count)) || strpbrk($rest, '{}') !== false) {
+        if ($body === '' || $matches[1] !== ($count ? array_map('strval', range(1, $count)) : []) || strpbrk($rest, '{}') !== false) {
             throw ValidationException::withMessages(['body' => 'Numaralı alanları birer kez ve gösterilen sırayla kullanın.']);
         }
 
@@ -83,7 +87,7 @@ final class WhatsappTemplateDrafts
 
         return [
             'event' => $event,
-            'name' => config("whatsapp.events.$event.template"),
+            'name' => ($event === WhatsappFollowup::EVENT ? config('whatsapp.support_followup_template') : config("whatsapp.events.$event.template")),
             'body' => $body,
             'variables' => array_map(fn ($variable) => ['label' => $variable[0], 'sample' => $variable[1]], $variables),
             'saved_at' => $savedAt,
