@@ -6,7 +6,7 @@
 
 ## WhatsApp Business müşteri bildirimleri — 2026-11-08
 
-- [~] OSGB Kokpit örneğiyle Sportoonline WhatsApp gelen kutusu konuşma bazlı yenilendi. Arama, okunmamış filtreleri, dosya açıklaması ve 24 saatlik yanıt penceresi eklendi. Kapalı pencerede destek şablonu için Meta onayı ve eşitleme gerekiyor.
+- [~] OSGB Kokpit örneğiyle Sportoonline WhatsApp gelen kutusu konuşma bazlı yenilendi. Arama, okunmamış filtreleri, dosya açıklaması ve 24 saatlik yanıt penceresi eklendi. Kapalı pencerede destek şablonu için Meta onayı ve eşitleme gerekiyor. [PR #44](https://github.com/Orhanguezel/quickecommerce/pull/44).
 
 - [X] WhatsApp paneline yeşil vurgu, açık ve koyu sohbet renkleri ve mesaj yönüne göre ayrışan balonlar eklendi. Canlı masaüstü ve mobil doğrulandı. [PR #42](https://github.com/Orhanguezel/quickecommerce/pull/42).
 
