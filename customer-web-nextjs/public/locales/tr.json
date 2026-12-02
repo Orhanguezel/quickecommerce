@@ -69,6 +69,10 @@
     "explore_store_types": "Mağaza Türlerini Keşfet",
     "store_type": "Mağaza Türü"
   },
+  "floating_actions": {
+    "whatsapp": "WhatsApp ile iletişim",
+    "scroll_top": "Sayfanın başına dön"
+  },
   "home": {
     "hero_title": "En İyi Fırsatlar Burada",
     "hero_subtitle": "Binlerce üründe kampanyalı fiyatlar",

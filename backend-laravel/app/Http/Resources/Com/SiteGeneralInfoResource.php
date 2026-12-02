@@ -3,8 +3,12 @@
 namespace App\Http\Resources\Com;
 
 use App\Actions\ImageModifier;
+use App\Models\WhatsappConnection;
+use App\Services\Whatsapp\WhatsappPhone;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Validation\ValidationException;
 
 class SiteGeneralInfoResource extends JsonResource
 {
@@ -27,6 +31,7 @@ class SiteGeneralInfoResource extends JsonResource
             'com_site_email' => com_option_get('com_site_email'),
             'com_site_website_url' => com_option_get('com_site_website_url'),
             'com_site_contact_number' => com_option_get('com_site_contact_number'),
+            'whatsapp_business_phone' => $this->whatsappBusinessPhone(),
             'com_site_full_address' => com_option_get('com_site_full_address'),
             'com_maintenance_mode' => com_option_get('com_maintenance_mode'),
             'com_user_login_otp' => com_option_get('com_user_login_otp'),
@@ -58,4 +63,19 @@ class SiteGeneralInfoResource extends JsonResource
             'com_google_ads_purchase_label' => com_option_get('com_google_ads_purchase_label'),
         ];
     }
+    private function whatsappBusinessPhone(): ?string
+    {
+        if (!config('whatsapp.enabled')) {
+            return null;
+        }
+
+        try {
+            $number = WhatsappConnection::current()?->health['display_phone_number'] ?? null;
+
+            return is_string($number) ? WhatsappPhone::normalize($number) : null;
+        } catch (QueryException | ValidationException) {
+            return null;
+        }
+    }
+
 }
