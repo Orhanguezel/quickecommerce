@@ -12,6 +12,7 @@ import { LanguageSwitcher } from './language-switcher';
 import { CurrencySwitcher } from '@/components/common/currency-switcher';
 import {
   Search,
+  Package,
   ShoppingCart,
   Heart,
   User,
@@ -139,6 +140,12 @@ export function HeaderVariant2() {
               </span>
             </button>
             <div className="w-0.5" />
+
+            <Link href={ROUTES.ORDERS} aria-label={t('order.my_orders')} title={t('order.my_orders')}
+              className="flex min-h-10 items-center gap-1.5 rounded-md px-2 text-foreground hover:bg-muted">
+              <Package className="size-5" aria-hidden="true" />
+              <span className="hidden whitespace-nowrap text-xs font-semibold lg:inline">{t('order.my_orders')}</span>
+            </Link>
 
             {/* Cart — Flutter: 30×30, grey (or blue if on cart page), red badge 16px */}
             <button id="header-cart-icon" onClick={openCartDrawer} className="relative">
