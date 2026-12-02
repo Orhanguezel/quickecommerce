@@ -6,6 +6,8 @@
 
 ## Müşteri hesabı ve sipariş merkezi
 
+- [X] 2026-12-02 — Mevcut üst menüye paket ikonlu Siparişlerim bağlantısı eklendi. Arama geçmişi satır görünümünde, tekil silme ve klavye seçimiyle çalışıyor. Canlı mağaza ve 390 px mobil giriş yönlendirmesi doğrulandı. [PR #48](https://github.com/Orhanguezel/quickecommerce/pull/48).
+
 - [X] 2026-12-02 — Siparişlerim ve Sipariş Detayı masaüstü ve mobil düzenleriyle canlıda. Sipariş arama, filtreleme, yeniden satın alma, ürün desteği, kargo, iade, hediye makbuzu, fatura, ürün ve satıcı değerlendirmesi hesapta. WhatsApp bağlantısı oturumdan sonra ilgili siparişin yorum bölümünü açıyor. Örnek bağlantı HTTP 200 ve oturumsuz sipariş API’si HTTP 401. PHPUnit 39 test geçti. [PR #47](https://github.com/Orhanguezel/quickecommerce/pull/47).
 - [~] Teslimat WhatsApp şablonunun Meta başvurusu ve pilot teslimat doğrulaması bekliyor. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
 
