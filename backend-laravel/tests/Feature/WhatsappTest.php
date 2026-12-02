@@ -405,9 +405,109 @@ class WhatsappTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_delivery_review_button_requires_the_exact_url_and_sends_only_the_suffix(): void
+    public function test_meta_order_templates_send_matching_header_and_event_values(): void
     {
         config(['app.frontend_url' => 'https://sportoonline.com']);
+        $c = $this->connection();
+        $specs = config('whatsapp.events');
+        $events = ['cod_order_accepted', 'shipment_dispatched', 'shipment_delivered', 'order_cancelled', 'refund_confirmed'];
+        $c->update(['enabled_events' => $events]);
+        $texts = [
+            'cod_order_accepted' => '{{1}} numaralı siparişinizi aldık.',
+            'shipment_dispatched' => '{{1}} numaralı siparişiniz kargoda. Kargo firması: {{2}}. Takip numarası: {{3}}.',
+            'shipment_delivered' => '{{1}} numaralı siparişiniz teslim edilmiştir.',
+            'order_cancelled' => '{{1}} numaralı siparişiniz iptal edildi. İptal nedeni: {{2}}.',
+            'refund_confirmed' => '{{1}} numaralı siparişiniz için {{2}} TL iade yapıldı.',
+        ];
+        $remote = [];
+        foreach ($events as $event) {
+            $spec = $specs[$event];
+            $components = [['type' => 'HEADER', 'format' => 'IMAGE'], ['type' => 'BODY', 'text' => $texts[$event]]];
+            if (isset($spec['button_label'])) {
+                $components[] = ['type' => 'BUTTONS', 'buttons' => [[
+                    'type' => 'URL', 'text' => $spec['button_label'], 'url' => 'https://sportoonline.com/tr/hesabim/siparislerim',
+                ]]];
+            }
+            $remote[] = ['name' => $spec['template'], 'language' => 'tr', 'category' => 'UTILITY', 'status' => 'APPROVED', 'components' => $components];
+        }
+        Http::fake(['*/message_templates*' => Http::response(['data' => $remote])]);
+        $templates = app(\App\Services\Whatsapp\WhatsappTemplateService::class);
+        $templates->sync($c);
+        $inventory = $templates->inventory($c)['statuses'];
+        foreach ($events as $event) {
+            $this->assertSame('APPROVED', $inventory[$event]);
+        }
+
+        \Illuminate\Support\Facades\Schema::create('order_masters', fn ($table) => $table->id());
+        \Illuminate\Support\Facades\Schema::create('orders', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('order_master_id');
+            $table->string('status');
+        });
+        \Illuminate\Support\Facades\Schema::create('cargo_shipments', function ($table) {
+            $table->id();
+            $table->string('status');
+        });
+        DB::table('order_masters')->insert(['id' => 41]);
+        DB::table('orders')->insert(['id' => 56, 'order_master_id' => 41, 'status' => 'pending']);
+        DB::table('cargo_shipments')->insert([['id' => 89, 'status' => 'in_transit'], ['id' => 90, 'status' => 'delivered']]);
+        $master = new \App\Models\OrderMaster(['customer_id' => 1, 'payment_gateway' => 'cash_on_delivery', 'currency_code' => 'TRY']);
+        $master->id = 41;
+        $order = new \App\Models\Order;
+        $order->id = 56;
+        $order->setRelation('orderMaster', $master);
+        $eventService = app(\App\Services\Whatsapp\WhatsappEventService::class);
+        $eventService->created($master, ['whatsapp_updates' => true, 'whatsapp_phone' => '+905321234567']);
+        foreach ([89 => 'in_transit', 90 => 'delivered'] as $id => $state) {
+            $shipment = new \App\Models\CargoShipment(['status' => $state, 'carrier_name' => 'Yurtiçi Kargo', 'tracking_number' => '123456789']);
+            $shipment->id = $id;
+            $shipment->setRelation('order', $order);
+            $eventService->shipment($shipment);
+        }
+        $order->status = 'cancelled';
+        $eventService->cancelled($order);
+        $eventService->refund($order, 'refund-try', 1249);
+        $master->currency_code = 'USD';
+        $eventService->refund($order, 'refund-usd', 12);
+        $this->assertSame(5, WhatsappMessage::count());
+
+        $expected = [
+            'cod_order_accepted' => ['41'],
+            'shipment_dispatched' => ['56', 'Yurtiçi Kargo', '123456789'],
+            'shipment_delivered' => ['56'],
+            'order_cancelled' => ['56', 'Belirtilmedi.'],
+            'refund_confirmed' => ['56', '1.249,00'],
+        ];
+        $response = Http::sequence();
+        foreach ($events as $event) {
+            $response->push(['messages' => [['id' => 'wamid.'.$event]]]);
+        }
+        Http::fake(['*/messages' => $response]);
+        $sender = app(WhatsappSender::class);
+        foreach ($expected as $event => $parameters) {
+            $message = WhatsappMessage::where('event_type', $event)->sole();
+            $this->assertSame($parameters, $message->payload['parameters']);
+            $sender->send($message->id);
+            $this->assertSame('accepted', $message->fresh()->status);
+
+            Http::assertSent(fn ($request) => $request['template']['name'] === $specs[$event]['template'] &&
+                $request['template']['components'] === [
+                    ['type' => 'header', 'parameters' => [['type' => 'image', 'image' => ['link' => 'https://sportoonline.com/tr/whatsapp/order-header.jpg']]]],
+                    ['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $parameters)],
+                ]);
+            $this->travel(7)->seconds();
+        }
+        Http::assertSentCount(5);
+    }
+
+    public function test_delivery_review_button_requires_the_exact_url_and_sends_only_the_suffix(): void
+    {
+        config([
+            'app.frontend_url' => 'https://sportoonline.com',
+            'whatsapp.events.shipment_delivered' => [
+                'template' => \App\Services\Whatsapp\WhatsappReviewLink::TEMPLATE, 'parameters' => 2, 'ttl_hours' => 24,
+            ],
+        ]);
         $c = $this->connection();
         $c->update(['enabled_events' => ['shipment_delivered']]);
         $template = config('whatsapp.events.shipment_delivered.template');

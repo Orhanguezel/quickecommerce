@@ -13,15 +13,17 @@
 - [X] 2026-12-02 — Mevcut üst menüye paket ikonlu Siparişlerim bağlantısı eklendi. Arama geçmişi satır görünümünde, tekil silme ve klavye seçimiyle çalışıyor. Canlı mağaza ve 390 px mobil giriş yönlendirmesi doğrulandı. [PR #48](https://github.com/Orhanguezel/quickecommerce/pull/48).
 
 - [X] 2026-12-02 — Siparişlerim ve Sipariş Detayı masaüstü ve mobil düzenleriyle canlıda. Sipariş arama, filtreleme, yeniden satın alma, ürün desteği, kargo, iade, hediye makbuzu, fatura, ürün ve satıcı değerlendirmesi hesapta. WhatsApp bağlantısı oturumdan sonra ilgili siparişin yorum bölümünü açıyor. Örnek bağlantı HTTP 200 ve oturumsuz sipariş API’si HTTP 401. PHPUnit 39 test geçti. [PR #47](https://github.com/Orhanguezel/quickecommerce/pull/47).
-- [~] Teslimat WhatsApp şablonunun Meta başvurusu ve pilot teslimat doğrulaması bekliyor. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
+- [~] Değerlendirme düğmeli teslimat şablonunun Meta başvurusu ve pilot teslimat doğrulaması bekliyor. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
 
 ## WhatsApp Business müşteri bildirimleri — 2026-11-08
 
+- [X] 2026-12-02 — Kapıda ödeme, kargo, teslimat, iptal ve iade bildirimleri Meta’daki beş onaylı Türkçe şablona uyarlandı. Başlık görseli ve eski sipariş bağlantısı canlıda açıldı. Meta eşitlemesi, beş pilot önizlemesi ve 45 PHPUnit testi geçti.
+- [~] Gerçek pilot teslimatı ve otomatik olay seçimi bekliyor. Ödeme onayı ile destek takibi için Meta şablonları eksik.
+
 - [X] 2026-12-02 — Teslimat mesajının değerlendirme sayfası ve Şablonlar sekmesindeki Meta düğme ayarları canlıda. Örnek sayfa HTTP 200, mobil giriş bağlantısı siparişe dönüş adresini koruyor. WhatsApp gönderim bileşenleri taklit edilen Meta API ile doğrulandı. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
-- [~] Meta’da uygulamanın beklediği altı Türkçe şablon henüz yok. Teslimat şablonu için [örnek bağlantı](https://sportoonline.com/tr/degerlendir/ornek) hazır. Meta başvurusu, eşitleme ve pilot teslimat doğrulaması bekliyor. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
+- [~] Değerlendirme düğmeli teslimat şablonu için [örnek bağlantı](https://sportoonline.com/tr/degerlendir/ornek) hazır. Meta başvurusu, eşitleme ve pilot teslimat doğrulaması bekliyor. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
 
 - [X] 2026-12-02 — Ayarlar ve Şablonlar canlıda doğrulandı. Canlı API 7 taslak, 1 Meta onaylı şablon ve 1 kayıtlı pilot alıcı döndürdü. Ödeme onayı için gerçek şablon metniyle pilot önizleme üretildi. [PR #45](https://github.com/Orhanguezel/quickecommerce/pull/45).
-- [~] Beş sipariş şablonu ve destek takibi Meta başvurusu bekliyor. Şablonlar sekmesinde başvuru bilgileri kopyalanabilir. [PR #45](https://github.com/Orhanguezel/quickecommerce/pull/45).
 
 - [X] 2026-12-02 — OSGB Kokpit örneğiyle Sportoonline WhatsApp gelen kutusu konuşma bazlı yenilendi ve canlıya alındı. Canlı API 2 konuşma ve 13 mesaj döndürdü. Arama, okunmamış filtreleri, dosya açıklaması ve 24 saatlik yanıt akışı masaüstü ve mobilde örnek verilerle doğrulandı. [PR #44](https://github.com/Orhanguezel/quickecommerce/pull/44).
 - [~] Kapalı pencerede destek şablonunun canlı gönderimi için Meta onayı ve eşitleme gerekiyor. [PR #44](https://github.com/Orhanguezel/quickecommerce/pull/44).

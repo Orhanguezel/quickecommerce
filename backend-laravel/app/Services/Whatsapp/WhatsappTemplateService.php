@@ -68,9 +68,45 @@ final class WhatsappTemplateService
         return $t && (! $hash || hash_equals($hash, $t->content_hash)) && $this->matches($t, $count) ? $t : null;
     }
 
+    public function headerImageUrl(string $name): ?string
+    {
+        if (! ($this->eventSpec($name)['image_header'] ?? false)) {
+            return null;
+        }
+
+        $frontend = rtrim((string) config('app.frontend_url'), '/');
+
+        return str_starts_with($frontend, 'https://') ? $frontend.'/tr/whatsapp/order-header.jpg' : null;
+    }
+
+    public function legacyOrdersUrl(): string
+    {
+        return rtrim((string) config('app.frontend_url'), '/').'/tr/hesabim/siparislerim';
+    }
+
+    public function buttonPreview(object $template): ?array
+    {
+        $buttons = collect(json_decode($template->components, true))->firstWhere('type', 'BUTTONS')['buttons'] ?? [];
+        $button = collect($buttons)->firstWhere('type', 'URL');
+        if (! is_string($button['url'] ?? null) || ! str_starts_with($button['url'], 'https://')) {
+            return null;
+        }
+
+        return [
+            'label' => $button['text'] ?? 'Bağlantıyı aç',
+            'url' => WhatsappReviewLink::isTemplate($template->name) ? WhatsappReviewLink::url(WhatsappReviewLink::EXAMPLE) : $button['url'],
+        ];
+    }
+
+    private function eventSpec(string $template): array
+    {
+        return collect(config('whatsapp.events'))->firstWhere('template', $template) ?? [];
+    }
+
     private function matches(object $template, int $count): bool
     {
-        if ($template->category !== 'UTILITY') {
+        $spec = $this->eventSpec($template->name);
+        if ($template->category !== 'UTILITY' || ($spec['parameters'] ?? $count) !== $count) {
             return false;
         }
         $components = json_decode($template->components, true) ?: [];
@@ -81,26 +117,57 @@ final class WhatsappTemplateService
         preg_match_all('/\{\{(\d+)\}\}/', $body['text'], $matches);
         $numbers = array_values(array_unique(array_map('intval', $matches[1])));
         sort($numbers);
-        if ($numbers !== ($count ? range(1, $count) : [])) {
+        if ($numbers !== ($count ? range(1, $count) : []) || preg_match('/\{\{[^0-9]/', $body['text'])) {
             return false;
         }
-        $reviewButton = false;
+
+        $review = WhatsappReviewLink::isTemplate($template->name);
+        $image = $this->headerImageUrl($template->name);
+        if (($spec['image_header'] ?? false) && ! $image) {
+            return false;
+        }
+        $expectedButton = $spec['button_label'] ?? null;
+        $foundButton = false;
+        $foundHeader = false;
         foreach ($components as $component) {
-            if (($component['type'] ?? '') === 'BUTTONS' && WhatsappReviewLink::isTemplate($template->name)) {
-                $buttons = $component['buttons'] ?? [];
-                if ($reviewButton || count($buttons) !== 1 || ($buttons[0]['type'] ?? null) !== 'URL'
-                    || ($buttons[0]['url'] ?? null) !== WhatsappReviewLink::url()) {
+            $type = $component['type'] ?? '';
+            if ($type === 'BODY') {
+                continue;
+            }
+
+            if ($image && $type === 'HEADER') {
+                if ($foundHeader || ($component['format'] ?? null) !== 'IMAGE') {
                     return false;
                 }
-                $reviewButton = true;
+                $foundHeader = true;
 
                 continue;
             }
 
-            if (($component['type'] ?? '') !== 'BODY' && (str_contains(json_encode($component), '{{') || in_array($component['format'] ?? '', ['IMAGE', 'DOCUMENT', 'VIDEO', 'LOCATION']))) {
+            if ($type === 'BUTTONS' && ($review || $image)) {
+                $buttons = $component['buttons'] ?? [];
+                $url = $buttons[0]['url'] ?? null;
+                if ($foundButton || count($buttons) !== 1 || ($buttons[0]['type'] ?? null) !== 'URL') {
+                    return false;
+                }
+                if ($review ? $url !== WhatsappReviewLink::url() : (
+                    ! $expectedButton || ($buttons[0]['text'] ?? null) !== $expectedButton || ! in_array($url, [
+                        $this->legacyOrdersUrl(),
+                        rtrim((string) config('app.frontend_url'), '/').'/tr/siparislerim',
+                    ], true)
+                )) {
+                    return false;
+                }
+                $foundButton = true;
+
+                continue;
+            }
+
+            if (str_contains(json_encode($component), '{{') || in_array($component['format'] ?? '', ['IMAGE', 'DOCUMENT', 'VIDEO', 'LOCATION'])) {
                 return false;
             }
         }
-        return (! WhatsappReviewLink::isTemplate($template->name) || $reviewButton) && ! preg_match('/\{\{[^0-9]/', $body['text']);
+
+        return (! $image || $foundHeader) && (! ($review || $expectedButton) || $foundButton);
     }
 }
