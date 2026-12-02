@@ -13,7 +13,8 @@ final class WhatsappSender
     public function gate(WhatsappMessage $m, WhatsappConnection $c): ?string
     {
         $manualReply = $m->actor_id !== null && in_array($m->event_type, ['reply', 'media'], true);
-        if (! config('whatsapp.enabled') || (! $c->enabled && ! $manualReply)) {
+        $supportFollowup = $m->actor_id !== null && $m->event_type === WhatsappFollowup::EVENT;
+        if (! config('whatsapp.enabled') || (! $c->enabled && ! $manualReply && ! $supportFollowup)) {
             return 'channel_disabled';
         }
         if ($m->connection_version !== $c->version) {
@@ -41,7 +42,16 @@ final class WhatsappSender
 
             return null;
         }
-        if ($m->event_type !== 'pilot_test') {
+        if ($supportFollowup) {
+            $followup = app(WhatsappFollowup::class);
+            $inbound = $followup->latestInbound($c, $m->recipient);
+            if (! $inbound || $inbound->provider_at->gt(now()->subHours(24)) || $m->event_key !== $followup->key($inbound)) {
+                return 'followup_window_changed';
+            }
+            if ($m->template_name !== config('whatsapp.support_followup_template')) {
+                return 'template_unavailable';
+            }
+        } elseif ($m->event_type !== 'pilot_test') {
             if (! in_array($m->event_type, $c->enabled_events ?? [])) {
                 return 'event_disabled';
             }
@@ -153,10 +163,14 @@ final class WhatsappSender
             return $p + ['type' => 'text', 'text' => ['body' => $m->payload['body'], 'preview_url' => false]];
         }
         if ($m->event_type === 'media') {
-            return $p + ['type' => $m->payload['media_type'], $m->payload['media_type'] => ['id' => $m->payload['media_id']] + ($m->payload['media_type'] === 'document' ? ['filename' => $m->payload['filename']] : [])];
+            return $p + ['type' => $m->payload['media_type'], $m->payload['media_type'] => ['id' => $m->payload['media_id']] + ($m->payload['media_type'] === 'document' ? ['filename' => $m->payload['filename']] : []) + (isset($m->payload['caption']) ? ['caption' => $m->payload['caption']] : [])];
         }
 
-        return $p + ['type' => 'template', 'template' => ['name' => $m->template_name, 'language' => ['code' => 'tr'],
-            'components' => [['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $m->payload['parameters'])]]]];
+        $template = ['name' => $m->template_name, 'language' => ['code' => 'tr']];
+        if ($m->payload['parameters']) {
+            $template['components'] = [['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $m->payload['parameters'])]];
+        }
+
+        return $p + ['type' => 'template', 'template' => $template];
     }
 }

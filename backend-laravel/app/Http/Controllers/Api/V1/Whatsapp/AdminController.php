@@ -134,7 +134,7 @@ final class AdminController extends Controller
     {
         $data = $r->validate(['body' => 'required|string|max:4096', 'request_id' => 'required|uuid']);
         $c = $this->connection();
-        $inbound = WhatsappMessage::where('connection_id', $c->id)->where('direction', 'inbound')->findOrFail($id);
+        $inbound = WhatsappMessage::where('connection_id', $c->id)->where('connection_version', $c->version)->where('direction', 'inbound')->findOrFail($id);
         abort_unless($inbound->provider_at?->gt(now()->subHours(24)), 422, 'Yanıt süresi doldu.');
         abort_if(app(WhatsappConsentService::class)->blocked($inbound->recipient), 422, 'Bu numara WhatsApp iletişiminden çıkmış.');
         $m = WhatsappMessage::createOrFirst(['event_key' => 'reply:'.$c->id.':'.$data['request_id']], [
@@ -151,16 +151,20 @@ final class AdminController extends Controller
 
     public function media(Request $r, string $id, \App\Services\Whatsapp\WhatsappMediaService $media, WhatsappMessageRecorder $recorder)
     {
-        $data = $r->validate(['file' => 'required|file|max:5120|mimetypes:image/jpeg,image/png,application/pdf', 'request_id' => 'required|uuid']);
+        $data = $r->validate(['file' => 'required|file|max:5120|mimetypes:image/jpeg,image/png,application/pdf', 'caption' => 'nullable|string|max:1024', 'request_id' => 'required|uuid']);
         $c = $this->connection();
-        $inbound = WhatsappMessage::where('connection_id', $c->id)->where('direction', 'inbound')->findOrFail($id);
+        $inbound = WhatsappMessage::where('connection_id', $c->id)->where('connection_version', $c->version)->where('direction', 'inbound')->findOrFail($id);
         abort_unless($inbound->provider_at?->gt(now()->subHours(24)), 422, 'Yanıt süresi doldu.');
+        abort_if(app(WhatsappConsentService::class)->blocked($inbound->recipient), 422, 'Bu numara WhatsApp iletişiminden çıkmış.');
         $key = 'media:'.$c->id.':'.$data['request_id'];
         if ($existing = WhatsappMessage::where('event_key', $key)->first()) {
             return response()->json(['data' => $existing], 202);
         }
         $payload = $media->upload($c, $r->file('file'));
         $payload['reply_to'] = $inbound->provider_message_id;
+        if (isset($data['caption'])) {
+            $payload['caption'] = $data['caption'];
+        }
         $m = WhatsappMessage::createOrFirst(['event_key' => $key], ['id' => (string) Str::uuid(), 'connection_id' => $c->id, 'connection_version' => $c->version,
             'event_type' => 'media', 'recipient' => $inbound->recipient, 'payload' => $payload, 'status' => 'pending', 'expires_at' => $inbound->provider_at->copy()->addHours(24),
             'next_attempt_at' => now(), 'actor_id' => $r->user()->id]);

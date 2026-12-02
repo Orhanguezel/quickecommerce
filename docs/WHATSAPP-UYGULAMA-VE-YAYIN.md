@@ -97,3 +97,10 @@ Yeni numara/WABA/App, Meta şablon onayı, pilot alıcı ve destek sorumlusu; ge
 - İki WhatsApp worker online, hata dosyaları 0 byte. Bağlantı/mesaj/attempt/WhatsApp kuyruğu 0. `retry_after=90`; scheduler kayıtları ve boş hesapta refresh/dispatch çalışması doğrulandı.
 - 29 hedefli test / 81 assertion geçti. Yeni testler: sunucu altyapısı açıkken bağlantısız/pilot hesapta müşteri izni gizli; panel onaysız şablonla etkinleştiremiyor.
 - Yazılım canlıya alındı. Numara satın alma, Meta hesap/numara kurulumu, şablonların Meta onayı ve izinli pilotta gerçek teslim henüz tamamlanmadı. OSGB kaynakları değiştirilmedi.
+
+
+## Gelen kutusu ve destek şablonu
+
+Mesajlar sekmesi, WhatsApp numarası başına bir konuşma gösterir. Arama müşteri kaydındaki ad ve soyadı veya telefon numarasını kullanır. Bir konuşma açıldığında yüklenen gelen mesajlar ortak panel kutusunda görülmüş sayılır.
+
+Serbest yanıt ve ek gönderimi son müşteri mesajından itibaren 24 saat kullanılabilir. Kapanan pencereler için Meta'da Türkçe, değişkensiz, Utility kategorisinde `sportoonline_support_followup_v1` şablonunun onaylanması ve Şablonlar sekmesinde eşitlenmesi gerekir. Bu işlem için hem gelen kutusu hem gönderim yetkisi gerekir. Pilot modda yalnız listedeki numaralar kullanılabilir. Operatör önizlemeyi onayladığında şablon kuyruğa alınır ve aynı müşteri mesajına bağlı pencere için tek gönderim kaydı tutulur.
