@@ -12,7 +12,7 @@ interface SubmitReviewInput {
   order_id: number;
   store_id: number;
   reviewable_id: number;
-  reviewable_type: "product";
+  reviewable_type: "product" | "store";
   review: string;
   rating: number;
   images?: File[];
@@ -45,9 +45,9 @@ export function useSubmitReviewMutation() {
 
   return useMutation({
     mutationFn: async (data: SubmitReviewInput) => {
-      const hasImages = data.images && data.images.length > 0;
+      const { images, ...payload } = data;
 
-      if (hasImages) {
+      if (images?.length) {
         const formData = new FormData();
         formData.append("order_id", String(data.order_id));
         formData.append("store_id", String(data.store_id));
@@ -55,7 +55,7 @@ export function useSubmitReviewMutation() {
         formData.append("reviewable_type", data.reviewable_type);
         formData.append("review", data.review);
         formData.append("rating", String(data.rating));
-        data.images!.forEach((file) => formData.append("images[]", file));
+        images.forEach((file) => formData.append("images[]", file));
 
         const res = await getAxiosInstance().post(
           API_ENDPOINTS.REVIEW_ADD,
@@ -65,16 +65,17 @@ export function useSubmitReviewMutation() {
         return res.data;
       }
 
-      const { images: _images, ...payload } = data;
       const res = await getAxiosInstance().post(
         API_ENDPOINTS.REVIEW_ADD,
         payload
       );
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, review) => {
       queryClient.invalidateQueries({ queryKey: ["product"] });
       queryClient.invalidateQueries({ queryKey: ["my-reviews"] });
+      queryClient.invalidateQueries({ queryKey: ["order", review.order_id] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 }

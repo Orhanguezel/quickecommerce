@@ -31,7 +31,7 @@ class CustomerReviewResource extends JsonResource
             "reviewed" => $this->reviewable ?
                 ($this->reviewable_type == 'App\Models\User' ?
                     $this->reviewable->first_name . ' ' . $this->reviewable->last_name :
-                    ($this->reviewable_type == 'App\Models\Product' ?
+                    ($this->reviewable_type == 'App\Models\Product' || $this->reviewable_type == 'App\Models\Store' ?
                         $this->reviewable->name : null)) : null,
             "product_slug" => ($this->reviewable && $this->reviewable_type == 'App\Models\Product')
                 ? ($this->reviewable->slug ?? null) : null,

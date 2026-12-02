@@ -4,6 +4,7 @@ import { SupportClient } from "./support-client";
 
 interface Props {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ siparis?: string; urun?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -20,13 +21,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function SupportPage({ params }: Props) {
-  const { locale } = await params;
+export default async function SupportPage({ params, searchParams }: Props) {
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
+  const orderId = typeof query.siparis === "string" && /^[1-9][0-9]{0,15}$/.test(query.siparis) ? query.siparis : null;
+  const product = typeof query.urun === "string" ? query.urun.trim().slice(0, 100) : null;
   const supportT = await getTranslations({ locale, namespace: "support" });
   const commonT = await getTranslations({ locale, namespace: "common" });
 
   return (
     <SupportClient
+      key={`${orderId ?? ""}:${product ?? ""}`}
+      orderTitle={orderId ? `#${orderId} ürün desteği${product ? ` · ${product}` : ""}` : undefined}
       translations={{
         support: supportT("support"),
         new_ticket: supportT("new_ticket"),

@@ -98,7 +98,7 @@ export const API_ENDPOINTS = {
   ORDER_INVOICE: "/customer/orders/invoice",
   ORDER_REFUND: "/customer/orders/request-refund",
   REFUND_REASONS: "/orders/refund-reason-list",
-  RETURN_CARGO: "/customer/orders",
+  RETURN_CARGO: "/orders",
 
   // User (customer - auth required)
   PROFILE: "/customer/profile",

@@ -19,7 +19,7 @@ export function FloatingCart() {
   const priceTotal = mounted ? items.reduce((sum, i) => sum + i.price * i.quantity, 0) : 0;
 
   // Keep the floating cart clear of the primary actions on mobile.
-  if (/\/(sepet|odeme|giris|degerlendir)(\/|$)/.test(pathname)) {
+  if (/\/(sepet|odeme|giris|degerlendir|siparislerim|siparis)(\/|$)/.test(pathname)) {
     return null;
   }
 

@@ -9,9 +9,11 @@ use App\Http\Resources\Customer\CustomerReviewResource;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Review;
+use App\Models\Store;
 use App\Models\User;
 use App\Services\ReviewService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class CustomerReviewManageController extends Controller
@@ -54,73 +56,55 @@ class CustomerReviewManageController extends Controller
 
     public function submitReview(ReviewRequest $request)
     {
-        $customer_id = auth('api_customer')->user()->id;
-        $order = Order::findorfail($request->order_id);
+        $data = $request->validated();
+        $customerId = auth('api_customer')->id();
 
-        $reviewableType = match ($request->reviewable_type) {
-            'delivery_man' => User::class,
-            'product' => Product::class,
-            default => 'undefined'
-        };
-        $order_belongs_to_customer = $order->orderMaster?->customer_id == $customer_id;
-        if (!$order_belongs_to_customer) {
-            return response()->json([
-                'status' => false,
-                'message' => 'This order does not belongs to this customer'
-            ], 422);
-        }
-
-        $order_is_delivered = $order->status == 'delivered';
-        if (!$order_is_delivered) {
-            return response()->json([
-                'status' => false,
-                'message' => 'This order is not delivered yet!'
-            ], 422);
-        }
-
-        $review_already_exists = Review::where('order_id', $request->order_id)
-            ->where('reviewable_id', $request->reviewable_id)
-            ->where('reviewable_type', $reviewableType)
-            ->exists();
-        if ($review_already_exists) {
-            return response()->json([
-                'status' => false,
-                'message' => 'This review already exists!'
-            ], 422);
-        }
-        if ($request->reviewable_type == 'product') {
-
-            $product = Product::find($request->reviewable_id);
-            if (!$product) {
-                return response()->json([
-                    'status' => false,
-                    'message' => 'Product not found!'
-                ], 404);
+        return DB::transaction(function () use ($data, $customerId) {
+            $order = Order::query()->lockForUpdate()->findOrFail($data['order_id']);
+            if ((int) $order->orderMaster?->customer_id !== (int) $customerId) {
+                return response()->json(['status' => false, 'message' => 'Sipariş bulunamadı.'], 404);
             }
-        }
-        if ($request->reviewable_type == 'delivery_man') {
-            $user = User::find($request->reviewable_id);
-            $is_deliveryman = $user->isDeliveryman();
-            if (!$is_deliveryman && $user) {
-                return response()->json([
-                    'status' => false,
-                    'message' => 'This user is not a delivery man!'
-                ], 403);
+            if ($order->status !== 'delivered') {
+                return response()->json(['status' => false, 'message' => 'Teslim edilen siparişleri değerlendirebilirsiniz.'], 422);
             }
-        }
+            if ((int) $order->store_id !== (int) $data['store_id']) {
+                return response()->json(['status' => false, 'message' => 'Siparişin mağaza bilgisi eşleşmiyor.'], 422);
+            }
 
-        $success = $this->reviewService->addReview($request->all());
-        if ($success) {
+            $reviewableType = match ($data['reviewable_type']) {
+                'delivery_man' => User::class,
+                'product' => Product::class,
+                'store' => Store::class,
+            };
+            $target = (int) $data['reviewable_id'];
+            $eligible = match ($reviewableType) {
+                Product::class => $order->orderDetail()->where('product_id', $target)->exists()
+                    && Product::withoutGlobalScope('storeOrderLimit')->whereKey($target)->exists(),
+                Store::class => $target === (int) $order->store_id,
+                User::class => User::find($target)?->isDeliveryman() ?? false,
+            };
+            if (! $eligible) {
+                return response()->json(['status' => false, 'message' => 'Bu siparişte değerlendirilebilir bir kayıt bulunamadı.'], 422);
+            }
+
+            $alreadyReviewed = Review::where('order_id', $order->id)
+                ->where('reviewable_id', $target)
+                ->where('reviewable_type', $reviewableType)
+                ->exists();
+            if ($alreadyReviewed) {
+                return response()->json(['status' => false, 'message' => 'Bu değerlendirme zaten kaydedildi.'], 422);
+            }
+            if ($reviewableType === Store::class) {
+                unset($data['images']);
+            }
+
+            $saved = $this->reviewService->addReview($data);
+
             return response()->json([
-                'status' => true,
-                'message' => __('messages.save_success', ['name' => 'Review'])
-            ]);
-        } else {
-            return response()->json([
-                'status' => false,
-                'message' => __('messages.save_failed', ['name' => 'Review'])
-            ], 500);
-        }
+                'status' => $saved,
+                'message' => $saved ? 'Değerlendirmeniz kaydedildi.' : 'Değerlendirme kaydedilemedi.',
+            ], $saved ? 200 : 500);
+        });
     }
 
     public function react(Request $request)

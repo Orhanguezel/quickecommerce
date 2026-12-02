@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBaseService } from "@/lib/base-service";
 import { API_ENDPOINTS } from "@/endpoints/api-endpoints";
+import { useAuthStore } from "@/stores/auth-store";
 import type { Order, OrderDetailResponse, OrderListResponse, PaymentSummary, ReturnShipment } from "./order.type";
 
 // --- Order List ---
@@ -11,11 +12,14 @@ export function useOrderListQuery(params: {
   page?: number;
   status?: string;
   search?: string;
+  group?: "shipping" | "returns";
+  period?: "3m" | "12m" | "all";
 }, enabled = true) {
   const { getAxiosInstance } = useBaseService<Order[]>(API_ENDPOINTS.ORDERS);
 
+  const customerId = useAuthStore(state => state.user?.id);
   return useQuery({
-    queryKey: ["orders", params],
+    queryKey: ["orders", customerId, params],
     enabled,
     queryFn: async () => {
       const res = await getAxiosInstance().get<OrderListResponse>(
@@ -26,6 +30,8 @@ export function useOrderListQuery(params: {
             per_page: 10,
             ...(params.status && { status: params.status }),
             ...(params.search && { search: params.search }),
+            ...(params.group && { group: params.group }),
+            ...(params.period && { period: params.period }),
           },
         }
       );
@@ -51,8 +57,9 @@ export function useOrderDetailQuery(orderId: number | null) {
     API_ENDPOINTS.ORDERS
   );
 
+  const customerId = useAuthStore(state => state.user?.id);
   return useQuery({
-    queryKey: ["order", orderId],
+    queryKey: ["order", orderId, customerId],
     enabled: !!orderId,
     queryFn: async () => {
       const res = await getAxiosInstance().get<OrderDetailResponse>(
@@ -155,6 +162,36 @@ export function useCancelOrderMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["order"] });
+    },
+  });
+}
+
+export function useOrderCargoQuery(orderId: number | null) {
+  const { getAxiosInstance } = useBaseService("/orders");
+  return useQuery({
+    queryKey: ["order-cargo", orderId],
+    enabled: !!orderId,
+    retry: false,
+    queryFn: async () => {
+      const res = await getAxiosInstance().get<{ data: (Pick<ReturnShipment, "carrier_name" | "tracking_number" | "barcode"> & { tracking_url?: string | null }) | null }>(
+        `/orders/${orderId}/cargo`,
+      );
+      return res.data.data;
+    },
+  });
+}
+
+export function useOrderInvoiceQuery(orderId: number | null) {
+  const { getAxiosInstance } = useBaseService(API_ENDPOINTS.ORDER_INVOICE);
+  return useQuery({
+    queryKey: ["order-invoice", orderId],
+    enabled: !!orderId,
+    retry: false,
+    queryFn: async () => {
+      const res = await getAxiosInstance().get<{ customer?: { name: string }; invoice_number: string; invoice_date: string | null; items: { id: number; name: string | null; quantity: number; amount: number }[]; total_amount: number }>(
+        API_ENDPOINTS.ORDER_INVOICE, { params: { order_id: orderId } },
+      );
+      return res.data;
     },
   });
 }

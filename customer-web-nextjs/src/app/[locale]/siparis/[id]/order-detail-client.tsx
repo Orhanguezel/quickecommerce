@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/routing";
 import { ROUTES } from "@/config/routes";
 import {
@@ -9,34 +9,35 @@ import {
   useRefundReasonsQuery,
   useSubmitRefundMutation,
   useReturnCargoQuery,
+  useOrderCargoQuery,
 } from "@/modules/order/order.service";
-import type { OrderStatus } from "@/modules/order/order.type";
 import { Button } from "@/components/ui/button";
-import { ProductReviewCta } from "@/components/product/review-cta";
-import { ReviewRewardBanner } from "@/components/product/review-reward-banner";
-import Image from "next/image";
+import { OrderCenterLayout, formatOrderDate } from "@/components/orders/order-center-layout";
+import { OrderProducts } from "@/components/orders/order-products";
+import { OrderActions } from "@/components/orders/order-actions";
+import styles from "@/components/orders/order-center.module.css";
 import {
   ArrowLeft,
-  Package,
+  MoreHorizontal,
   MapPin,
   CreditCard,
   FileText,
   Loader2,
-  X,
   CheckCircle,
   Circle,
   Clock,
-  RotateCcw,
   Download,
   Truck,
 } from "lucide-react";
 
 interface Props {
   orderId: number;
+  reviewTarget: string | null;
+  initialAction: string | null;
   translations: Record<string, string>;
 }
 
-export function OrderDetailClient({ orderId, translations: t }: Props) {
+export function OrderDetailClient({ orderId, reviewTarget, initialAction, translations: t }: Props) {
   const { data, isLoading, isError } = useOrderDetailQuery(orderId);
   const cancelMutation = useCancelOrderMutation();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
@@ -49,6 +50,17 @@ export function OrderDetailClient({ orderId, translations: t }: Props) {
   const { data: refundReasons } = useRefundReasonsQuery();
   const submitRefundMutation = useSubmitRefundMutation();
   const { data: returnCargo } = useReturnCargoQuery(orderId);
+  const cargo = useOrderCargoQuery(orderId);
+  const ready = !!data;
+  useEffect(() => {
+    if (!ready) return;
+    const target = window.location.hash.slice(1) || (reviewTarget ? "degerlendirme" : "");
+    const section = target ? document.getElementById(target) : null;
+    if (!section) return;
+    const { top } = section.getBoundingClientRect();
+    if (top < 0 || top > window.innerHeight * 0.55) section.scrollIntoView();
+
+  }, [ready, reviewTarget]);
 
   const handleRefundSubmit = () => {
     if (!refundReasonId) return;
@@ -83,29 +95,6 @@ export function OrderDetailClient({ orderId, translations: t }: Props) {
     return t[key] || status;
   };
 
-  const getStatusColor = (status: OrderStatus) => {
-    switch (status) {
-      case "pending":
-        return "bg-yellow-100 text-yellow-800";
-      case "confirmed":
-        return "bg-blue-100 text-blue-800";
-      case "processing":
-        return "bg-indigo-100 text-indigo-800";
-      case "pickup":
-        return "bg-purple-100 text-purple-800";
-      case "shipped":
-        return "bg-cyan-100 text-cyan-800";
-      case "delivered":
-        return "bg-green-100 text-green-800";
-      case "cancelled":
-        return "bg-red-100 text-red-800";
-      case "on_hold":
-        return "bg-orange-100 text-orange-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
   const getPaymentStatusColor = (status: string) => {
     switch (status) {
       case "paid":
@@ -136,7 +125,8 @@ export function OrderDetailClient({ orderId, translations: t }: Props) {
   if (isError || !data) {
     return (
       <div className="container mx-auto px-4 py-16 text-center">
-        <p className="text-muted-foreground">{t.error}</p>
+        <p role="status" className="mb-4 text-muted-foreground">Sipariş yüklenemedi. Siparişi verdiğiniz hesabı kontrol edin.</p>
+        <Button asChild variant="outline"><Link href={ROUTES.ORDERS}>Siparişlerim</Link></Button>
       </div>
     );
   }
@@ -146,89 +136,71 @@ export function OrderDetailClient({ orderId, translations: t }: Props) {
   const tracking = data.order_tracking ?? [];
   const master = order.order_master;
 
+  const delivered = order.status === "delivered";
+  const progress = delivered ? 2 : order.status === "shipped" || order.status === "pickup" ? 1 : 0;
+  const completedOn = formatOrderDate(order.delivery_completed_at);
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Breadcrumb */}
-      <nav className="mb-6 text-sm text-muted-foreground">
-        <Link href={ROUTES.HOME} className="hover:text-foreground">
-          {t.home}
+    <OrderCenterLayout>
+      <nav className="mb-4 flex items-center gap-2 text-sm sm:mb-5" aria-label="Sipariş yolu">
+        <Link href={ROUTES.ORDERS} className="inline-flex items-center gap-1 font-medium text-[#12603c] hover:underline">
+          <ArrowLeft className="size-4 sm:hidden" aria-hidden="true" /> Siparişlerim
         </Link>
-        <span className="mx-2">/</span>
-        <Link href={ROUTES.ORDERS} className="hover:text-foreground">
-          {t.my_orders}
-        </Link>
-        <span className="mx-2">/</span>
-        <span className="text-foreground">#{order.invoice_number}</span>
+        <span className="hidden text-muted-foreground sm:inline">/ Sipariş #{order.order_id}</span>
       </nav>
-
-      {/* Header */}
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-              <Link href={ROUTES.ORDERS}>
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            </Button>
-            <h1 className="text-2xl font-bold">
-              {t.order_detail} #{order.invoice_number}
-            </h1>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${getStatusColor(order.status)}`}
-            >
-              {getStatusLabel(order.status)}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {t.order_date}: {order.order_date}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {order.store}
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {order.status !== "cancelled" && order.status !== "delivered" && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-destructive hover:text-destructive"
-              onClick={() => setShowCancelDialog(true)}
-            >
-              <X className="mr-1.5 h-3.5 w-3.5" />
-              {t.cancel_order}
-            </Button>
-          )}
-          {order.status === "delivered" && !order.refund_status && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowRefundDialog(true)}
-            >
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-              {t.request_refund}
-            </Button>
-          )}
-          {order.refund_status && (
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-              order.refund_status === "refunded"
-                ? "bg-blue-100 text-blue-800"
-                : order.refund_status === "rejected"
-                ? "bg-red-100 text-red-800"
-                : order.refund_status === "processing"
-                ? "bg-green-100 text-green-800"
-                : "bg-yellow-100 text-yellow-800"
-            }`}>
-              {t[`refund_status_${order.refund_status}`] || order.refund_status}
-            </span>
-          )}
-        </div>
+      <h1 className="text-3xl font-bold tracking-tight sm:text-[44px]">Sipariş #{order.order_id}</h1>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <span className="inline-flex items-center gap-2 rounded-full bg-[#def1e5] px-3 py-1 text-sm font-semibold text-[#12603c] sm:bg-transparent sm:px-0 sm:text-base">
+          {getStatusLabel(order.status)}{delivered && completedOn ? ` · ${completedOn}` : ""}
+        </span>
+        {order.store && <span className="text-sm text-muted-foreground">{order.store}</span>}
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Left Column */}
-        <div className="space-y-6 lg:col-span-2">
+      <div className="mb-5 mt-4 grid grid-cols-2 gap-2 xl:hidden">
+        {order.status !== "cancelled" && <Button asChild className={styles.primary}><a href="#kargo-takibi"><Truck aria-hidden="true" /> Kargo Takibi</a></Button>}
+        <Button asChild variant="outline" className={styles.action}><a href="#siparis-islemleri"><MoreHorizontal aria-hidden="true" /> Diğer İşlemler</a></Button>
+      </div>
+      <div className={`${styles.detailGrid} mt-5`}>
+        <div className={`${styles.detailProducts} min-w-0 space-y-5`}>
+          {order.status !== "cancelled" && (
+            <ol className="mb-6 hidden grid-cols-3 text-center text-sm font-medium sm:grid" aria-label="Teslimat aşamaları">
+              {["Hazırlanıyor", "Kargoda", "Teslim edildi"].map((stage, index) => (
+                <li key={stage} className="relative grid justify-items-center gap-2" aria-current={index === progress ? "step" : undefined}>
+                  {index > 0 && <span aria-hidden="true" className={`absolute left-[-50%] right-[50%] top-4 h-0.5 ${index <= progress ? "bg-[#12603c]" : "bg-[#cad8cf]"}`} />}
+                  <span className={`relative grid size-8 place-items-center rounded-full ${index <= progress ? "bg-[#12603c] text-white" : "border border-[#cad8cf] bg-white text-muted-foreground"}`}>
+                    {index <= progress ? <CheckCircle className="size-5" aria-hidden="true" /> : <Circle className="size-4" aria-hidden="true" />}
+                  </span>
+                  {stage}
+                </li>
+              ))}
+            </ol>
+          )}
+          <OrderProducts order={order} reviewTarget={reviewTarget} />
+        </div>
+        <div className={styles.detailActions}>
+          <OrderActions order={order} initialAction={initialAction} onRefund={() => setShowRefundDialog(true)} onCancel={() => setShowCancelDialog(true)} />
+        </div>
+        <div className={`${styles.detailLogistics} min-w-0 space-y-5`}>
+          <section id="kargo-takibi" className={`${styles.card} scroll-mt-24 p-5`}>
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Truck className="size-5 text-[#12603c]" aria-hidden="true" /> Kargo Takibi</h2>
+            {cargo.isPending ? <p role="status" className="text-sm">Kargo bilgisi yükleniyor…</p> :
+              cargo.isError ? <p role="status" className="text-sm text-muted-foreground">Kargo bilgisi alınamadı. Sipariş durumunu aşağıdan görebilirsiniz.</p> :
+              cargo.data ? (
+                <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                  <div><dt className="text-muted-foreground">Kargo firması</dt><dd className="font-medium">{cargo.data.carrier_name || "—"}</dd></div>
+                  <div><dt className="text-muted-foreground">Takip numarası</dt><dd className="break-all font-mono font-medium">{cargo.data.tracking_number || cargo.data.barcode || "Henüz paylaşılmadı"}</dd></div>
+                  {cargo.data.tracking_url && /^https:\/\//.test(cargo.data.tracking_url) && (
+                    <div className="sm:col-span-2"><Button asChild size="sm" variant="outline"><a href={cargo.data.tracking_url} target="_blank" rel="noopener noreferrer">Kargo Sitesinde Takip Et</a></Button></div>
+                  )}
+                </dl>
+              ) : <p className="text-sm text-muted-foreground">Bu sipariş için kargo takip bilgisi henüz paylaşılmadı.</p>}
+          </section>
+          {order.refund_status && (
+            <section id="iade-durumu" className={`${styles.card} scroll-mt-24 p-5`}>
+              <h2 className="mb-2 text-lg font-bold">İade Durumu</h2>
+              <p>{t[`refund_status_${order.refund_status}`]}</p>
+              {data.refund?.reason && <p className="text-sm text-muted-foreground">{data.refund.reason}</p>}
+            </section>
+          )}
           {/* Order Tracking */}
           {tracking.length > 0 && (
             <section className="rounded-lg border bg-card p-6">
@@ -368,74 +340,9 @@ export function OrderDetailClient({ orderId, translations: t }: Props) {
             </section>
           )}
 
-          {/* Order Items */}
-          <section className="rounded-lg border bg-card p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
-              <Package className="h-5 w-5" />
-              {t.order_items} ({order.order_details?.length ?? 0})
-            </h2>
-
-            {/* Teslim edilmis sipariste kampanya duyurusu: musteri tam da
-                degerlendirme yazabilecegi anda ve yerde goruyor. */}
-            {order.status === "delivered" && (
-              <ReviewRewardBanner className="mb-4" />
-            )}
-
-            <div className="divide-y">
-              {order.order_details?.map((item) => (
-                <div key={item.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
-                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
-                    {item.product_image_url && (
-                      <Image
-                        src={item.product_image_url}
-                        alt={item.product_name}
-                        fill
-                        sizes="80px"
-                        className="object-cover"
-                      />
-                    )}
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium">{item.product_name}</p>
-                    {item.variant_details && (
-                      <p className="text-xs text-muted-foreground">
-                        {Object.entries(item.variant_details)
-                          .map(([k, v]) => `${k}: ${v}`)
-                          .join(", ")}
-                      </p>
-                    )}
-                    <div className="mt-1 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                      <span>
-                        {t.unit_price}: {t.currency}
-                        {Number(item.price).toFixed(2)}
-                      </span>
-                      <span>
-                        {t.quantity}: {item.quantity}
-                      </span>
-                    </div>
-                    {/* Degerlendirme girisi: urun BAZINDA, cunku bonus urun
-                        basina bir kez veriliyor. */}
-                    <ProductReviewCta
-                      status={order.status}
-                      orderId={order.order_id}
-                      detail={item}
-                      className="mt-2"
-                    />
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold">
-                      {t.currency}
-                      {Number(item.line_total_price).toFixed(2)}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
         </div>
 
-        {/* Right Column */}
-        <div className="space-y-6">
+        <div className={`${styles.detailSummary} min-w-0 space-y-5`}>
           {/* Order Summary */}
           <section className="rounded-lg border bg-card p-6">
             <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
@@ -674,6 +581,6 @@ export function OrderDetailClient({ orderId, translations: t }: Props) {
           </div>
         </div>
       )}
-    </div>
+    </OrderCenterLayout>
   );
 }
