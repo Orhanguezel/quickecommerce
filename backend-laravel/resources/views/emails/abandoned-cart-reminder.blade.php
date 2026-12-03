@@ -36,14 +36,13 @@
         <div class="header stage-{{ $stage }}">
             <h1>
                 @if($stage === 1) {{ __('Sepetinizi unuttunuz mu?') }}
-                @elseif($stage === 2 && !empty($couponCode)) {{ __('Size özel bir indirim hazırladık!') }}
                 @elseif($stage === 2) {{ __('Sepetiniz hâlâ hazır') }}
+                @elseif($offer) {{ __('Sepetinize özel %5 indirim') }}
                 @else {{ __('Son şans!') }}
                 @endif
             </h1>
             <p>
                 @if($stage === 1) {{ __('Seçtiğiniz ürünler hâlâ sepetinizde.') }}
-                @elseif($stage === 2 && !empty($couponCode)) {{ __('Kupon kodunuz ile avantajlı fiyata tamamlayın.') }}
                 @elseif($stage === 2) {{ __('Ürünlerinize kaldığınız yerden devam edin.') }}
                 @else {{ __('Stok durumu değişmeden önce sepetinizi yeniden kontrol edin.') }}
                 @endif
@@ -51,18 +50,16 @@
         </div>
 
         <div class="body">
-            <p>{{ __('Merhaba') }}{{ $cart->email ? ' ' . explode('@', $cart->email)[0] : '' }},</p>
+            <p>{{ __('Merhaba') }},</p>
             <p>
                 @if($stage === 1)
                     {{ __('Sepetinizde kaldığınız yerden devam edebilirsiniz. Aşağıdaki ürünler sizi bekliyor:') }}
-                @elseif($stage === 2 && !empty($couponCode))
-                    {{ __('Dün sepetinizdeki ürünleri tamamlamadınız. Sizin için özel bir indirim kuponu hazırladık — aşağıdan kullanabilirsiniz.') }}
                 @elseif($stage === 2 && $variant === 'message_b')
                     {{ __('Seçtiğiniz ürünler ve güncel teslimat seçenekleri sepetinizde hazır. Güvenli ödemeyle kaldığınız yerden devam edebilirsiniz.') }}
                 @elseif($stage === 2)
                     {{ __('Dün sepetinizdeki ürünleri tamamlamadınız. Fiyat ve stok durumlarını yeniden görmek için sepetinize dönebilirsiniz.') }}
                 @else
-                    {{ !empty($couponCode)
+                    {{ $offer
                         ? __('Ürünler stokta iken siparişinizi tamamlayabilir ve sepet avantajınızı kullanabilirsiniz.')
                         : __('Bu son hatırlatmadır. Ürünlerin güncel stok ve fiyat durumunu sepetinizden kontrol edebilirsiniz.') }}
                 @endif
@@ -90,15 +87,18 @@
                 <span>{{ number_format((float) $cart->cart_total, 2, ',', '.') }} {{ $cart->currency_code }}</span>
             </div>
 
-            @if(!empty($couponCode))
+            @if($offer)
                 <div class="coupon-box">
                     <div class="label">{{ __('KUPONUNUZ') }}</div>
-                    <div class="code">{{ $couponCode }}</div>
-                    @if(!empty($couponDiscountPercent))
-                        <div style="margin-top:6px; font-size:12px; color:#92400e;">
-                            {{ __('Bu kupon ile') }} %{{ $couponDiscountPercent }} {{ __('indirim kazanın') }}
-                        </div>
-                    @endif
+                    <div class="code">{{ $offer->coupon_code }}</div>
+                    <div style="margin-top:6px; font-size:12px; color:#92400e;">
+                        {{ __('Hesabınıza giriş yapın ve bu kodu ödeme adımında kullanın. Kod hesabınıza özeldir ve bir kez kullanılabilir.') }}<br>
+                        {{ __('Minimum sepet tutarı') }} {{ number_format((float) $offer->min_order_value, 2, ',', '.') }} TL.
+                        @if($offer->max_discount !== null)
+                            {{ __('En fazla') }} {{ number_format((float) $offer->max_discount, 2, ',', '.') }} TL {{ __('indirim') }}.
+                        @endif
+                        {{ __('Son kullanım') }} {{ $offer->end_date->format('d.m.Y H:i') }}.
+                    </div>
                 </div>
             @endif
 

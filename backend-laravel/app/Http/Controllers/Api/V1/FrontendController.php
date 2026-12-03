@@ -47,6 +47,7 @@ use App\Interfaces\OrderRefundInterface;
 use App\Interfaces\ProductManageInterface;
 use App\Models\Banner;
 use App\Models\CouponLine;
+use App\Services\AbandonedCartRecoveryOffer;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\FlashSaleProduct;
@@ -2547,7 +2548,9 @@ class FrontendController extends Controller
 
     public function coupons(Request $request)
     {
-        $query = CouponLine::query();
+        $query = CouponLine::query()
+            ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE)
+            ->where('coupon_code', 'not like', AbandonedCartRecoveryOffer::PREFIX . '%');
 
         // Filter by discount type
         if ($request->filled('discount_type')) {

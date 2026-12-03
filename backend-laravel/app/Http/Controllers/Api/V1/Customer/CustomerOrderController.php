@@ -13,6 +13,7 @@ use App\Http\Resources\Order\InvoiceResource;
 use App\Http\Resources\Order\OrderRefundRequestResource;
 use App\Http\Resources\Order\OrderSummaryResource;
 use App\Models\CouponLine;
+use App\Services\AbandonedCartRecoveryOffer;
 use App\Models\Order;
 use App\Models\OrderMaster;
 use App\Services\Order\OrderManageNotificationService;
@@ -250,7 +251,8 @@ class CustomerOrderController extends Controller
             return response()->json(['message' => $validator->errors()], 422);
         }
         // Retrieve the coupon by the provided coupon code
-        $coupon = CouponLine::where('coupon_code', $request->coupon_code)->first();
+        $coupon = CouponLine::where('coupon_code', $request->coupon_code)
+            ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE)->first();
         // Handle the case where the coupon is not found
         if (!$coupon) {
             return response()->json([

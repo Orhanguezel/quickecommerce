@@ -8,10 +8,6 @@ return [
         'trim',
         explode(',', env('AD_PILOT_EXCLUDED_SOURCES', 'dropick,speedwa,swan,powertec,raketspor,maraton'))
     ))),
-    'abandoned_cart_stage_2_coupon' => env('ABANDONED_CART_STAGE_2_COUPON'),
-    'abandoned_cart_stage_2_discount' => (int) env('ABANDONED_CART_STAGE_2_DISCOUNT', 0),
-    'abandoned_cart_stage_3_coupon' => env('ABANDONED_CART_STAGE_3_COUPON'),
-    'abandoned_cart_stage_3_discount' => (int) env('ABANDONED_CART_STAGE_3_DISCOUNT', 0),
     'abandoned_cart_max_reminders_30d' => (int) env('ABANDONED_CART_MAX_REMINDERS_30D', 3),
     'abandoned_cart_stage_3_min_total' => (float) env('ABANDONED_CART_STAGE_3_MIN_TOTAL', 2500),
 ];

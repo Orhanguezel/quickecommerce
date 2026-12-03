@@ -65,21 +65,11 @@ class DispatchAbandonedCartReminders extends Command
         }
         foreach ($stage2 as $cart) {
             $this->assignVariant($cart);
-            SendAbandonedCartReminder::dispatch(
-                $cart->id,
-                2,
-                config('commerce.abandoned_cart_stage_2_coupon'),
-                (int) config('commerce.abandoned_cart_stage_2_discount') ?: null,
-            );
+            SendAbandonedCartReminder::dispatch($cart->id, 2);
         }
         foreach ($stage3 as $cart) {
             $this->assignVariant($cart);
-            SendAbandonedCartReminder::dispatch(
-                $cart->id,
-                3,
-                config('commerce.abandoned_cart_stage_3_coupon'),
-                (int) config('commerce.abandoned_cart_stage_3_discount') ?: null,
-            );
+            SendAbandonedCartReminder::dispatch($cart->id, 3);
         }
 
         $this->info('Dispatched all pending stages.');
@@ -96,9 +86,10 @@ class DispatchAbandonedCartReminders extends Command
     {
         return AbandonedCart::query()
             ->whereNotNull('email')
-            ->whereHas('customer', fn ($query) => $query->where('marketing_email', true))
+            ->whereHas('customer', fn ($query) => $query->whereNotNull('email')->where('marketing_email', true))
             ->whereNull('recovered_at')
             ->whereNull('unsubscribed_at')
+            ->withoutSubsequentCheckout()
             ->where(function ($query) {
                 $max = max(1, (int) config('commerce.abandoned_cart_max_reminders_30d', 3));
                 $query->whereNull('reminder_window_started_at')

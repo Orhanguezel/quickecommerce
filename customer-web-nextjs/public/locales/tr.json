@@ -344,11 +344,6 @@
     "coupon_unlocked": "{discount} indirim kuponun hazır!",
     "copy": "Kopyala",
     "copied": "Kopyalandı",
-    "exit_intent_title": "Ayrılmak üzere misin?",
-    "exit_intent_subtitle": "Sepetin için sana özel {discount} indirim kuponu!",
-    "exit_intent_code_label": "KUPON KODU",
-    "exit_intent_continue": "Alışverişe Devam Et",
-    "exit_intent_dismiss": "Teşekkürler, ilgilenmiyorum",
     "stock_urgency": "Son {count} adet!",
     "currency": "₺"
   },

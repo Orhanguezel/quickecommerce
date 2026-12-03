@@ -39,11 +39,9 @@ class AbandonedCartController extends Controller
             'currency_code'          => 'nullable|string|max:8',
         ]);
 
-        $customerId = auth('api_customer')->check()
-            ? (int) auth('api_customer')->user()->id
-            : null;
-        $email = $validated['email']
-            ?? (auth('api_customer')->check() ? auth('api_customer')->user()->email : null);
+        $customer = auth('api_customer')->user();
+        $customerId = $customer ? (int) $customer->id : null;
+        $email = $customer ? $customer->email : ($validated['email'] ?? null);
         $sessionId = $validated['session_id'] ?? null;
 
         // Without *some* way to identify the cart we can't do recovery emails.
@@ -82,15 +80,21 @@ class AbandonedCartController extends Controller
             'second_reminded_at'=> null,
             'third_reminded_at' => null,
             'recovered_at'      => null,
+            'recovered_order_master_id' => null,
+            'incentive_cost'    => 0,
         ];
 
         /** @var AbandonedCart|null $existing */
-        $existing = $match->first();
-        if ($existing) {
+        $existing = $match->latest('id')->first();
+        if ($existing && ! $existing->recovered_at) {
             $existing->fill($data)->save();
             $cart = $existing;
         } else {
-            $cart = AbandonedCart::create($data);
+            $cart = AbandonedCart::create($data + [
+                'unsubscribed_at' => $existing?->unsubscribed_at,
+                'reminder_window_started_at' => $existing?->reminder_window_started_at,
+                'reminder_count_30d' => $existing?->reminder_count_30d ?? 0,
+            ]);
         }
 
         return response()->json([
@@ -113,17 +117,14 @@ class AbandonedCartController extends Controller
         $customerId = auth('api_customer')->check()
             ? (int) auth('api_customer')->user()->id
             : null;
-        $email = auth('api_customer')->check()
-            ? auth('api_customer')->user()->email
-            : null;
-
         $orderMaster = OrderMaster::query()
             ->whereKey($validated['order_master_id'])
             ->where('customer_id', $customerId)
+            ->where('is_test', false)
             ->where('payment_status', 'paid')
             ->when($customerId === null, function ($query) use ($validated) {
                 $sessionId = $validated['session_id'] ?? null;
-                $query->whereNotNull('cart_session_id')->where('cart_session_id', $sessionId ?: '__missing__');
+                $query->whereNotNull('cart_session_id')->where('cart_session_id', $sessionId ?: null);
             })
             ->first();
 
@@ -134,16 +135,21 @@ class AbandonedCartController extends Controller
             ], 422);
         }
 
-        $q = $this->identifyQuery($customerId, $email, $validated['session_id'] ?? null);
-        $carts = $q->whereNull('recovered_at')->get();
-        foreach ($carts as $cart) {
-            $cart->forceFill([
+        $sessionId = $orderMaster->cart_session_id;
+        $cart = $this->identifyQuery($customerId, null, $sessionId)
+            ->where('created_at', '<=', $orderMaster->created_at)
+            ->where(fn ($query) => $query->whereNull('last_activity_at')
+                ->orWhere('last_activity_at', '<=', $orderMaster->created_at))
+            ->when($sessionId, fn ($query) => $query->where('session_id', $sessionId))
+            ->latest('id')->first();
+        if ($cart && ! $cart->recovered_at) {
+            AbandonedCart::whereKey($cart->id)->whereNull('recovered_at')->update([
                 'recovered_at' => now(),
                 'recovered_order_master_id' => $orderMaster->id,
                 'incentive_cost' => $cart->first_reminded_at
                     ? (float) ($orderMaster->coupon_discount_amount_admin ?? 0)
                     : 0,
-            ])->save();
+            ]);
         }
 
         return response()->json(['status' => true]);
@@ -161,9 +167,13 @@ class AbandonedCartController extends Controller
             return response()->json(['status' => false, 'message' => 'invalid token'], 400);
         }
 
-        AbandonedCart::where('id', $id)
-            ->whereNull('unsubscribed_at')
-            ->update(['unsubscribed_at' => now()]);
+        $cart = AbandonedCart::find($id);
+        if ($cart) {
+            $query = $cart->customer_id
+                ? AbandonedCart::where('customer_id', $cart->customer_id)
+                : AbandonedCart::whereKey($cart->id);
+            $query->whereNull('unsubscribed_at')->update(['unsubscribed_at' => now()]);
+        }
 
         return response()->json(['status' => true]);
     }
@@ -196,15 +206,17 @@ class AbandonedCartController extends Controller
     /** Build a query that matches the same cart across snapshots. */
     private function identifyQuery(?int $customerId, ?string $email, ?string $sessionId)
     {
-        return AbandonedCart::query()->where(function ($q) use ($customerId, $email, $sessionId) {
-            if ($customerId !== null) {
-                $q->orWhere('customer_id', $customerId);
-            }
-            if (!empty($email)) {
-                $q->orWhere('email', $email);
-            }
-            if (!empty($sessionId)) {
-                $q->orWhere('session_id', $sessionId);
+        $query = AbandonedCart::query();
+        if ($customerId === null) {
+            $query->whereNull('customer_id');
+
+            return $sessionId ? $query->where('session_id', $sessionId) : $query->where('email', $email);
+        }
+
+        return $query->where(function ($q) use ($customerId, $sessionId) {
+            $q->where('customer_id', $customerId);
+            if ($sessionId) {
+                $q->orWhere(fn ($guest) => $guest->whereNull('customer_id')->where('session_id', $sessionId));
             }
         });
     }

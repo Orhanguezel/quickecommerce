@@ -16,7 +16,6 @@ import { LocationSelector } from '@/components/layout/location-selector';
 import { FloatingPageActions } from '@/components/layout/floating-page-actions';
 import { ThemePopup } from '@/components/layout/theme-popup';
 import { ThemeSideBanner } from '@/components/layout/theme-side-banner';
-import { ExitIntentPopup } from '@/components/cart/exit-intent-popup';
 import { CartSnapshotSync } from '@/components/cart/cart-snapshot-sync';
 import { ExperimentProvider } from '@/components/providers/experiment-provider';
 import { AnalyticsProvider } from '@/components/providers/analytics-provider';
@@ -352,7 +351,6 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
                 <ChatWidget />
                 <ThemePopup />
                 <ThemeSideBanner />
-                <ExitIntentPopup />
                 <CartSnapshotSync />
                 <ExperimentProvider>{null}</ExperimentProvider>
                 <AnalyticsProvider />

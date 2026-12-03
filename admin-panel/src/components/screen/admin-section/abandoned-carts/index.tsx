@@ -5,6 +5,7 @@ import { API_ENDPOINTS } from "@/endpoints/AdminApiEndPoints";
 import { useBaseService } from "@/modules/core/base.service";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "@/routing";
 
 type Stage =
   | "active"
@@ -13,6 +14,7 @@ type Stage =
   | "reminded_2"
   | "reminded_3"
   | "recovered"
+  | "recovery_unverified"
   | "unsubscribed";
 
 interface AbandonedCartRow {
@@ -31,6 +33,14 @@ interface AbandonedCartRow {
   third_reminded_at: string | null;
   recovered_at: string | null;
   created_at: string;
+  order: {
+    number: number;
+    detail_id: number | null;
+    payment_status: string;
+    cancelled: boolean;
+    linked: boolean;
+    created_at: string;
+  } | null;
 }
 
 interface Stats {
@@ -67,6 +77,7 @@ const STAGE_COLORS: Record<Stage, string> = {
   reminded_2:   "bg-indigo-100 text-indigo-700",
   reminded_3:   "bg-orange-100 text-orange-700",
   recovered:    "bg-green-100 text-green-700",
+  recovery_unverified: "bg-slate-100 text-slate-700",
   unsubscribed: "bg-red-100 text-red-700",
 };
 
@@ -77,6 +88,7 @@ const STAGE_LABELS: Record<Stage, string> = {
   reminded_2:   "Hatırlatma 2",
   reminded_3:   "Hatırlatma 3",
   recovered:    "Geri Kazanıldı",
+  recovery_unverified: "Geri Kazanım Doğrulanamadı",
   unsubscribed: "Abonelikten Çıktı",
 };
 
@@ -112,7 +124,7 @@ export default function AbandonedCarts() {
       <header>
         <h1 className="text-2xl font-bold">Sepet Terk Analizi</h1>
         <p className="text-sm text-muted-foreground">
-          Son 30 gün içindeki terk edilmiş sepetler ve geri kazanım performansı.
+          Terk edilmiş sepetler ve sipariş durumu. Üstteki özet son 30 günü gösterir.
         </p>
       </header>
 
@@ -120,7 +132,7 @@ export default function AbandonedCarts() {
       {stats && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <StatCard label="Toplam Terk" value={stats.abandoned} />
-          <StatCard label="Mesaj Sonrası Kazanılan" value={stats.recovered_after_reminder} accent="green" />
+          <StatCard label="Hatırlatma Sonrası Ödenen Sipariş" value={stats.recovered_after_reminder} accent="green" />
           <StatCard
             label="Geri Kazanım Oranı"
             value={`%${stats.reminder_recovery_rate_pct}`}
@@ -133,7 +145,7 @@ export default function AbandonedCarts() {
           />
           <StatCard label="Hatırlatma 1 (1sa)" value={stats.reminded_1} />
           <StatCard label="Hatırlatma 2 (24sa)" value={stats.reminded_2} />
-          <StatCard label="Hatırlatma 3 (48sa)" value={stats.reminded_3} />
+          <StatCard label="Hatırlatma 3 (%5 teklif)" value={stats.reminded_3} />
           <StatCard label="Abonelikten Çıkan" value={stats.unsubscribed} accent="red" />
         </div>
       )}
@@ -184,6 +196,7 @@ export default function AbandonedCarts() {
             <option value="reminded_2">Hatırlatma 2 Gönderildi</option>
             <option value="reminded_3">Hatırlatma 3 Gönderildi</option>
             <option value="recovered">Geri Kazanıldı</option>
+            <option value="recovery_unverified">Geri Kazanım Doğrulanamadı</option>
             <option value="unsubscribed">Abonelikten Çıktı</option>
           </select>
           <input
@@ -209,13 +222,14 @@ export default function AbandonedCarts() {
                   <th className="px-4 py-3">Ürünler</th>
                   <th className="px-4 py-3 text-right">Tutar</th>
                   <th className="px-4 py-3">Durum</th>
+                  <th className="px-4 py-3">Sipariş ve Ödeme</th>
                   <th className="px-4 py-3">Terk Zamanı</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-10 text-center text-muted-foreground">
+                    <td colSpan={9} className="py-10 text-center text-muted-foreground">
                       Kayıt bulunamadı.
                     </td>
                   </tr>
@@ -246,6 +260,9 @@ export default function AbandonedCarts() {
                       <span className={`rounded-full px-2 py-1 text-xs font-medium ${STAGE_COLORS[r.stage]}`}>
                         {STAGE_LABELS[r.stage] ?? r.stage}
                       </span>
+                    </td>
+                    <td className="min-w-40 px-4 py-3">
+                      <OrderResult order={r.order} />
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
                       {r.abandoned_at ? new Date(r.abandoned_at.replace(" ", "T")).toLocaleString("tr-TR") : "—"}
@@ -281,6 +298,37 @@ export default function AbandonedCarts() {
           )}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+const PAYMENT_LABELS: Record<string, string> = {
+  paid: "Ödendi",
+  pending: "Ödeme bekliyor",
+  unpaid: "Ödeme bekliyor",
+  failed: "Ödeme başarısız",
+  refunded: "İade edildi",
+  partially_refunded: "Kısmi iade",
+};
+
+function OrderResult({ order }: { order: AbandonedCartRow["order"] }) {
+  if (!order) return <span className="text-xs text-muted-foreground">Sipariş bulunamadı</span>;
+
+  const label = `Sipariş #${order.number}`;
+  return (
+    <div className="space-y-0.5 text-xs">
+      {order.detail_id ? (
+        <Link href={`/admin/orders/details/${order.detail_id}`} className="font-semibold text-blue-700 hover:underline dark:text-blue-300">
+          {label}
+        </Link>
+      ) : <p className="font-semibold">{label}</p>}
+      <p className={order.payment_status === "paid" && !order.cancelled ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}>
+        {order.cancelled ? "İptal edildi · " : ""}{PAYMENT_LABELS[order.payment_status] ?? "Ödeme durumu belirsiz"}
+      </p>
+      <p className="text-muted-foreground">{order.linked ? "Sepete bağlı sipariş" : "Sonraki sipariş"}</p>
+      <time dateTime={order.created_at} className="block text-muted-foreground">
+        {new Date(order.created_at).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}
+      </time>
     </div>
   );
 }
