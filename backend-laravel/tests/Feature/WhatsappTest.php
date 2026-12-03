@@ -520,10 +520,8 @@ class WhatsappTest extends TestCase
         $this->assertSame('accepted', $row->fresh()->status);
     }
 
-    public function test_whatsapp_catalog_answers_and_followups_use_live_stock_without_a_model_call(): void
+    private function seedWhatsappCatalog(): void
     {
-        $this->connection();
-        $this->enableAiReplies();
         config(['app.frontend_url' => 'https://sportoonline.com']);
         $schema = DB::connection()->getSchemaBuilder();
         $schema->create('stores', function ($table) {
@@ -584,6 +582,13 @@ class WhatsappTest extends TestCase
                 'product_id' => $id, 'status' => true, 'stock_quantity' => $stock, 'price' => 299, 'special_price' => 249.90,
             ]);
         }
+    }
+
+    public function test_whatsapp_catalog_answers_and_followups_use_live_stock_without_a_model_call(): void
+    {
+        $this->connection();
+        $this->enableAiReplies();
+        $this->seedWhatsappCatalog();
         Http::fake(['graph.facebook.com/*' => Http::sequence()
             ->push(['messages' => [['id' => 'wamid.catalog-answer']]])
             ->push(['messages' => [['id' => 'wamid.catalog-price']]])
@@ -616,6 +621,43 @@ class WhatsappTest extends TestCase
             && str_contains($call['text']['body'], 'https://sportoonline.com/tr/ara?q=biberiye%20sampuani')
             && !str_contains($call['text']['body'], 'wa.me'));
         Http::assertSentCount(3);
+    }
+
+    public function test_whatsapp_retry_recovers_an_older_catalog_question_after_an_automatic_handoff(): void
+    {
+        $this->connection();
+        $this->enableAiReplies();
+        $this->seedWhatsappCatalog();
+        Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.retry-product']]])]);
+
+        $this->inboundAiText('wamid.original-product', 'biberiye sampuani var mi');
+        $legacyReply = WhatsappMessage::where('direction', 'outbound')->sole();
+        $legacyPayload = $legacyReply->payload;
+        unset($legacyPayload['human_requested']);
+        $legacyReply->update(['status' => 'read', 'payload' => $legacyPayload + ['body' => 'Stok doğrulanamadı.']]);
+
+        $this->travel(13)->minutes();
+        $this->inboundAiText('wamid.legacy-retry', 'tekrar bakar misin');
+        $legacyHandoff = WhatsappMessage::where('direction', 'outbound')->where('status', 'pending')->sole();
+        $handoffPayload = $legacyHandoff->payload;
+        unset($handoffPayload['human_requested']);
+        $legacyHandoff->update([
+            'event_type' => 'ai_handoff', 'status' => 'read',
+            'payload' => $handoffPayload + ['body' => 'Destek ekibimiz yardımcı olabilir.'],
+        ]);
+
+        $this->travel(10)->seconds();
+        $this->inboundAiText('wamid.new-retry', 'Tekrar bakar mısın?');
+        $retry = WhatsappMessage::where('event_type', 'ai_reply')->where('status', 'pending')->sole();
+        $this->travel(4)->seconds();
+        app(WhatsappSender::class)->send($retry->id);
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($call) => $call['context']['message_id'] === 'wamid.new-retry'
+            && str_contains($call['text']['body'], 'Mecitefendi Biberiye Şampuanı 400ml')
+            && str_contains($call['text']['body'], 'https://sportoonline.com/tr/urun/mecitefendi-biberiye-%C5%9Eampuan%C4%B1')
+            && !str_contains($call['text']['body'], 'wa.me'));
+        $this->assertSame('accepted', $retry->fresh()->status);
     }
 
     public function test_whatsapp_ai_cancels_a_prepared_job_if_staff_takes_over(): void

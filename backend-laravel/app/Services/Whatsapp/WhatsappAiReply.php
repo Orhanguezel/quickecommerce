@@ -56,7 +56,7 @@ final class WhatsappAiReply
             'connection_version' => $connection->version,
             'event_type' => $handoff ? self::HANDOFF : self::REPLY,
             'recipient' => $inbound->recipient,
-            'payload' => ['inbound_id' => $inbound->id, 'reply_to' => $inbound->provider_message_id],
+            'payload' => ['inbound_id' => $inbound->id, 'reply_to' => $inbound->provider_message_id, 'human_requested' => $handoff],
             'status' => 'pending',
             'expires_at' => $expires,
             'next_attempt_at' => $handoff ? now() : now()->addSeconds(3),
@@ -189,12 +189,28 @@ final class WhatsappAiReply
 
     private function humanInCharge(WhatsappMessage $inbound, ?string $exceptId = null): bool
     {
-        return $this->thread($inbound)->where('direction', 'outbound')->where('created_at', '>=', now()->subHours(24))
+        $recent = $this->thread($inbound)->where('direction', 'outbound')->where('created_at', '>=', now()->subHours(24))
             ->when($exceptId, fn ($query) => $query->where('id', '<>', $exceptId))
-            ->where(fn ($query) => $query->where('event_type', self::HANDOFF)
-                ->orWhere(fn ($human) => $human->whereNotNull('actor_id')
-                    ->whereIn('event_type', ['reply', 'media', WhatsappFollowup::EVENT])
-                    ->whereNotIn('status', ['failed', 'suppressed'])))->exists();
+            ->whereNotIn('status', ['failed', 'suppressed']);
+        if ((clone $recent)->whereNotNull('actor_id')->whereIn('event_type', ['reply', 'media', WhatsappFollowup::EVENT])->exists()) {
+            return true;
+        }
+
+        $legacyIds = [];
+        foreach ($recent->where('event_type', self::HANDOFF)->get(['payload']) as $handoff) {
+            if (($handoff->payload['human_requested'] ?? null) === true) {
+                return true;
+            }
+            if (! array_key_exists('human_requested', $handoff->payload) && isset($handoff->payload['inbound_id'])) {
+                $legacyIds[] = $handoff->payload['inbound_id'];
+            }
+        }
+        if ($legacyIds === []) {
+            return false;
+        }
+
+        return $this->thread($inbound)->where('direction', 'inbound')->whereKey($legacyIds)->get(['payload'])
+            ->contains(fn (WhatsappMessage $request) => $this->chat->wantsHumanSupport((string) data_get($request->payload, 'text.body')));
     }
 
     private function history(WhatsappMessage $inbound): array
@@ -213,12 +229,31 @@ final class WhatsappAiReply
 
     private function previousCatalogQuery(WhatsappMessage $inbound): ?string
     {
-        $previousReply = $this->thread($inbound)->where('direction', 'outbound')
-            ->whereIn('status', ['accepted', 'sent', 'delivered', 'read'])
-            ->where('created_at', '>=', now()->subMinutes(20))
-            ->latest('created_at')->orderByDesc('id')->first(['event_type', 'payload']);
+        if (! $inbound->provider_at) {
+            return null;
+        }
+        $window = [$inbound->provider_at->copy()->subHour(), $inbound->provider_at];
+        $previous = $this->thread($inbound)->where('direction', 'inbound')
+            ->where('id', '<>', $inbound->id)->whereBetween('provider_at', $window)
+            ->orderByDesc('provider_at')->orderByDesc('created_at')->orderByDesc('id')
+            ->limit(8)->get(['id', 'payload'])
+            ->first(fn (WhatsappMessage $row) => ! $this->catalog->isFollowup((string) data_get($row->payload, 'text.body')));
+        if (! $previous) {
+            return null;
+        }
 
-        return $previousReply?->event_type === self::REPLY ? ($previousReply->payload['catalog_query'] ?? null) : null;
+        $query = $this->catalog->productQueryFromQuestion($this->cleanText((string) data_get($previous->payload, 'text.body')));
+        if ($query !== null) {
+            return $query;
+        }
+
+        $catalogReply = $this->thread($inbound)->where('direction', 'outbound')->where('event_type', self::REPLY)
+            ->whereIn('status', ['accepted', 'sent', 'delivered', 'read'])
+            ->whereBetween('created_at', $window)->latest('created_at')->orderByDesc('id')
+            ->limit(8)->get(['payload'])
+            ->first(fn (WhatsappMessage $row) => ($row->payload['inbound_id'] ?? null) === $previous->id);
+
+        return $catalogReply?->payload['catalog_query'] ?? null;
     }
 
     private function cleanText(string $text): string
