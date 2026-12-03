@@ -19,6 +19,7 @@ final class WhatsappAiReply
 
     public function __construct(
         private AiChatService $chat,
+        private WhatsappCatalogReply $catalog,
         private WhatsappConsentService $consents,
         private WhatsappMessageRecorder $recorder,
     ) {}
@@ -111,12 +112,18 @@ final class WhatsappAiReply
             }
 
             $answer = null;
+            $catalogReply = null;
             if ($message->event_type === self::REPLY) {
+                $text = $this->cleanText((string) data_get($inbound->payload, 'text.body'));
                 try {
-                    $answer = $this->chat->answerForWhatsapp(
-                        $this->cleanText((string) data_get($inbound->payload, 'text.body')),
-                        $this->history($inbound),
-                    );
+                    $previousQuery = $this->catalog->isFollowup($text) ? $this->previousCatalogQuery($inbound) : null;
+                    $catalogReply = $this->catalog->answer($text, $previousQuery);
+                } catch (Throwable $error) {
+                    logger()->warning('whatsapp_catalog_lookup_unavailable', ['message_id' => $id, 'exception_type' => $error::class]);
+                }
+
+                try {
+                    $answer = $catalogReply['text'] ?? $this->chat->answerForWhatsapp($text, $this->history($inbound));
                 } catch (Throwable $error) {
                     logger()->warning('whatsapp_ai_reply_unavailable', ['message_id' => $id, 'exception_type' => $error::class]);
                 }
@@ -128,6 +135,9 @@ final class WhatsappAiReply
             }
             $humanUrl = 'https://wa.me/'.ltrim($phone, '+');
             $payload = $message->payload;
+            if (isset($catalogReply['query'])) {
+                $payload['catalog_query'] = $catalogReply['query'];
+            }
             $payload['body'] = $answer
                 ? "Sportoonline yapay zekâ asistanı\n\n".str_replace(['\\r\\n', '\\n'], "\n", $answer)
                 : "Bu konuda destek ekibimiz yardımcı olabilir. Talebinizi bu sohbetten takip edebilir veya {$humanUrl} üzerinden ekibimize doğrudan ulaşabilirsiniz.";
@@ -199,6 +209,16 @@ final class WhatsappAiReply
 
                 return is_string($body) && filled($body) ? ['role' => $message->direction === 'inbound' ? 'user' : 'assistant', 'content' => $this->cleanText($body)] : null;
             })->filter()->values()->all();
+    }
+
+    private function previousCatalogQuery(WhatsappMessage $inbound): ?string
+    {
+        $previousReply = $this->thread($inbound)->where('direction', 'outbound')
+            ->whereIn('status', ['accepted', 'sent', 'delivered', 'read'])
+            ->where('created_at', '>=', now()->subMinutes(20))
+            ->latest('created_at')->orderByDesc('id')->first(['event_type', 'payload']);
+
+        return $previousReply?->event_type === self::REPLY ? ($previousReply->payload['catalog_query'] ?? null) : null;
     }
 
     private function cleanText(string $text): string
