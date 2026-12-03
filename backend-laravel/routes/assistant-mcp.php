@@ -30,4 +30,6 @@ Route::middleware(['api', AssistantMcpEnabled::class])->group(function () {
 
     Route::view('/dokumantasyon/chatgpt-mcp-baglantisi', 'assistant-mcp.guide');
     Route::redirect('/tr/dokumantasyon/chatgpt-mcp-baglantisi', '/dokumantasyon/chatgpt-mcp-baglantisi', 301);
+    Route::get('/api/mcp/guide/onay-ekrani.png', fn () =>
+        response()->file(resource_path('images/assistant-mcp/onay-ekrani.png')));
 });

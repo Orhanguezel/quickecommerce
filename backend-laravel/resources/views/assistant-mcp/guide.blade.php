@@ -25,6 +25,10 @@
     .icon-download img{border-radius:8px}article{display:grid;gap:16px}
     section{display:grid;gap:12px;scroll-margin-top:20px}li+li{margin-top:10px}
     .example{padding:12px;border-radius:9px;background:#eef5f1;color:#15462e;overflow-wrap:anywhere}
+    details{border:1px solid #dfe5ef;border-radius:9px;padding:12px 14px}
+    summary{cursor:pointer;font-weight:650}figure{margin:12px 0 0}
+    figure img{display:block;width:min(100%,390px);height:auto;margin:auto}
+    figcaption{text-align:center;font-size:.88rem;color:#495672}
     nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:.92rem}small{color:#495672}
     @media(max-width:770px){.layout{grid-template-columns:1fr}.panel{position:static}main,header div{padding-inline:16px}.panel,section{padding:18px}}
   </style>
@@ -65,6 +69,14 @@
             <li><strong>Bağlan’ı seçin.</strong> Sportoonline panelinde oturum açın. Onay ekranında ChatGPT’yi ve mağazayı kontrol edin. Erişim kapsamlarını ve süreyi seçip onaylayın.</li>
             <li><strong>Yeni bir sohbette deneyin.</strong> @ menüsünden Sportoonline bağlantısını seçip aşağıdaki örneği gönderin.</li>
           </ol>
+          <details>
+            <summary>Sportoonline onay ekranı örneği</summary>
+            <figure>
+              <img src="/api/mcp/guide/onay-ekrani.png" width="390" height="844" loading="lazy"
+                alt="Sportoonline onay ekranında ChatGPT, Örnek Mağaza, Ürünler kapsamı ve 7 günlük erişim seçili.">
+              <figcaption>Mağazayı, okuma kapsamını ve bağlantı süresini onaylamadan önce kontrol edin.</figcaption>
+            </figure>
+          </details>
           <p class="example">Sportoonline bağlantısını kullan. Son 7 gündeki siparişleri durum ve ödeme durumuna göre özetle.</p>
           <nav aria-label="ChatGPT kaynakları"><a href="https://chatgpt.com/plugins">ChatGPT Eklentiler</a><a href="https://developers.openai.com/api/docs/guides/custom-mcp-server">OpenAI kurulum rehberi</a></nav>
         </section>
