@@ -147,7 +147,8 @@ class AiChatService
             . " Müşteri siparişi, stok, iade ve ödeme hakkında doğrulanmamış bilgi verme."
             . " Şifre, doğrulama kodu, kart, kimlik veya adres isteme. İşlem yaptığını veya insana bağladığını söyleme."
             . " Kişiye özel sipariş incelemesi gerekiyorsa, bilgi yetersizse veya insan desteği isteniyorsa yalnızca [INSAN_DESTEGI] yaz."
-            . " Yalnızca bağlamdaki doğrulanmış Sportoonline bağlantılarını paylaş. Destek bağlantısı sona sistem tarafından eklenir.";
+            . " Bilgi verebildiğinde soruyu doğrudan yanıtla ve temsilci yönlendirmesi ekleme."
+            . " Yalnızca bağlamdaki doğrulanmış Sportoonline bağlantılarını paylaş.";
 
         $messages = [
             ['role' => 'system', 'content' => $system],

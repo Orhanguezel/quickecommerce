@@ -476,7 +476,7 @@ class WhatsappTest extends TestCase
         $outgoing = WhatsappMessage::where('event_type', 'ai_reply')->sole();
 
         Http::fake([
-            'api.openai.com/*' => Http::response(['choices' => [['message' => ['content' => 'Doğrulanan kargo bilgisi.']]], 'model' => 'gpt-6-luna']),
+            'api.openai.com/*' => Http::response(['choices' => [['message' => ['content' => 'Doğrulanan kargo bilgisi.\nSiparişinizi hesabınızdan takip edin.']]], 'model' => 'gpt-6-luna']),
             'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.ai-out']]]),
         ]);
         $this->travel(4)->seconds();
@@ -490,8 +490,7 @@ class WhatsappTest extends TestCase
             && !str_contains(json_encode($call['messages'], JSON_UNESCAPED_UNICODE), 'BAŞKA MÜŞTERİ')
             && !str_contains(json_encode($call['messages']), 'test@example.com'));
         Http::assertSent(fn ($call) => str_contains($call->url(), 'graph.facebook.com') && $call['to'] === '905551234567' && $call['context']['message_id'] === 'wamid.current'
-            && str_contains($call['text']['body'], 'Doğrulanan kargo bilgisi.')
-            && str_contains($call['text']['body'], 'https://wa.me/905321234567'));
+            && $call['text']['body'] === "Sportoonline yapay zekâ asistanı\n\nDoğrulanan kargo bilgisi.\nSiparişinizi hesabınızdan takip edin.");
         Http::assertSentCount(2);
         $this->assertSame('accepted', $outgoing->fresh()->status);
     }
@@ -516,7 +515,8 @@ class WhatsappTest extends TestCase
         Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.handoff']]])]);
         app(WhatsappSender::class)->send($row->id);
         Http::assertSentCount(1);
-        Http::assertSent(fn ($call) => $call['to'] === '905551234567' && str_contains($call['text']['body'], 'destek ekibimiz'));
+        Http::assertSent(fn ($call) => $call['to'] === '905551234567' && str_contains($call['text']['body'], 'destek ekibimiz')
+            && str_contains($call['text']['body'], 'https://wa.me/905321234567'));
         $this->assertSame('accepted', $row->fresh()->status);
     }
 
