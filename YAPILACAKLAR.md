@@ -6,6 +6,8 @@
 
 ## Asistan bağlantıları
 
+- [X] 2026-12-03 — Yönetici MCP bağlantı onayı 3 kapsamdan 16 okuma kapsamına genişletildi. Canlı şemada 55 yeni yönetim sorgusu ve her iki etkin yöneticinin kapsam uygunluğu doğrulandı. Önceki bağlantılar genişletilmiş kapsam için yeniden onay verir. [PR #65](https://github.com/Orhanguezel/quickecommerce/pull/65).
+
 - [X] 2026-12-03 — Laravel/PHP MCP sunucusu, ChatGPT ve Claude OAuth kayıt/onay akışı, mağaza kapsamlı ürün, stok ve sipariş özeti araçları ve panelde bağlantı testi/iptali canlıya alındı. Herkese açık Türkçe rehber yayımlandı. İki sağlayıcı için canlı istemci kaydı ve onay sayfasına yönlendirme, ana uygulamadaki üç veri sorgusu ve yerel OAuth uçtan uca testi doğrulandı. [PR #64](https://github.com/Orhanguezel/quickecommerce/pull/64).
 
 ## Terk edilen sepetler
