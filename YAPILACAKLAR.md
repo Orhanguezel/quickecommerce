@@ -4,6 +4,10 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
+## Asistan bağlantıları
+
+- [X] 2026-12-03 — Laravel/PHP MCP sunucusu, ChatGPT ve Claude OAuth kayıt/onay akışı, mağaza kapsamlı ürün, stok ve sipariş özeti araçları ve panelde bağlantı testi/iptali canlıya alındı. Herkese açık Türkçe rehber yayımlandı. İki sağlayıcı için canlı istemci kaydı ve onay sayfasına yönlendirme, ana uygulamadaki üç veri sorgusu ve yerel OAuth uçtan uca testi doğrulandı. [PR #64](https://github.com/Orhanguezel/quickecommerce/pull/64).
+
 ## Terk edilen sepetler
 
 - [X] 2026-12-03 — Mağazadan çıkışta gösterilen %5 teklif kaldırıldı ve ortak AYRILMA5 kodu ödeme adımında kapatıldı. Üçüncü geri kazanım e-postası, uygun müşteriye 7 gün geçerli ve tek kullanımlık %5 kodu sunuyor. Panelde sipariş numarası, ödeme durumu ve detay bağlantısı görünüyor. Önceki 152 geri kazanım işaretinin 44'ü ödenmiş ve geçerli bir siparişle doğrulandı. Mağaza ve panel sürümleri canlıda, masaüstü ve 390 px mobil tarayıcı kontrolleri geçti. 52 PHPUnit testi geçti. Son kontrolde gönderime uygun sepet bulunmadı. [PR #56](https://github.com/Orhanguezel/quickecommerce/pull/56).
