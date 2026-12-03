@@ -76,7 +76,7 @@ final class WhatsappTemplateService
 
         $frontend = rtrim((string) config('app.frontend_url'), '/');
 
-        return str_starts_with($frontend, 'https://') ? $frontend.'/tr/whatsapp/order-header.jpg' : null;
+        return str_starts_with($frontend, 'https://') ? $frontend.'/tr/whatsapp/order-header.jpg?v=2' : null;
     }
 
     public function legacyOrdersUrl(): string

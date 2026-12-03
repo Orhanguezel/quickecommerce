@@ -888,7 +888,7 @@ class WhatsappTest extends TestCase
             $this->assertSame('accepted', $message->fresh()->status);
 
             $components = $event === 'payment_confirmed' ? [] : [
-                ['type' => 'header', 'parameters' => [['type' => 'image', 'image' => ['link' => 'https://sportoonline.com/tr/whatsapp/order-header.jpg']]]],
+                ['type' => 'header', 'parameters' => [['type' => 'image', 'image' => ['link' => 'https://sportoonline.com/tr/whatsapp/order-header.jpg?v=2']]]],
             ];
             $components[] = ['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $parameters)];
             Http::assertSent(fn ($request) => $request['template']['name'] === $specs[$event]['template'] &&
