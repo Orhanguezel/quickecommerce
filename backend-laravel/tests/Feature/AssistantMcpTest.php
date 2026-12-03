@@ -87,6 +87,27 @@ final class AssistantMcpTest extends TestCase
         }
     }
 
+    public function test_setup_guide_and_example_image_are_available_only_through_admin_authentication(): void
+    {
+        $guide = '/api/v1/admin/assistant-mcp/guide';
+        $panelGuide = self::PANEL.'/tr/admin/system-management/asistan/dokumantasyon';
+        foreach (['/dokumantasyon/chatgpt-mcp-baglantisi', '/tr/dokumantasyon/chatgpt-mcp-baglantisi'] as $oldPath) {
+            $this->get($oldPath)->assertRedirect($panelGuide)->assertHeader('X-Robots-Tag', 'noindex');
+        }
+        $this->getJson('/.well-known/oauth-protected-resource/api/mcp')->assertJsonPath('resource_documentation', $panelGuide);
+        $this->getJson('/api/mcp/guide/onay-ekrani.png')->assertNotFound();
+        $this->getJson($guide)->assertUnauthorized();
+
+        $user = User::createQuietly(['first_name' => 'Panel', 'last_name' => 'Yöneticisi', 'activity_scope' => 'system_level', 'password' => 'local-password', 'status' => true]);
+        $headers = ['Authorization' => 'Bearer '.$user->createToken('test-panel')->plainTextToken, 'Origin' => self::PANEL];
+        $this->get($guide, $headers)->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('ChatGPT ve Claude ile Sportoonline’a bağlanın')->assertSee('data:image/png;base64,');
+
+        $this->app['auth']->forgetGuards();
+        $user->updateQuietly(['activity_scope' => 'store_level']);
+        $this->getJson($guide, $headers)->assertForbidden();
+    }
+
     public function test_browser_bound_approval_and_single_use_pkce_issue_only_store_scoped_tools(): void
     {
         $user = User::createQuietly(['first_name' => 'Test', 'last_name' => 'Yönetici', 'activity_scope' => 'system_level', 'password' => 'local-password', 'status' => true]);
@@ -151,9 +172,54 @@ final class AssistantMcpTest extends TestCase
             ->assertOk()->json();
         $id = $this->getJson($path.'/connections', $headers)->assertJsonPath('connections.0.requests', 3)->json('connections.0.id');
         $this->getJson($path.'/connections/'.$id.'/test', $headers)->assertJsonPath('active', true);
+        $settings = $path.'/connections/'.$id.'/scopes';
+        $options = $this->getJson($settings, $headers)->assertOk()->assertJsonCount(16, 'scopes')
+            ->assertJsonPath('scopes.0.active', true)->assertJsonPath('scopes.1.available', false)->json();
+        $this->patchJson($settings, ['revision' => $options['revision'], 'scopes' => ['stock:read']], $headers)->assertForbidden();
+        $update = $this->patchJson($settings, ['revision' => $options['revision'], 'scopes' => ['catalog:read', 'stores:read']], $headers)
+            ->assertOk()->assertJsonPath('requires_confirmation', true)->assertJsonPath('scopes.6.active', false)
+            ->assertJsonPath('scopes.6.selected', true)->json();
+        $this->patchJson($settings, ['revision' => $options['revision'], 'scopes' => []], $headers)->assertConflict();
+        $renewed = $this->postJson('/api/mcp/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => $client, 'refresh_token' => $renew['refresh_token']])
+            ->assertOk()->assertJsonPath('scope', 'catalog:read')->json();
+
+        $authorize = $this->get('/api/mcp/oauth/authorize?'.http_build_query([
+            'response_type' => 'code', 'client_id' => $client, 'redirect_uri' => self::CALLBACK,
+            'resource' => self::RESOURCE, 'code_challenge' => $challenge, 'code_challenge_method' => 'S256',
+        ]))->assertStatus(303);
+        parse_str(parse_url($authorize->headers->get('Location'), PHP_URL_QUERY), $flow);
+        $flow = $flow['istek'];
+        $name = OAuth::cookie($flow);
+        $this->withUnencryptedCookie($name, $authorize->getCookie($name, false)->getValue());
+        $this->getJson($path.'/requests/'.$flow, $headers)->assertOk()
+            ->assertJsonPath('preferred_scopes', ['catalog:read', 'stores:read'])->assertJsonPath('preferred_store_id', 11);
+        $redirect = $this->postJson($path.'/requests/'.$flow, [
+            'allow' => true, 'scopes' => ['catalog:read', 'stores:read'], 'days' => 7, 'store_id' => 11,
+        ], $headers)->assertOk()->json('redirect_uri');
+        parse_str(parse_url($redirect, PHP_URL_QUERY), $callback);
+        $reconnected = $this->postJson('/api/mcp/oauth/token', array_replace($body, ['code' => $callback['code']]))
+            ->assertOk()->assertJsonPath('scope', 'catalog:read stores:read')->json();
+        $this->postJson('/api/mcp', $call, ['Authorization' => 'Bearer '.$renewed['access_token']])->assertUnauthorized();
+        $this->postJson('/api/mcp/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => $client, 'refresh_token' => $renewed['refresh_token']])->assertBadRequest();
+        $this->getJson($path.'/connections', $headers)->assertJsonCount(1, 'connections')->assertJsonPath('connections.0.id', $id);
+        $confirmed = $this->getJson($settings, $headers)->assertOk()->assertJsonPath('requires_confirmation', false)
+            ->assertJsonPath('scopes.6.active', true)->json();
+        $this->assertNotSame($update['revision'], $confirmed['revision']);
+        $newAuth = ['Authorization' => 'Bearer '.$reconnected['access_token']];
+        $this->postJson('/api/mcp', $call, $newAuth)->assertJsonCount(1, 'result.structuredContent.urunler');
+        $reduced = $this->patchJson($settings, ['revision' => $confirmed['revision'], 'scopes' => ['stores:read']], $headers)
+            ->assertOk()->assertJsonPath('scopes.0.active', false)->json();
+        $this->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 4, 'method' => 'tools/list'], $newAuth)
+            ->assertJsonMissing(['name' => 'urunleri_listele']);
+        $cleared = $this->patchJson($settings, ['revision' => $reduced['revision'], 'scopes' => []], $headers)
+            ->assertOk()->assertJsonPath('scopes.6.active', false)->json();
+        $this->postJson('/api/mcp', $call, $newAuth)->assertUnauthorized();
+        $this->patchJson($settings, ['revision' => $cleared['revision'], 'scopes' => ['catalog:read']], $headers)
+            ->assertOk()->assertJsonPath('requires_confirmation', false)->assertJsonPath('scopes.0.active', true);
+        $this->postJson('/api/mcp', $call, $newAuth)->assertJsonCount(1, 'result.structuredContent.urunler');
         $this->deleteJson($path.'/connections/'.$id, [], $headers)->assertOk();
-        $this->postJson('/api/mcp', $call, ['Authorization' => 'Bearer '.$renew['access_token']])->assertUnauthorized();
-        $this->postJson('/api/mcp/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => $client, 'refresh_token' => $renew['refresh_token']])->assertBadRequest();
+        $this->postJson('/api/mcp', $call, $newAuth)->assertUnauthorized();
+        $this->postJson('/api/mcp/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => $client, 'refresh_token' => $reconnected['refresh_token']])->assertBadRequest();
     }
 
     public function test_admin_areas_expand_without_expanding_legacy_grants_or_crossing_store_boundaries(): void

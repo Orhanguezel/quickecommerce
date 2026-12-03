@@ -66,15 +66,8 @@ final class Access
     public static function effective(array $connection): array
     {
         $empty = ['scopes' => [], 'areas' => []];
-        if ($connection['revoked_at'] || $connection['expires_at'] <= now()->timestamp) {
-            return $empty;
-        }
-
-        $user = User::find($connection['user_id']);
-        if (! $user || ! hash_equals($connection['user_stamp'], self::userStamp($user))) {
-            return $empty;
-        }
-        if ($connection['store_id'] !== null && ! Store::whereKey($connection['store_id'])->exists()) {
+        $user = self::connectionOwner($connection);
+        if (! $user) {
             return $empty;
         }
 
@@ -83,6 +76,23 @@ final class Access
         $areas = array_values(array_filter($capabilities['areas'], fn (string $area) => in_array(AdminData::scope($area), $scopes, true)));
 
         return ['scopes' => $scopes, 'areas' => $areas];
+    }
+
+    public static function connectionOwner(array $connection): ?User
+    {
+        if ($connection['revoked_at'] || $connection['expires_at'] <= now()->timestamp) {
+            return null;
+        }
+
+        $user = User::find($connection['user_id']);
+        if (! $user || ! hash_equals($connection['user_stamp'], self::userStamp($user))) {
+            return null;
+        }
+        if ($connection['store_id'] !== null && ! Store::whereKey($connection['store_id'])->exists()) {
+            return null;
+        }
+
+        return $user;
     }
 
     public static function userStamp(User $user): string

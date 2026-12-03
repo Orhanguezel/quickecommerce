@@ -1,17 +1,16 @@
 <!doctype html>
 <html lang="tr">
+@php($favicon = \App\Services\AssistantMcp\OAuth::issuer().'/storage/uploads/media-uploader/default/favicon-256x2561771750422.png')
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Sportoonline yönetim panelini ChatGPT veya Claude'a OAuth ile bağlayın.">
+  <meta name="robots" content="noindex, nofollow">
   <title>ChatGPT ve Claude MCP bağlantısı | Sportoonline</title>
-  <link rel="icon" type="image/png" href="/storage/uploads/media-uploader/default/favicon-256x2561771750422.png">
+  <link rel="icon" type="image/png" href="{{ $favicon }}">
   <style>
     :root{color:#15213b;background:#f5f7fb;font:16px/1.6 system-ui,sans-serif}
-    *{box-sizing:border-box}body{margin:0}header{background:#20294a;color:#fff}
-    header div,main{max-width:1180px;margin:auto;padding:16px 24px}
-    header div{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-    header a{color:inherit;text-decoration:none}header strong{color:#7eef43;letter-spacing:.025em}
+    *{box-sizing:border-box}body{margin:0}
+    main{max-width:1180px;margin:auto;padding:16px 24px}
     main{padding-block:36px 64px}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.15;letter-spacing:-.04em}
     h2{line-height:1.25;font-size:1.35rem}h3{font-size:1rem}a{color:#155a39}
     .lead{margin-top:12px;max-width:63ch;color:#495672}
@@ -34,10 +33,6 @@
   </style>
 </head>
 <body>
-  <header><div>
-    <a href="/tr"><strong>SPORTOONLINE</strong></a>
-    <a href="{{ config('assistant_mcp.panel') }}/tr/admin/system-management/asistan">Asistan bağlantıları →</a>
-  </div></header>
   <main>
     <h1>ChatGPT ve Claude ile Sportoonline’a bağlanın</h1>
     <p class="lead">Yetkiniz olan Sportoonline yönetim alanlarını sohbetten sorgulayın. Bağlantının kapsamını ve süresini Sportoonline’da seçersiniz.</p>
@@ -54,8 +49,8 @@
           <dt>Kimlik doğrulama</dt><dd>OAuth. İstemci kaydı otomatik yapılır.</dd>
         </dl>
         <div class="icon-download">
-          <img width="48" height="48" alt="Sportoonline simgesi" src="/storage/uploads/media-uploader/default/favicon-256x2561771750422.png">
-          <a download="sportoonline-mcp.png" href="/storage/uploads/media-uploader/default/favicon-256x2561771750422.png">PNG simgeyi indir (256 × 256)</a>
+          <img width="48" height="48" alt="Sportoonline simgesi" src="{{ $favicon }}">
+          <a download="sportoonline-mcp.png" href="{{ $favicon }}" target="_blank" rel="noopener noreferrer">PNG simgeyi indir (256 × 256)</a>
         </div>
         <small id="copy-status" role="status"></small>
       </aside>
@@ -72,13 +67,13 @@
           <details>
             <summary>Sportoonline onay ekranı örneği</summary>
             <figure>
-              <img src="/api/mcp/guide/onay-ekrani.png" width="390" height="844" loading="lazy"
+              <img src="data:image/png;base64,{{ base64_encode(file_get_contents(resource_path('images/assistant-mcp/onay-ekrani.png'))) }}" width="390" height="844" loading="lazy"
                 alt="Sportoonline onay ekranında ChatGPT, Örnek Mağaza, Ürünler kapsamı ve 7 günlük erişim seçili.">
               <figcaption>Mağazayı, okuma kapsamını ve bağlantı süresini onaylamadan önce kontrol edin.</figcaption>
             </figure>
           </details>
           <p class="example">Sportoonline bağlantısını kullan. Son 7 gündeki siparişleri durum ve ödeme durumuna göre özetle.</p>
-          <nav aria-label="ChatGPT kaynakları"><a href="https://chatgpt.com/plugins">ChatGPT Eklentiler</a><a href="https://developers.openai.com/api/docs/guides/custom-mcp-server">OpenAI kurulum rehberi</a></nav>
+          <nav aria-label="ChatGPT kaynakları"><a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Eklentiler</a><a href="https://developers.openai.com/api/docs/guides/custom-mcp-server" target="_blank" rel="noopener noreferrer">OpenAI kurulum rehberi</a></nav>
         </section>
         <section id="claude">
           <h2>Claude kurulumu</h2>
@@ -88,7 +83,7 @@
             <li><strong>Bağlantıyı onaylayın.</strong> Sportoonline ekranında Claude, mağaza, süre ve kapsamı kontrol edin. Yeni bir sohbette bağlayıcıyı seçin.</li>
           </ol>
           <p class="example">Sportoonline bağlantısını kullan. Adında “minder” geçen ilk 10 ürünü mağaza adlarıyla listele.</p>
-          <nav aria-label="Claude kaynakları"><a href="https://claude.ai/settings/connectors">Claude bağlayıcı ayarları</a><a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude kurulum rehberi</a></nav>
+          <nav aria-label="Claude kaynakları"><a href="https://claude.ai/settings/connectors" target="_blank" rel="noopener noreferrer">Claude bağlayıcı ayarları</a><a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener noreferrer">Claude kurulum rehberi</a></nav>
         </section>
         <section id="kapsamlar">
           <h2>Erişim kapsamları</h2>
@@ -101,20 +96,13 @@
         </section>
         <section id="yonetim">
           <h2>Bağlantıyı yönetme</h2>
-          <p>Sistem Araçları → Asistan Bağlantıları bölümünden son kullanım tarihini, kapsamı ve bitişi görün. Bağlantıyı test edin veya Kaldır ile erişimi iptal edin. Yeni kapsam ve süre için asistan üzerinden tekrar bağlanın.</p>
-          <p>Bağlantıyı daha önce üç kapsamla açtıysanız ChatGPT veya Claude’da bağlantıyı kesin ve yeniden bağlanın. Yeni onay ekranında yönetici rolünüzün erişebildiği kapsamları seçin. ChatGPT’de eklenti ayrıntılarından araç listesini yenileyebilirsiniz.</p>
+          <p>Sistem Araçları → Asistan Bağlantıları bölümünde Kapsamları düzenle düğmesini açın. Kutularla kapsamları seçin ve Kapsamları kaydet’e basın. Kaldırdığınız kapsamların erişimi hemen kapanır.</p>
+          <p>İlk kez seçtiğiniz kapsamlar için ChatGPT veya Claude’da aynı bağlayıcıyı yeniden bağlayın. Sportoonline onay ekranında seçimlerinizi kontrol edip onaylayın. ChatGPT’de eklenti ayrıntılarından araç listesini yenileyebilirsiniz.</p>
+          <p>Tüm erişimi iptal etmek için bağlantı kartındaki Kaldır düğmesini kullanın. Bağlantı süresini yenilemek için asistan üzerinden yeniden bağlanın.</p>
           <p>Onay ekranı açılmazsa özel bağlayıcı ekleme izninizi ve sunucu adresini doğrulayın. Bağlantıyı başlattığınız tarayıcıda tekrar deneyin.</p>
         </section>
       </article>
     </div>
   </main>
-  <script>
-    document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
-      const field = document.getElementById(button.dataset.copy);
-      const status = document.getElementById('copy-status');
-      try { await navigator.clipboard.writeText(field.textContent.trim()); status.textContent = 'Kopyalandı.'; }
-      catch { status.textContent = 'Metni seçerek kopyalayabilirsiniz.'; }
-    }));
-  </script>
 </body>
 </html>

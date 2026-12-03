@@ -23,13 +23,18 @@ Route::middleware(['api', AssistantMcpEnabled::class])->group(function () {
     Route::prefix('api/v1/admin/assistant-mcp')->middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
         Route::get('requests/{flow}', [OAuthController::class, 'pending'])->where('flow', '[A-Za-z0-9_-]{43}');
         Route::post('requests/{flow}', [OAuthController::class, 'decision'])->where('flow', '[A-Za-z0-9_-]{43}');
+        Route::get('guide', [ConnectionsController::class, 'guide']);
         Route::get('connections', [ConnectionsController::class, 'index']);
         Route::get('connections/{connection}/test', [ConnectionsController::class, 'test'])->whereUuid('connection');
+        Route::get('connections/{connection}/scopes', [ConnectionsController::class, 'scopes'])->whereUuid('connection');
+        Route::patch('connections/{connection}/scopes', [ConnectionsController::class, 'updateScopes'])->whereUuid('connection');
         Route::delete('connections/{connection}', [ConnectionsController::class, 'revoke'])->whereUuid('connection');
     });
 
-    Route::view('/dokumantasyon/chatgpt-mcp-baglantisi', 'assistant-mcp.guide');
-    Route::redirect('/tr/dokumantasyon/chatgpt-mcp-baglantisi', '/dokumantasyon/chatgpt-mcp-baglantisi', 301);
-    Route::get('/api/mcp/guide/onay-ekrani.png', fn () =>
-        response()->file(resource_path('images/assistant-mcp/onay-ekrani.png')));
+    foreach (['/dokumantasyon/chatgpt-mcp-baglantisi', '/tr/dokumantasyon/chatgpt-mcp-baglantisi'] as $legacyGuide) {
+        Route::get($legacyGuide, fn () => redirect()->away(
+            config('assistant_mcp.panel').'/tr/admin/system-management/asistan/dokumantasyon',
+            302, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex'],
+        ));
+    }
 });

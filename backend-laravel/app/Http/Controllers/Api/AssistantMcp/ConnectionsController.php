@@ -10,10 +10,21 @@ use App\Services\AssistantMcp\ConnectionStore;
 use App\Services\AssistantMcp\OAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
 final class ConnectionsController
 {
     private const NO_CACHE = ['Cache-Control' => 'no-store'];
+
+    public function guide(Request $request): Response
+    {
+        $this->user($request);
+
+        return response()->view('assistant-mcp.guide', [], 200, self::NO_CACHE + [
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
+    }
 
     public function index(Request $request, ConnectionStore $store): JsonResponse
     {
@@ -32,6 +43,7 @@ final class ConnectionsController
                 'owner_id' => $row['user_id'], 'provider' => $row['provider'], 'store' => $row['store_id'] !== null
                     ? $stores->get($row['store_id'], 'Kaldırılmış mağaza') : 'Tüm mağazalar',
                 'scopes' => Access::describe($row['scopes']), 'created_at' => $row['created_at'],
+                'scope_confirmation_required' => is_array($row['requested_scopes'] ?? null),
                 'last_used_at' => $row['last_used_at'], 'expires_at' => $row['expires_at'],
                 'revoked_at' => $row['revoked_at'], 'requests' => $row['requests'],
             ];
@@ -55,6 +67,46 @@ final class ConnectionsController
         ], 200, self::NO_CACHE);
     }
 
+    public function scopes(Request $request, string $connection, ConnectionStore $store): JsonResponse
+    {
+        $user = $this->user($request);
+        $row = $store->read(fn (array $state) => $this->find($state, $connection, $user));
+
+        return response()->json($this->scopeOptions($row), 200, self::NO_CACHE);
+    }
+
+    public function updateScopes(Request $request, string $connection, ConnectionStore $store): JsonResponse
+    {
+        $user = $this->user($request);
+        $values = $request->validate([
+            'revision' => 'required|string|size:64',
+            'scopes' => 'present|array|max:'.count(Access::SCOPES),
+            'scopes.*' => ['string', 'distinct', Rule::in(array_keys(Access::SCOPES))],
+        ]);
+        $row = $store->write(function (array &$state) use ($connection, $user, $values): array {
+            $row = $this->find($state, $connection, $user);
+            abort_unless(hash_equals($this->scopeRevision($row), $values['revision']), 409);
+            $owner = Access::connectionOwner($row);
+            abort_unless($owner && $owner->activity_scope === 'system_level' && $owner->status && ! $owner->deactivated_at, 409);
+            $allowed = Access::scopes($owner, $row['store_id']);
+            abort_if(array_diff($values['scopes'], $allowed), 403);
+
+            $approved = $row['approved_scopes'] ?? $row['scopes'];
+            $selected = array_values(array_intersect(array_keys(Access::SCOPES), $values['scopes']));
+            $enabled = array_values(array_intersect($selected, $approved));
+
+            $row['approved_scopes'] = $approved;
+            $row['scopes'] = $enabled;
+            $row['requested_scopes'] = $selected !== $enabled ? $selected : null;
+            $row['scope_updated_at'] = now()->timestamp;
+            $state['connections'][$connection] = $row;
+
+            return $row;
+        });
+
+        return response()->json($this->scopeOptions($row), 200, self::NO_CACHE);
+    }
+
     public function revoke(Request $request, string $connection, ConnectionStore $store): JsonResponse
     {
         $user = $this->user($request);
@@ -64,6 +116,34 @@ final class ConnectionsController
         });
 
         return response()->json(['revoked' => true], 200, self::NO_CACHE);
+    }
+
+    private function scopeOptions(array $row): array
+    {
+        $allowed = Access::scopes(Access::connectionOwner($row), $row['store_id']);
+        $approved = $row['approved_scopes'] ?? $row['scopes'];
+        $active = array_intersect($row['scopes'], $allowed);
+        $selected = array_intersect($row['requested_scopes'] ?? $row['scopes'], $allowed);
+        $scopes = array_map(fn (array $scope): array => $scope + [
+            'available' => in_array($scope['code'], $allowed, true),
+            'approved' => in_array($scope['code'], $approved, true),
+            'active' => in_array($scope['code'], $active, true),
+            'selected' => in_array($scope['code'], $selected, true),
+        ], Access::describe(array_keys(Access::SCOPES)));
+
+        return [
+            'revision' => $this->scopeRevision($row),
+            'scopes' => $scopes,
+            'requires_confirmation' => array_diff($selected, $approved) !== [],
+        ];
+    }
+
+    private function scopeRevision(array $row): string
+    {
+        return hash('sha256', json_encode([
+            $row['approved_scopes'] ?? $row['scopes'], $row['scopes'], $row['requested_scopes'] ?? null,
+            $row['expires_at'], $row['revoked_at'], $row['scope_updated_at'] ?? null,
+        ], JSON_THROW_ON_ERROR));
     }
 
     private function find(array $state, string $id, User $user): array
