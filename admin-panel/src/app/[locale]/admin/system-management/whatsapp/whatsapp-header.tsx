@@ -3,6 +3,7 @@
 import { MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { Link } from "@/routing";
 import WhatsappTabs from "./whatsapp-tabs";
 import { useWhatsappInboxStatus } from "./whatsapp-data";
 import styles from "./whatsapp.module.css";
@@ -24,6 +25,13 @@ export default function WhatsappHeader() {
               {connected ? "Bağlı" : data.configured ? "Bağlantı kontrolü gerekli" : "Hesap bağlı değil"}
             </Badge>
             {data.phone && <span className="tabular-nums">{data.phone}</span>}
+            {data.configured && (
+              <Link href="/admin/system-management/whatsapp/yapay-zeka" className="rounded-full focus-visible:outline focus-visible:outline-2">
+                <Badge variant="outline" className="border-white/40 text-white hover:bg-white/15">
+                  Yapay zekâ {data.ai_replies_enabled ? (data.ready ? "açık" : "bekliyor") : "kapalı"}
+                </Badge>
+              </Link>
+            )}
           </div>
         )}
       </div>

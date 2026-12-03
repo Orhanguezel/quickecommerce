@@ -56,6 +56,19 @@ const ChatSettingsForm = () => {
   const aiManagement = useTranslations("openai_management");
   const chat = useTranslations("chat_center");
   const [tab, setTab] = useState("conversations");
+
+  useEffect(() => {
+    const selectLinkedTab = () => {
+      const target = window.location.hash.slice(1);
+      if (target === "ai-settings" || target === "knowledge") {
+        setTab(target);
+      }
+    };
+    selectLinkedTab();
+    window.addEventListener("hashchange", selectLinkedTab);
+    return () => window.removeEventListener("hashchange", selectLinkedTab);
+  }, []);
+
   const languageTabs = useMemo(() => {
     const list = Array.isArray(multiLang) ? (multiLang as Array<any>) : [];
     return list.filter((l) => String(l?.id || "").length > 0);

@@ -10,6 +10,8 @@
 
 ## WhatsApp yapay zekâ asistanı
 
+- [X] 2026-12-03 — WhatsApp Business başlığı otomatik yanıt durumunu gösteriyor. Yapay Zekâ sekmesinde ortak model, yanıt ayarları, talimatlar ve destek hattı görünüyor. Düzenleme bağlantıları Sohbet Merkezi’nin ilgili sekmelerini açıyor. Canlı ayarlar OpenAI ve `gpt-6-luna` olarak doğrulandı. Masaüstü ve 390 px mobil tarayıcı kontrolleri ile yetki kontrolü geçti. [PR #57](https://github.com/Orhanguezel/quickecommerce/pull/57).
+
 - [X] 2026-12-03 — Kayıtlı WhatsApp Business hattında yeni yazılı müşteri mesajları için mağaza asistanı açıldı. Asistan mevcut talimatları, 10 aktif bilgi bankası kaydını ve ilgili WhatsApp konuşmasını kullanır. Temsilciye aktarım ve personel önceliği doğrulandı. Canlı OpenAI yanıtı ile 45 PHPUnit testi geçti. Son kontrolde etkinleştirmeden sonra yeni canlı müşteri mesajı yoktu. [PR #55](https://github.com/Orhanguezel/quickecommerce/pull/55).
 
 ## Ana sayfa WhatsApp Business düğmesi
