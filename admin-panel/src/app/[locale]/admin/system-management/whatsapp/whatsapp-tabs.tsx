@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, FileText, MessagesSquare, Settings2 } from "lucide-react";
+import { BookOpen, FileText, MessagesSquare, Settings2, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const tabs = [
   { path: "", label: "Mesajlar", icon: MessagesSquare },
   { path: "/sablonlar", label: "Şablonlar", icon: FileText },
+  { path: "/yapay-zeka", label: "Yapay Zekâ", icon: Sparkles },
   { path: "/ayarlar", label: "Ayarlar", icon: Settings2 },
   { path: "/rehber", label: "Kullanım Rehberi", icon: BookOpen },
 ];

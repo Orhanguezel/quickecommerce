@@ -71,7 +71,13 @@ export function useWhatsappStatus() {
   });
 }
 
-type InboxStatus = { configured: boolean; connected: boolean; ready: boolean; phone: string | null };
+type InboxStatus = {
+  configured: boolean;
+  connected: boolean;
+  ready: boolean;
+  phone: string | null;
+  ai_replies_enabled: boolean;
+};
 
 export function useWhatsappInboxStatus() {
   const api = useBaseService<unknown>(WHATSAPP_API).getAxiosInstance();
