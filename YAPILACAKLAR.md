@@ -10,6 +10,8 @@
 
 ## WhatsApp yapay zekâ asistanı
 
+- [X] 2026-12-03 — “Tekrar bakar mısın?” gibi devam mesajları aynı sohbetin son ürün sorusunu yeniden arıyor. Katalog öncesi ürün soruları da kullanılabiliyor. Otomatik destek yanıtı ürün aramasını durdurmuyor, temsilci isteği ve personelin devralması geçerli. Ekrandaki canlı konuşma kaydıyla yapılan kontrolde Mecitefendi Biberiye Şampuanı bağlantısı döndü. 49 PHPUnit testi geçti. [PR #60](https://github.com/Orhanguezel/quickecommerce/pull/60).
+
 - [X] 2026-12-03 — WhatsApp asistanı canlı mağaza aramasıyla satıştaki ürünleri, doğrudan ürün bağlantılarını ve sorulduğunda katalog fiyatını model çağrısı yapmadan gönderiyor. Aynı konuşmadaki kısa devam sorusu stoğu yeniden kontrol ediyor. Canlı biberiye şampuanı sorgusu ürünü ve 249,00 TL katalog fiyatını buldu. Ürün bağlantısı HTTP 200 ve 48 PHPUnit testi başarılı. [PR #59](https://github.com/Orhanguezel/quickecommerce/pull/59).
 
 - [X] 2026-12-03 — Otomatik WhatsApp yanıtlarından tekrar eden temsilci bağlantısı kaldırıldı. Asistan başlığı ve mesaj içindeki satır sonları düzeltildi. Temsilci isteğinde destek bağlantısı çalışıyor. Meta gönderim isteği örneği ve 45 PHPUnit testi geçti. Canlı WhatsApp bağlantısı ve yanıt işçileri doğrulandı. [PR #58](https://github.com/Orhanguezel/quickecommerce/pull/58).
