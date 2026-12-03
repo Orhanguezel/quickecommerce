@@ -1,6 +1,11 @@
 <!doctype html>
 <html lang="tr">
-@php($favicon = \App\Services\AssistantMcp\OAuth::issuer().'/storage/uploads/media-uploader/default/favicon-256x2561771750422.png')
+@php
+    $faviconPath = '/uploads/media-uploader/default/favicon-256x2561771750422.png';
+    $favicon = \App\Services\AssistantMcp\OAuth::issuer().'/storage'.$faviconPath;
+    $faviconFile = storage_path('app/public'.$faviconPath);
+    $faviconDownload = is_readable($faviconFile) ? 'data:image/png;base64,'.base64_encode(file_get_contents($faviconFile)) : null;
+@endphp
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -50,7 +55,11 @@
         </dl>
         <div class="icon-download">
           <img width="48" height="48" alt="Sportoonline simgesi" src="{{ $favicon }}">
-          <a download="sportoonline-mcp.png" href="{{ $favicon }}" target="_blank" rel="noopener noreferrer">PNG simgeyi indir (256 × 256)</a>
+          @if ($faviconDownload)
+            <a download="sportoonline-mcp.png" href="{{ $faviconDownload }}">PNG simgeyi indir (256 × 256)</a>
+          @else
+            <a href="{{ $favicon }}" target="_blank" rel="noopener noreferrer">PNG simgeyi aç (256 × 256)</a>
+          @endif
         </div>
         <small id="copy-status" role="status"></small>
       </aside>
