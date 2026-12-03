@@ -47,6 +47,8 @@
 
 ## WhatsApp Business müşteri bildirimleri — 2026-11-08
 
+- [X] 2026-12-03 — Sportoonline WhatsApp işletme profilinin fotoğrafı sitedeki güncel yeşil “S” favicon’uyla değiştirildi. Meta profil kaydı ve WhatsApp’ın herkese açık paylaşım bağlantısı aynı yeni 640 × 640 görseli döndürdü. [PR #63](https://github.com/Orhanguezel/quickecommerce/pull/63).
+
 - [X] 2026-12-03 — Beş görselli WhatsApp sipariş şablonunun başlığı Sportoonline sitesinin güncel logosu ve favicon’uyla değiştirildi. Canlı görsel, masaüstü ve 390 px mobil panel önizlemesi, Meta onay durumları ve 45 WhatsApp testi doğrulandı. [PR #63](https://github.com/Orhanguezel/quickecommerce/pull/63).
 
 - [X] 2026-12-03 — Ödeme onayı canlıda Meta’nın onaylı Türkçe Utility şablonuna (`sportoonline_payment_confirmed_v2`) bağlandı. Paneldeki “Ödeme onayı · Onaylı” durumu ve örnek siparişin pilot önizlemesi doğrulandı. 45 WhatsApp testi ve 225 doğrulama geçti. [PR #62](https://github.com/Orhanguezel/quickecommerce/pull/62).
