@@ -157,12 +157,12 @@ final class OAuth
                 ? ($state['connections'][$access['connection']] ?? null)
                 : null;
         });
-        if (! $connection || ! ($allowed = Access::forConnection($connection))) {
+        if (! $connection) {
             return null;
         }
-        $connection['scopes'] = $allowed;
+        $effective = Access::effective($connection);
 
-        return $connection;
+        return $effective['scopes'] ? array_replace($connection, $effective) : null;
     }
 
     private function findPending(array $state, string $id, string $browser): ?array
