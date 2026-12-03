@@ -11,6 +11,7 @@ use Modules\PaymentGateways\app\Models\Currency;
 final class WhatsappCatalogReply
 {
     private const PRODUCT_REQUEST = '/\b(?:var mi(?:dir)?|bulunur mu|mevcut mu|stokta mi|stokta|stogu|stok|satiyor musunuz|satiyor musun|satiyor mu|alabilir miyim|bulabilir miyim|fiyat(?:i|lari|ini)?(?: nedir)?|ne kadar|kac (?:tl|lira|para)|linkini|linki|link|baglantisini|baglantisi|onerir misiniz|onerir misin|oneri)\b/';
+    private const RETRY_REQUEST = '/^(?:(?:lutfen|peki) )?(?:(?:bir )?daha|tekrar|yeniden) (?:bakar|bakabilir|bak|arar|arayabilir|ara|kontrol eder|kontrol edebilir|kontrol et)(?: misin(?:iz)?)?(?: lutfen)?$/';
     private const SHOP_QUESTION = '/\b(?:iade|degisim|cayma|siparisim\w*|odeme|fatura|garanti|kargo (?:ucreti|suresi|takibi|ne zaman)|teslimat|kupon|puan)\b/';
     private const FILLER = '/\b(?:merhaba|selam|lutfen|tesekkurler|acaba|peki|siz(?:de|in)?|elinizde|bana|bu|su|o|bir|mi|mu|miyim|misin(?:iz)?|nedir|urun(?:u|un|unuz)?|atar|gonderir|gonderebilir|paylasir|paylasabilir|verir|verebilir|atabilir|istiyorum|bilgi(?:si)?)\b/';
     private const COMPLEX_QUESTION = '/\b(?:nasil|neden|farki|karsilastir|ise yarar|yan etki|tedavi|iyi mi|etkisi|kullanim|altinda|uzerinde|maksimum|minimum)\b/';
@@ -21,7 +22,20 @@ final class WhatsappCatalogReply
     {
         $normalized = $this->search->normalize($message);
 
-        return preg_match(self::PRODUCT_REQUEST, $normalized) === 1 && $this->terms($normalized) === '';
+        return preg_match(self::RETRY_REQUEST, $normalized) === 1
+            || (preg_match(self::PRODUCT_REQUEST, $normalized) === 1 && $this->terms($normalized) === '');
+    }
+
+    public function productQueryFromQuestion(string $message): ?string
+    {
+        $normalized = $this->search->normalize($message);
+        if (mb_strlen($message) > 160 || preg_match(self::SHOP_QUESTION, $normalized)
+            || preg_match(self::COMPLEX_QUESTION, $normalized) || ! preg_match(self::PRODUCT_REQUEST, $normalized)) {
+            return null;
+        }
+        $query = $this->terms($normalized);
+
+        return $this->validQuery($query) ? $query : null;
     }
 
     /** @return array{text: string, query: ?string}|null */
@@ -33,16 +47,17 @@ final class WhatsappCatalogReply
             return null;
         }
 
-        $explicit = preg_match(self::PRODUCT_REQUEST, $normalized) === 1;
+        $retry = preg_match(self::RETRY_REQUEST, $normalized) === 1;
+        $explicit = $retry || preg_match(self::PRODUCT_REQUEST, $normalized) === 1;
         $query = $this->terms($normalized);
-        if ($explicit && $query === '') {
+        if ($retry || ($explicit && $query === '')) {
             if (! $previousQuery) {
                 return ['text' => 'Hangi ürünü arıyorsunuz? Ürünün adını veya markasını yazabilirsiniz.', 'query' => null];
             }
             $query = $previousQuery;
         }
         $words = explode(' ', $query);
-        if (strlen($query) < 3 || strlen($query) > 90 || count($words) > 6
+        if (! $this->validQuery($query)
             || (! $explicit && (count($words) < 2 || ! preg_match('/^[\pL\pN\s.-]+\??$/u', trim($message))))) {
             return null;
         }
@@ -91,6 +106,11 @@ final class WhatsappCatalogReply
         $subject = preg_replace([self::PRODUCT_REQUEST, self::FILLER], ' ', $normalized);
 
         return trim(preg_replace('/\s+/', ' ', $subject ?? ''));
+    }
+
+    private function validQuery(string $query): bool
+    {
+        return strlen($query) >= 3 && strlen($query) <= 90 && substr_count($query, ' ') < 6;
     }
 
     /** @return Collection<int, Product> */
