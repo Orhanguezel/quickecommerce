@@ -3,8 +3,11 @@
 @php
     $faviconPath = '/uploads/media-uploader/default/favicon-256x2561771750422.png';
     $favicon = \App\Services\AssistantMcp\OAuth::issuer().'/storage'.$faviconPath;
-    $faviconFile = storage_path('app/public'.$faviconPath);
-    $faviconDownload = is_readable($faviconFile) ? 'data:image/png;base64,'.base64_encode(file_get_contents($faviconFile)) : null;
+    $guideImage = static function (string $file): ?string {
+        $path = storage_path('app/assistant-mcp-guide/'.$file);
+        return is_readable($path) ? 'data:image/png;base64,'.base64_encode(file_get_contents($path)) : null;
+    };
+    $faviconDownload = $guideImage('sportoonline-mcp.png');
 @endphp
 <head>
   <meta charset="utf-8">
@@ -31,8 +34,15 @@
     .example{padding:12px;border-radius:9px;background:#eef5f1;color:#15462e;overflow-wrap:anywhere}
     details{border:1px solid #dfe5ef;border-radius:9px;padding:12px 14px}
     summary{cursor:pointer;font-weight:650}figure{margin:12px 0 0}
-    figure img{display:block;width:min(100%,390px);height:auto;margin:auto}
-    figcaption{text-align:center;font-size:.88rem;color:#495672}
+    figure img{display:block;width:100%;height:auto;margin:auto;border-radius:8px}
+    figure.portrait img{max-width:390px}
+    figcaption{margin-top:8px;font-size:.88rem;color:#495672}
+    .guide-steps{display:grid;gap:20px;padding-inline-start:24px}
+    .guide-steps>li{margin:0;padding-inline-start:4px}
+    .guide-steps>li::marker{font-weight:700;color:#155a39}
+    .guide-steps li p{margin-top:6px}
+    .guide-steps code{overflow-wrap:anywhere}
+    .guide-steps details{margin-top:12px}
     nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:.92rem}small{color:#495672}
     @media(max-width:770px){.layout{grid-template-columns:1fr}.panel{position:static}main,header div{padding-inline:16px}.panel,section{padding:18px}}
   </style>
@@ -49,16 +59,16 @@
         <h2 id="form-bilgileri">Bağlantı formu</h2>
         <dl>
           <dt>Ad</dt><dd class="field"><span id="copy-name">Sportoonline</span><button type="button" data-copy="copy-name">Kopyala</button></dd>
-          <dt>Açıklama</dt><dd class="field"><span id="copy-description">Sportoonline yönetim kayıtlarını ve raporlarını panel yetkilerine göre görüntüler.</span><button type="button" data-copy="copy-description">Kopyala</button></dd>
-          <dt>Sunucu URL’si</dt><dd class="field"><code id="copy-url">{{ \App\Services\AssistantMcp\OAuth::resource() }}</code><button type="button" data-copy="copy-url">Kopyala</button></dd>
-          <dt>Kimlik doğrulama</dt><dd>OAuth. İstemci kaydı otomatik yapılır.</dd>
+          <dt>Açıklama (isteğe bağlı)</dt><dd class="field"><span id="copy-description">Sportoonline ürünlerini, stoklarını, sipariş özetlerini ve yönetim raporlarını panel yetkilerine göre görüntüler.</span><button type="button" data-copy="copy-description">Kopyala</button></dd>
+          <dt>Bağlantı · Sunucu URL’si</dt><dd class="field"><code id="copy-url">{{ \App\Services\AssistantMcp\OAuth::resource() }}</code><button type="button" data-copy="copy-url">Kopyala</button></dd>
+          <dt>Kimlik doğrulama</dt><dd>OAuth. Gelişmiş ayarları varsayılan bırakın. İstemci kaydı otomatik yapılır.</dd>
         </dl>
         <div class="icon-download">
-          <img width="48" height="48" alt="Sportoonline simgesi" src="{{ $favicon }}">
+          <img width="48" height="48" alt="Sportoonline simgesi" src="{{ $faviconDownload ?? $favicon }}">
           @if ($faviconDownload)
-            <a download="sportoonline-mcp.png" href="{{ $faviconDownload }}">PNG simgeyi indir (256 × 256)</a>
+            <a download="sportoonline-mcp.png" href="{{ $faviconDownload }}">PNG simgeyi indir (256 × 256, 10 KB altı)</a>
           @else
-            <a href="{{ $favicon }}" target="_blank" rel="noopener noreferrer">PNG simgeyi aç (256 × 256)</a>
+            <span>Simge isteğe bağlıdır.</span>
           @endif
         </div>
         <small id="copy-status" role="status"></small>
@@ -67,21 +77,67 @@
       <article>
         <section id="chatgpt">
           <h2>ChatGPT kurulumu</h2>
-          <ol>
-            <li><strong>Eklenti kataloğunu açın.</strong> ChatGPT web’de Ayarlar → Entegrasyonlar → Eklentiler bölümünden kataloğa gidin.</li>
-            <li><strong>Özel MCP sunucusu ekleyin.</strong> Ekle menüsünden özel sunucu formunu açın. Adı ve sunucu URL’sini girin, OAuth’u seçin ve formu kaydedin.</li>
-            <li><strong>Bağlan’ı seçin.</strong> Sportoonline panelinde oturum açın. Onay ekranında ChatGPT’yi ve mağazayı kontrol edin. Erişim kapsamlarını ve süreyi seçip onaylayın.</li>
-            <li><strong>Yeni bir sohbette deneyin.</strong> @ menüsünden Sportoonline bağlantısını seçip aşağıdaki örneği gönderin.</li>
+          <ol class="guide-steps">
+            <li>
+              <h3>Eklenti kataloğunu açın</h3>
+              <p>ChatGPT’nin web sürümünde <strong>Ayarlar → Entegrasyonlar → Eklentiler</strong> bölümüne gidin. Sağ üstteki <strong>Kataloğa göz at</strong> düğmesine basın.</p>
+              <p>Bu sayfadaki <strong>Varsayılan izin</strong>, ChatGPT’nin araç çağrıları için ne zaman onay isteyeceğini belirler. Sportoonline’daki veri erişimini bağlantı onayında seçersiniz.</p>
+              @if ($screenshot = $guideImage('chatgpt-eklentiler.png'))
+                <figure>
+                  <img src="{{ $screenshot }}" width="1680" height="937" loading="lazy" alt="ChatGPT Ayarlar sayfasında Eklentiler seçili ve Kataloğa göz at düğmesi sağ üstte.">
+                  <figcaption>Eklentiler sayfasının sağ üstündeki Kataloğa göz at düğmesi.</figcaption>
+                </figure>
+              @endif
+            </li>
+            <li>
+              <h3>Özel MCP sunucusu ekleyin</h3>
+              <p>Kataloğun sağ üst köşesinde <strong>Ekle</strong> menüsünü açın ve <strong>Özel MCP sunucusu ekle</strong> seçeneğine basın.</p>
+              @if ($screenshot = $guideImage('chatgpt-ozel-mcp.png'))
+                <figure>
+                  <img src="{{ $screenshot }}" width="1680" height="937" loading="lazy" alt="ChatGPT eklenti kataloğunda açık Ekle menüsünün altında Özel MCP sunucusu ekle seçeneği.">
+                  <figcaption>Özel MCP sunucusu ekle seçeneği, Ekle menüsünün alt sırasında.</figcaption>
+                </figure>
+              @endif
+            </li>
+            <li>
+              <h3>Formu Sportoonline bilgileriyle doldurun</h3>
+              <p><strong>Ad</strong> alanına <strong>Sportoonline</strong> yazın. <strong>Bağlantı</strong> türü olarak <strong>Sunucu URL’si</strong> seçin ve <code>{{ \App\Services\AssistantMcp\OAuth::resource() }}</code> adresini girin. <strong>Kimlik doğrulama</strong> alanında <strong>OAuth</strong> seçili olsun.</p>
+              <p>İsterseniz Bağlantı formu kutusundaki açıklamayı kopyalayın ve PNG simgesini yükleyin. Gelişmiş OAuth ayarlarını varsayılan bırakın. Adresi kontrol edip risk uyarısını okuduktan sonra <strong>Anladım ve devam etmek istiyorum</strong> kutusunu işaretleyin ve formu kaydedin.</p>
+              @if ($screenshot = $guideImage('chatgpt-mcp-formu.png'))
+                <figure>
+                  <img src="{{ $screenshot }}" width="1680" height="937" loading="lazy" alt="Özel MCP sunucusu formunda Simge, Ad, Açıklama, Sunucu URL’si, OAuth ve onay kutusu.">
+                  <figcaption>Formdaki Sunucu URL’si ve OAuth seçenekleri ile alt bölümdeki risk onayı.</figcaption>
+                </figure>
+              @endif
+            </li>
+            <li>
+              <h3>Sportoonline erişimini onaylayın</h3>
+              <p>Oluşturduğunuz Sportoonline eklentisini açıp <strong>Bağlan</strong>’a basın. Yönetici hesabınızla oturum açın ve onay ekranında istemci adının <strong>ChatGPT</strong> olduğunu kontrol edin.</p>
+              <p>Mağaza seçimi sunuluyorsa erişim vereceğiniz mağazayı seçin. İlk ürün sorgusu için <strong>Ürünler</strong> kutusunu işaretleyin. Diğer kutuları ihtiyacınıza göre seçin ve <strong>7, 30 veya 90 gün</strong> süre belirleyin. <strong>Onayla ve bağlan</strong> düğmesiyle ChatGPT’ye dönün.</p>
+              <details>
+                <summary>Sportoonline onay ekranı örneği</summary>
+                <figure class="portrait">
+                  <img src="data:image/png;base64,{{ base64_encode(file_get_contents(resource_path('images/assistant-mcp/onay-ekrani.png'))) }}" width="390" height="844" loading="lazy" alt="Sportoonline onay ekranında ChatGPT, Örnek Mağaza, Ürünler kapsamı ve 7 günlük erişim seçili.">
+                  <figcaption>Ürünler işaretli. Örnek mağaza ve 7 günlük erişim seçili.</figcaption>
+                </figure>
+              </details>
+              @if ($screenshot = $guideImage('erp-baglanti-onayi.png'))
+                <details>
+                  <summary>Sunplex ERP onay ekranı örneği</summary>
+                  <figure class="portrait">
+                    <img src="{{ $screenshot }}" width="1024" height="1698" loading="lazy" alt="Sunplex ERP bağlantı onayında Okuma seçili. Yazılımcı notu, Posta kutum, Yazma ve Dış iletişim boş.">
+                    <figcaption>Sunplex ERP örneğinde yalnız Okuma seçili. Sportoonline, okuma erişimini Ürünler, Stok ve Sipariş özeti gibi ayrı kutularla verir.</figcaption>
+                  </figure>
+                </details>
+              @endif
+            </li>
+            <li>
+              <h3>Yeni bir sohbette bağlantıyı deneyin</h3>
+              <p>Yeni sohbette eklenti listesinden Sportoonline’ı seçin. Sohbetinizde <strong>@</strong> menüsü varsa adıyla arayabilirsiniz. Ürünler kapsamını açtıysanız şu isteği gönderin.</p>
+              <p class="example">Sportoonline bağlantısını kullan. Adında “minder” geçen ilk 10 ürünü mağaza adlarıyla listele.</p>
+              <p>Sonuç geldikten sonra panelde <strong>Asistan Bağlantıları</strong> bölümünü açıp karttaki <strong>Son kullanım</strong> tarihini kontrol edin.</p>
+            </li>
           </ol>
-          <details>
-            <summary>Sportoonline onay ekranı örneği</summary>
-            <figure>
-              <img src="data:image/png;base64,{{ base64_encode(file_get_contents(resource_path('images/assistant-mcp/onay-ekrani.png'))) }}" width="390" height="844" loading="lazy"
-                alt="Sportoonline onay ekranında ChatGPT, Örnek Mağaza, Ürünler kapsamı ve 7 günlük erişim seçili.">
-              <figcaption>Mağazayı, okuma kapsamını ve bağlantı süresini onaylamadan önce kontrol edin.</figcaption>
-            </figure>
-          </details>
-          <p class="example">Sportoonline bağlantısını kullan. Son 7 gündeki siparişleri durum ve ödeme durumuna göre özetle.</p>
           <nav aria-label="ChatGPT kaynakları"><a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Eklentiler</a><a href="https://developers.openai.com/api/docs/guides/custom-mcp-server" target="_blank" rel="noopener noreferrer">OpenAI kurulum rehberi</a></nav>
         </section>
         <section id="claude">
