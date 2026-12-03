@@ -18,6 +18,8 @@ use Tests\TestCase;
 
 class WhatsappTest extends TestCase
 {
+    private const PAYMENT_TEMPLATE = 'sportoonline_payment_confirmed_v2';
+
     private ?string $aiTestStorage = null;
 
     protected function setUp(): void
@@ -773,7 +775,7 @@ class WhatsappTest extends TestCase
 
     private function template(WhatsappConnection $c, string $status = 'APPROVED'): void
     {
-        DB::table('whatsapp_templates')->insert(['connection_id' => $c->id, 'name' => 'sportoonline_payment_confirmed_v1', 'language' => 'tr', 'status' => $status, 'category' => 'UTILITY', 'components' => json_encode([['type' => 'BODY', 'text' => 'Merhaba {{1}}, sipariş {{2}}, tutar {{3}}.']]), 'content_hash' => hash('sha256', 'test'), 'checked_at' => now()]);
+        DB::table('whatsapp_templates')->insert(['connection_id' => $c->id, 'name' => self::PAYMENT_TEMPLATE, 'language' => 'tr', 'status' => $status, 'category' => 'UTILITY', 'components' => json_encode([['type' => 'BODY', 'text' => 'Merhaba {{1}}, sipariş {{2}}, tutar {{3}}.']]), 'content_hash' => hash('sha256', 'test'), 'checked_at' => now()]);
     }
 
     public function test_pending_template_and_wrong_parameter_schema_cannot_send(): void
@@ -781,11 +783,11 @@ class WhatsappTest extends TestCase
         $c = $this->connection();
         $this->template($c, 'PENDING');
         $templates = app(\App\Services\Whatsapp\WhatsappTemplateService::class);
-        $this->assertNull($templates->approved($c->id, 'sportoonline_payment_confirmed_v1', 3));
+        $this->assertNull($templates->approved($c->id, self::PAYMENT_TEMPLATE, 3));
         DB::table('whatsapp_templates')->update(['status' => 'APPROVED']);
-        $this->assertNotNull($templates->approved($c->id, 'sportoonline_payment_confirmed_v1', 3));
-        $this->assertNull($templates->approved($c->id, 'sportoonline_payment_confirmed_v1', 2));
-        $this->assertNull($templates->approved($c->id, 'sportoonline_payment_confirmed_v1', 3, 'changed'));
+        $this->assertNotNull($templates->approved($c->id, self::PAYMENT_TEMPLATE, 3));
+        $this->assertNull($templates->approved($c->id, self::PAYMENT_TEMPLATE, 2));
+        $this->assertNull($templates->approved($c->id, self::PAYMENT_TEMPLATE, 3, 'changed'));
         Http::assertNothingSent();
     }
 
@@ -794,9 +796,10 @@ class WhatsappTest extends TestCase
         config(['app.frontend_url' => 'https://sportoonline.com']);
         $c = $this->connection();
         $specs = config('whatsapp.events');
-        $events = ['cod_order_accepted', 'shipment_dispatched', 'shipment_delivered', 'order_cancelled', 'refund_confirmed'];
+        $events = ['payment_confirmed', 'cod_order_accepted', 'shipment_dispatched', 'shipment_delivered', 'order_cancelled', 'refund_confirmed'];
         $c->update(['enabled_events' => $events]);
         $texts = [
+            'payment_confirmed' => 'Merhaba {{1}}, {{2}} numaralı siparişiniz için {{3}} tutarındaki ödemeniz alındı. Sipariş durumunu hesabınızdan takip edebilirsiniz.',
             'cod_order_accepted' => '{{1}} numaralı siparişinizi aldık.',
             'shipment_dispatched' => '{{1}} numaralı siparişiniz kargoda. Kargo firması: {{2}}. Takip numarası: {{3}}.',
             'shipment_delivered' => '{{1}} numaralı siparişiniz teslim edilmiştir.',
@@ -806,13 +809,15 @@ class WhatsappTest extends TestCase
         $remote = [];
         foreach ($events as $event) {
             $spec = $specs[$event];
-            $components = [['type' => 'HEADER', 'format' => 'IMAGE'], ['type' => 'BODY', 'text' => $texts[$event]]];
+            $components = $event === 'payment_confirmed' ? [] : [['type' => 'HEADER', 'format' => 'IMAGE']];
+            $components[] = ['type' => 'BODY', 'text' => $texts[$event]];
             if (isset($spec['button_label'])) {
                 $components[] = ['type' => 'BUTTONS', 'buttons' => [[
                     'type' => 'URL', 'text' => $spec['button_label'], 'url' => 'https://sportoonline.com/tr/hesabim/siparislerim',
                 ]]];
             }
-            $remote[] = ['name' => $spec['template'], 'language' => 'tr', 'category' => 'UTILITY', 'status' => 'APPROVED', 'components' => $components];
+            $name = $event === 'payment_confirmed' ? self::PAYMENT_TEMPLATE : $spec['template'];
+            $remote[] = ['name' => $name, 'language' => 'tr', 'category' => 'UTILITY', 'status' => 'APPROVED', 'components' => $components];
         }
         Http::fake(['*/message_templates*' => Http::response(['data' => $remote])]);
         $templates = app(\App\Services\Whatsapp\WhatsappTemplateService::class);
@@ -822,7 +827,10 @@ class WhatsappTest extends TestCase
             $this->assertSame('APPROVED', $inventory[$event]);
         }
 
-        \Illuminate\Support\Facades\Schema::create('order_masters', fn ($table) => $table->id());
+        \Illuminate\Support\Facades\Schema::create('order_masters', function ($table) {
+            $table->id();
+            $table->string('payment_status');
+        });
         \Illuminate\Support\Facades\Schema::create('orders', function ($table) {
             $table->id();
             $table->unsignedBigInteger('order_master_id');
@@ -832,7 +840,7 @@ class WhatsappTest extends TestCase
             $table->id();
             $table->string('status');
         });
-        DB::table('order_masters')->insert(['id' => 41]);
+        DB::table('order_masters')->insert(['id' => 41, 'payment_status' => 'paid']);
         DB::table('orders')->insert(['id' => 56, 'order_master_id' => 41, 'status' => 'pending']);
         DB::table('cargo_shipments')->insert([['id' => 89, 'status' => 'in_transit'], ['id' => 90, 'status' => 'delivered']]);
         $master = new \App\Models\OrderMaster(['customer_id' => 1, 'payment_gateway' => 'cash_on_delivery', 'currency_code' => 'TRY']);
@@ -842,6 +850,10 @@ class WhatsappTest extends TestCase
         $order->setRelation('orderMaster', $master);
         $eventService = app(\App\Services\Whatsapp\WhatsappEventService::class);
         $eventService->created($master, ['whatsapp_updates' => true, 'whatsapp_phone' => '+905321234567']);
+        $master->payment_status = 'paid';
+        $master->paid_amount = 1249;
+        $master->setRelation('customer', new \App\Models\Customer(['first_name' => 'Deniz']));
+        $eventService->payment($master);
         foreach ([89 => 'in_transit', 90 => 'delivered'] as $id => $state) {
             $shipment = new \App\Models\CargoShipment(['status' => $state, 'carrier_name' => 'Yurtiçi Kargo', 'tracking_number' => '123456789']);
             $shipment->id = $id;
@@ -853,9 +865,10 @@ class WhatsappTest extends TestCase
         $eventService->refund($order, 'refund-try', 1249);
         $master->currency_code = 'USD';
         $eventService->refund($order, 'refund-usd', 12);
-        $this->assertSame(5, WhatsappMessage::count());
+        $this->assertSame(count($events), WhatsappMessage::count());
 
         $expected = [
+            'payment_confirmed' => ['Deniz', '41', '1.249,00 TRY'],
             'cod_order_accepted' => ['41'],
             'shipment_dispatched' => ['56', 'Yurtiçi Kargo', '123456789'],
             'shipment_delivered' => ['56'],
@@ -874,14 +887,15 @@ class WhatsappTest extends TestCase
             $sender->send($message->id);
             $this->assertSame('accepted', $message->fresh()->status);
 
+            $components = $event === 'payment_confirmed' ? [] : [
+                ['type' => 'header', 'parameters' => [['type' => 'image', 'image' => ['link' => 'https://sportoonline.com/tr/whatsapp/order-header.jpg']]]],
+            ];
+            $components[] = ['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $parameters)];
             Http::assertSent(fn ($request) => $request['template']['name'] === $specs[$event]['template'] &&
-                $request['template']['components'] === [
-                    ['type' => 'header', 'parameters' => [['type' => 'image', 'image' => ['link' => 'https://sportoonline.com/tr/whatsapp/order-header.jpg']]]],
-                    ['type' => 'body', 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $parameters)],
-                ]);
+                $request['template']['components'] === $components);
             $this->travel(7)->seconds();
         }
-        Http::assertSentCount(5);
+        Http::assertSentCount(count($events));
     }
 
     public function test_delivery_review_button_requires_the_exact_url_and_sends_only_the_suffix(): void
