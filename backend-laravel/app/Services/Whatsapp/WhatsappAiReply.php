@@ -129,7 +129,7 @@ final class WhatsappAiReply
             $humanUrl = 'https://wa.me/'.ltrim($phone, '+');
             $payload = $message->payload;
             $payload['body'] = $answer
-                ? "Sportoonline yapay zekâ asistanı\\n\\n{$answer}\\n\\nİnsan desteği için TEMSİLCİ yazabilir veya {$humanUrl} üzerinden ulaşabilirsiniz."
+                ? "Sportoonline yapay zekâ asistanı\n\n".str_replace(['\\r\\n', '\\n'], "\n", $answer)
                 : "Bu konuda destek ekibimiz yardımcı olabilir. Talebinizi bu sohbetten takip edebilir veya {$humanUrl} üzerinden ekibimize doğrudan ulaşabilirsiniz.";
             $message->update(['payload' => $payload, 'event_type' => $answer ? self::REPLY : self::HANDOFF]);
 
