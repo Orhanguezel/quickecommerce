@@ -11,7 +11,7 @@ use Modules\PaymentGateways\app\Models\Currency;
 final class WhatsappCatalogReply
 {
     private const PRODUCT_REQUEST = '/\b(?:var mi(?:dir)?|bulunur mu|mevcut mu|stokta mi|stokta|stogu|stok|satiyor musunuz|satiyor musun|satiyor mu|alabilir miyim|bulabilir miyim|fiyat(?:i|lari|ini)?(?: nedir)?|ne kadar|kac (?:tl|lira|para)|linkini|linki|link|baglantisini|baglantisi|onerir misiniz|onerir misin|oneri)\b/';
-    private const RETRY_REQUEST = '/^(?:(?:lutfen|peki) )?(?:(?:bir )?daha|tekrar|yeniden) (?:bakar|bakabilir|bak|arar|arayabilir|ara|kontrol eder|kontrol edebilir|kontrol et)(?: misin(?:iz)?)?(?: lutfen)?$/';
+    private const RETRY_REQUEST = '/^(?:(?:lutfen|peki) )?(?:(?:bir )?daha|tekrar|yeniden) (?:bakar|bakabilir|bak|arar|arayabilir|ara|kontrol eder|kontrol edebilir|kontrol et)(?: misin(?:iz)?)?(?: lutfen| rica ederim| gozunu seveyim)?$/';
     private const SHOP_QUESTION = '/\b(?:iade|degisim|cayma|siparisim\w*|odeme|fatura|garanti|kargo (?:ucreti|suresi|takibi|ne zaman)|teslimat|kupon|puan)\b/';
     private const FILLER = '/\b(?:merhaba|selam|lutfen|tesekkurler|acaba|peki|siz(?:de|in)?|elinizde|bana|bu|su|o|bir|mi|mu|miyim|misin(?:iz)?|nedir|urun(?:u|un|unuz)?|atar|gonderir|gonderebilir|paylasir|paylasabilir|verir|verebilir|atabilir|istiyorum|bilgi(?:si)?)\b/';
     private const COMPLEX_QUESTION = '/\b(?:nasil|neden|farki|karsilastir|ise yarar|yan etki|tedavi|iyi mi|etkisi|kullanim|altinda|uzerinde|maksimum|minimum)\b/';
