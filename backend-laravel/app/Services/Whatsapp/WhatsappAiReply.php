@@ -115,17 +115,26 @@ final class WhatsappAiReply
             $catalogReply = null;
             if ($message->event_type === self::REPLY) {
                 $text = $this->cleanText((string) data_get($inbound->payload, 'text.body'));
+                $searchText = $this->chat->withoutHumanSupportDecline($text);
                 try {
-                    $previousQuery = $this->catalog->isFollowup($text) ? $this->previousCatalogQuery($inbound) : null;
-                    $catalogReply = $this->catalog->answer($text, $previousQuery);
+                    $previousQuery = $this->catalog->isFollowup($searchText) ? $this->previousCatalogQuery($inbound) : null;
+                    $catalogReply = $this->catalog->answer($searchText, $previousQuery);
                 } catch (Throwable $error) {
                     logger()->warning('whatsapp_catalog_lookup_unavailable', ['message_id' => $id, 'exception_type' => $error::class]);
                 }
 
                 try {
-                    $answer = $catalogReply['text'] ?? $this->chat->answerForWhatsapp($text, $this->history($inbound));
+                    $history = $this->history($inbound);
+                    $answer = $this->chat->answerForWhatsapp(
+                        $text, $catalogReply ? array_slice($history, -2) : $history, $catalogReply['text'] ?? null
+                    );
                 } catch (Throwable $error) {
                     logger()->warning('whatsapp_ai_reply_unavailable', ['message_id' => $id, 'exception_type' => $error::class]);
+                }
+                if (! $answer && $catalogReply !== null) {
+                    $answer = 'Yanıtı şu anda tamamlayamadım. Biraz sonra yeniden deneyebilir misiniz?';
+                } elseif (! $answer && $searchText !== $text) {
+                    $answer = 'Buradan yardımcı olayım. Sorunuzu biraz daha ayrıntılı yazar mısınız?';
                 }
             }
 
@@ -196,20 +205,17 @@ final class WhatsappAiReply
             return true;
         }
 
-        $legacyIds = [];
+        $requestIds = [];
         foreach ($recent->where('event_type', self::HANDOFF)->get(['payload']) as $handoff) {
-            if (($handoff->payload['human_requested'] ?? null) === true) {
-                return true;
-            }
-            if (! array_key_exists('human_requested', $handoff->payload) && isset($handoff->payload['inbound_id'])) {
-                $legacyIds[] = $handoff->payload['inbound_id'];
+            if (($handoff->payload['human_requested'] ?? null) !== false && isset($handoff->payload['inbound_id'])) {
+                $requestIds[] = $handoff->payload['inbound_id'];
             }
         }
-        if ($legacyIds === []) {
+        if ($requestIds === []) {
             return false;
         }
 
-        return $this->thread($inbound)->where('direction', 'inbound')->whereKey($legacyIds)->get(['payload'])
+        return $this->thread($inbound)->where('direction', 'inbound')->whereKey($requestIds)->get(['payload'])
             ->contains(fn (WhatsappMessage $request) => $this->chat->wantsHumanSupport((string) data_get($request->payload, 'text.body')));
     }
 
@@ -237,12 +243,15 @@ final class WhatsappAiReply
             ->where('id', '<>', $inbound->id)->whereBetween('provider_at', $window)
             ->orderByDesc('provider_at')->orderByDesc('created_at')->orderByDesc('id')
             ->limit(8)->get(['id', 'payload'])
-            ->first(fn (WhatsappMessage $row) => ! $this->catalog->isFollowup((string) data_get($row->payload, 'text.body')));
+            ->first(fn (WhatsappMessage $row) => ! $this->catalog->isFollowup(
+                $this->chat->withoutHumanSupportDecline((string) data_get($row->payload, 'text.body'))
+            ));
         if (! $previous) {
             return null;
         }
 
-        $query = $this->catalog->productQueryFromQuestion($this->cleanText((string) data_get($previous->payload, 'text.body')));
+        $previousText = $this->cleanText((string) data_get($previous->payload, 'text.body'));
+        $query = $this->catalog->productQueryFromQuestion($this->chat->withoutHumanSupportDecline($previousText));
         if ($query !== null) {
             return $query;
         }

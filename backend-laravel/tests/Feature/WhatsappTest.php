@@ -584,43 +584,56 @@ class WhatsappTest extends TestCase
         }
     }
 
-    public function test_whatsapp_catalog_answers_and_followups_use_live_stock_without_a_model_call(): void
+    public function test_whatsapp_model_answers_product_questions_using_live_stock_and_verified_links(): void
     {
         $this->connection();
         $this->enableAiReplies();
         $this->seedWhatsappCatalog();
-        Http::fake(['graph.facebook.com/*' => Http::sequence()
-            ->push(['messages' => [['id' => 'wamid.catalog-answer']]])
-            ->push(['messages' => [['id' => 'wamid.catalog-price']]])
-            ->push(['messages' => [['id' => 'wamid.catalog-empty']]])]);
+        Http::fake([
+            'api.openai.com/*' => Http::sequence()
+                ->push(['choices' => [['message' => ['content' => 'Evet, Mecitefendi Biberiye Şampuanı 400ml satışta.']]]])
+                ->push(['choices' => [['message' => ['content' => 'Katalog fiyatı 249,90 TL.']]]])
+                ->push(['choices' => [['message' => ['content' => 'Satışta bir eşleşme bulamadım.']]]]),
+            'graph.facebook.com/*' => Http::sequence()
+                ->push(['messages' => [['id' => 'wamid.catalog-answer']]])
+                ->push(['messages' => [['id' => 'wamid.catalog-price']]])
+                ->push(['messages' => [['id' => 'wamid.catalog-empty']]]),
+        ]);
 
         $this->inboundAiText('wamid.catalog-question', 'biberiye sampuani var mi');
         $this->travel(4)->seconds();
         app(WhatsappSender::class)->send(WhatsappMessage::where('event_type', 'ai_reply')->sole()->id);
         $link = 'https://sportoonline.com/tr/urun/mecitefendi-biberiye-%C5%9Eampuan%C4%B1';
-        Http::assertSent(fn ($call) => $call['context']['message_id'] === 'wamid.catalog-question'
-            && str_contains($call['text']['body'], "Mecitefendi Biberiye Şampuanı 400ml\n{$link}")
-            && !str_contains($call['text']['body'], 'lavanta-sabunu')
-            && !str_contains($call['text']['body'], 'stoksuz')
-            && !str_contains($call['text']['body'], 'onaysiz'));
+        Http::assertSent(fn ($call) => str_contains($call->url(), 'api.openai.com')
+            && str_contains($call['messages'][0]['content'], "Mecitefendi Biberiye Şampuanı 400ml\n{$link}")
+            && !str_contains($call['messages'][0]['content'], 'lavanta-sabunu')
+            && !str_contains($call['messages'][0]['content'], 'stoksuz')
+            && !str_contains($call['messages'][0]['content'], 'onaysiz'));
+        Http::assertSent(fn ($call) => str_contains($call->url(), 'graph.facebook.com')
+            && $call['context']['message_id'] === 'wamid.catalog-question'
+            && str_contains($call['text']['body'], "Evet, Mecitefendi Biberiye Şampuanı 400ml satışta.\n\n{$link}"));
 
         $this->travel(7)->seconds();
         $this->inboundAiText('wamid.catalog-price-question', 'Peki fiyatı ne kadar?');
         $this->travel(4)->seconds();
         app(WhatsappSender::class)->send(WhatsappMessage::where('event_type', 'ai_reply')->where('status', 'pending')->sole()->id);
-        Http::assertSent(fn ($call) => $call['context']['message_id'] === 'wamid.catalog-price-question'
-            && str_contains($call['text']['body'], "Katalog fiyatı 249,90 TL.\n{$link}"));
+        Http::assertSent(fn ($call) => str_contains($call->url(), 'api.openai.com')
+            && str_contains($call['messages'][0]['content'], 'Katalog fiyatı 249,90 TL.'));
+        Http::assertSent(fn ($call) => str_contains($call->url(), 'graph.facebook.com')
+            && $call['context']['message_id'] === 'wamid.catalog-price-question'
+            && str_contains($call['text']['body'], "Katalog fiyatı 249,90 TL.\n\n{$link}"));
 
         DB::table('product_variants')->where('product_id', 1)->update(['stock_quantity' => 0]);
         $this->travel(7)->seconds();
         $this->inboundAiText('wamid.catalog-empty-question', 'Biberiye şampuanı var mı?');
         $this->travel(4)->seconds();
         app(WhatsappSender::class)->send(WhatsappMessage::where('event_type', 'ai_reply')->where('status', 'pending')->sole()->id);
-        Http::assertSent(fn ($call) => $call['context']['message_id'] === 'wamid.catalog-empty-question'
-            && str_contains($call['text']['body'], 'satışta bir eşleşme bulamadım')
+        Http::assertSent(fn ($call) => str_contains($call->url(), 'graph.facebook.com')
+            && $call['context']['message_id'] === 'wamid.catalog-empty-question'
+            && str_contains($call['text']['body'], 'Satışta bir eşleşme bulamadım')
             && str_contains($call['text']['body'], 'https://sportoonline.com/tr/ara?q=biberiye%20sampuani')
             && !str_contains($call['text']['body'], 'wa.me'));
-        Http::assertSentCount(3);
+        Http::assertSentCount(6);
     }
 
     public function test_whatsapp_retry_recovers_an_older_catalog_question_after_an_automatic_handoff(): void
@@ -628,7 +641,12 @@ class WhatsappTest extends TestCase
         $this->connection();
         $this->enableAiReplies();
         $this->seedWhatsappCatalog();
-        Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.retry-product']]])]);
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'Tekrar kontrol ettim, Mecitefendi Biberiye Şampuanı 400ml satışta.']]],
+            ]),
+            'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.retry-product']]]),
+        ]);
 
         $this->inboundAiText('wamid.original-product', 'biberiye sampuani var mi');
         $legacyReply = WhatsappMessage::where('direction', 'outbound')->sole();
@@ -647,16 +665,31 @@ class WhatsappTest extends TestCase
         ]);
 
         $this->travel(10)->seconds();
-        $this->inboundAiText('wamid.new-retry', 'Tekrar bakar mısın?');
+        $question = 'tekrar bak gözünü seveyim. beni admine baglama';
+        $this->inboundAiText('wamid.false-handoff', $question);
+        $priorFalseHandoff = WhatsappMessage::where('status', 'pending')->sole();
+        $priorFalseHandoff->update([
+            'event_type' => 'ai_handoff', 'status' => 'read',
+            'payload' => array_replace($priorFalseHandoff->payload, ['human_requested' => true, 'body' => 'Destek ekibimiz yardımcı olabilir.']),
+        ]);
+
+        $this->travel(10)->seconds();
+        $this->inboundAiText('wamid.new-retry', $question);
         $retry = WhatsappMessage::where('event_type', 'ai_reply')->where('status', 'pending')->sole();
         $this->travel(4)->seconds();
         app(WhatsappSender::class)->send($retry->id);
 
-        Http::assertSentCount(1);
-        Http::assertSent(fn ($call) => $call['context']['message_id'] === 'wamid.new-retry'
-            && str_contains($call['text']['body'], 'Mecitefendi Biberiye Şampuanı 400ml')
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($call) => str_contains($call->url(), 'api.openai.com')
+            && str_contains($call['messages'][0]['content'], 'Müşteri temsilciye aktarılmak istemiyor')
+            && str_contains($call['messages'][0]['content'], 'Mecitefendi Biberiye Şampuanı 400ml')
+            && collect($call['messages'])->last()['content'] === $question);
+        Http::assertSent(fn ($call) => str_contains($call->url(), 'graph.facebook.com')
+            && $call['context']['message_id'] === 'wamid.new-retry'
+            && str_contains($call['text']['body'], 'Tekrar kontrol ettim, Mecitefendi Biberiye Şampuanı 400ml satışta.')
             && str_contains($call['text']['body'], 'https://sportoonline.com/tr/urun/mecitefendi-biberiye-%C5%9Eampuan%C4%B1')
             && !str_contains($call['text']['body'], 'wa.me'));
+        $this->assertFalse($retry->fresh()->payload['human_requested']);
         $this->assertSame('accepted', $retry->fresh()->status);
     }
 
