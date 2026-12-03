@@ -40,7 +40,7 @@
   </div></header>
   <main>
     <h1>ChatGPT ve Claude ile Sportoonline’a bağlanın</h1>
-    <p class="lead">Yönetim panelinde erişebildiğiniz ürün, stok ve sipariş özetlerini sohbetten sorgulayın. Bağlantının kapsamını ve süresini Sportoonline’da seçersiniz.</p>
+    <p class="lead">Yetkiniz olan Sportoonline yönetim alanlarını sohbetten sorgulayın. Bağlantının kapsamını ve süresini Sportoonline’da seçersiniz.</p>
     <nav aria-label="Rehber bölümleri">
       <a href="#chatgpt">ChatGPT kurulumu</a><a href="#claude">Claude kurulumu</a><a href="#kapsamlar">Erişim kapsamları</a><a href="#yonetim">Bağlantıyı yönetme</a>
     </nav>
@@ -49,7 +49,7 @@
         <h2 id="form-bilgileri">Bağlantı formu</h2>
         <dl>
           <dt>Ad</dt><dd class="field"><span id="copy-name">Sportoonline</span><button type="button" data-copy="copy-name">Kopyala</button></dd>
-          <dt>Açıklama</dt><dd class="field"><span id="copy-description">Sportoonline ürünlerini, stoklarını ve sipariş özetlerini görüntüler.</span><button type="button" data-copy="copy-description">Kopyala</button></dd>
+          <dt>Açıklama</dt><dd class="field"><span id="copy-description">Sportoonline yönetim kayıtlarını ve raporlarını panel yetkilerine göre görüntüler.</span><button type="button" data-copy="copy-description">Kopyala</button></dd>
           <dt>Sunucu URL’si</dt><dd class="field"><code id="copy-url">{{ \App\Services\AssistantMcp\OAuth::resource() }}</code><button type="button" data-copy="copy-url">Kopyala</button></dd>
           <dt>Kimlik doğrulama</dt><dd>OAuth. İstemci kaydı otomatik yapılır.</dd>
         </dl>
@@ -93,15 +93,16 @@
         <section id="kapsamlar">
           <h2>Erişim kapsamları</h2>
           <ul>
-            <li><strong>Ürünler</strong> katalog adı, mağaza ve yayın durumu.</li>
-            <li><strong>Stok</strong> SKU, ürün varyantı ve stok adedi.</li>
-            <li><strong>Sipariş özeti</strong> sipariş ve ödeme durumuna göre adet.</li>
+            @foreach (\App\Services\AssistantMcp\Access::SCOPES as [$title, $description])
+              <li><strong>{{ $title }}</strong> {{ $description }}</li>
+            @endforeach
           </ul>
-          <p>Bağlantılar okuma amaçlıdır. Her çağrıda paneldeki güncel rol izinleri denetlenir. Sipariş özeti müşteri adı, telefon, adres veya ödeme aracı bilgisi içermez.</p>
+          <p>Bağlantılar okuma amaçlıdır. Her çağrıda paneldeki güncel rol izinleri denetlenir. Mağaza seçerseniz yalnız o mağazaya ait kayıtlar görünür. İşletme genelindeki raporlar için “Tüm mağazalar” kapsamıyla bağlanın.</p>
         </section>
         <section id="yonetim">
           <h2>Bağlantıyı yönetme</h2>
           <p>Sistem Araçları → Asistan Bağlantıları bölümünden son kullanım tarihini, kapsamı ve bitişi görün. Bağlantıyı test edin veya Kaldır ile erişimi iptal edin. Yeni kapsam ve süre için asistan üzerinden tekrar bağlanın.</p>
+          <p>Bağlantıyı daha önce üç kapsamla açtıysanız ChatGPT veya Claude’da bağlantıyı kesin ve yeniden bağlanın. Yeni onay ekranında yönetici rolünüzün erişebildiği kapsamları seçin. ChatGPT’de eklenti ayrıntılarından araç listesini yenileyebilirsiniz.</p>
           <p>Onay ekranı açılmazsa özel bağlayıcı ekleme izninizi ve sunucu adresini doğrulayın. Bağlantıyı başlattığınız tarayıcıda tekrar deneyin.</p>
         </section>
       </article>

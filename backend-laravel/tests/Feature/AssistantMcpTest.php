@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\PermissionKey;
 use App\Models\User;
+use App\Services\AssistantMcp\Access;
+use App\Services\AssistantMcp\CatalogTools;
 use App\Services\AssistantMcp\OAuth;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -116,7 +118,7 @@ final class AssistantMcpTest extends TestCase
         $this->getJson($path.'/requests/'.$flow, $headers)->assertGone();
         $this->withCredentials()->withUnencryptedCookie($name, $cookie->getValue());
         $this->getJson($path.'/requests/'.$flow, $headers)
-            ->assertOk()->assertJsonPath('scopes.0.code', 'catalog:read')->assertJsonCount(1, 'scopes');
+            ->assertOk()->assertJsonPath('scopes.0.code', 'catalog:read')->assertJsonPath('scopes.1.code', 'stores:read');
         $this->postJson($path.'/requests/'.$flow, ['allow' => true, 'scopes' => ['stock:read'], 'days' => 7], $headers)->assertForbidden();
         $redirect = $this->postJson($path.'/requests/'.$flow, [
             'allow' => true, 'scopes' => ['catalog:read'], 'days' => 7, 'store_id' => 11,
@@ -152,5 +154,102 @@ final class AssistantMcpTest extends TestCase
         $this->deleteJson($path.'/connections/'.$id, [], $headers)->assertOk();
         $this->postJson('/api/mcp', $call, ['Authorization' => 'Bearer '.$renew['access_token']])->assertUnauthorized();
         $this->postJson('/api/mcp/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => $client, 'refresh_token' => $renew['refresh_token']])->assertBadRequest();
+    }
+
+    public function test_admin_areas_expand_without_expanding_legacy_grants_or_crossing_store_boundaries(): void
+    {
+        $user = User::createQuietly([
+            'first_name' => 'Panel', 'last_name' => 'Yöneticisi', 'activity_scope' => 'system_level',
+            'password' => 'local-password', 'status' => true,
+        ]);
+        foreach ([
+            PermissionKey::ADMIN_PRODUCTS_MANAGE, PermissionKey::ADMIN_STORE_LIST,
+            PermissionKey::ADMIN_CUSTOMER_MANAGEMENT_LIST, PermissionKey::ADMIN_PAYMENT_SETTINGS,
+            PermissionKey::ADMIN_ORDERS_ALL,
+        ] as $permission) {
+            $user->givePermissionTo(Permission::create(['name' => $permission->value, 'guard_name' => 'api']));
+        }
+
+        Schema::table('stores', function (Blueprint $table): void {
+            $table->string('slug')->nullable();
+            $table->string('status')->nullable();
+            $table->string('subscription_type')->nullable();
+            $table->string('fulfillment_model')->nullable();
+            $table->boolean('enable_saling')->default(true);
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::create('payment_gateways', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('slug');
+            $table->boolean('is_test_mode');
+            $table->boolean('status');
+            $table->text('auth_credentials');
+        });
+        DB::table('stores')->insert([['id' => 11, 'name' => 'Mağaza 11'], ['id' => 12, 'name' => 'Mağaza 12']]);
+        DB::table('payment_gateways')->insert([
+            'name' => 'Örnek ödeme sağlayıcısı', 'slug' => 'test', 'is_test_mode' => true, 'status' => true,
+            'auth_credentials' => 'test-degerini-ifsa-etme',
+        ]);
+
+        $scopes = Access::scopes($user);
+        $this->assertSame(['catalog:read', 'orders:read', 'sales:read', 'logistics:read', 'stores:read', 'customers:read', 'system:read'], $scopes);
+        $connection = [
+            'user_id' => $user->id, 'user_stamp' => Access::userStamp($user), 'store_id' => null,
+            'revoked_at' => null, 'expires_at' => now()->addDay()->timestamp,
+        ];
+        $tools = app(CatalogTools::class);
+        $old = Access::effective($connection + ['scopes' => ['catalog:read', 'orders:read']]);
+        $this->assertSame([], $old['areas']);
+        $this->assertNull($tools->call('yonetim_system', ['alan' => 'odeme_gecidi_durumlari'], $old + $connection));
+
+        $all = Access::effective($connection + ['scopes' => $scopes]);
+        $system = collect($tools->list($all['scopes'], $all['areas']))->firstWhere('name', 'yonetim_system');
+        $this->assertSame(['odeme_gecidi_durumlari'], $system['inputSchema']['properties']['alan']['enum']);
+        $payment = $tools->call('yonetim_system', ['alan' => 'odeme_gecidi_durumlari'], $all + $connection);
+        $this->assertStringNotContainsString('test-degerini-ifsa-etme', json_encode($payment, JSON_THROW_ON_ERROR));
+        $this->assertSame(['id', 'name', 'slug', 'is_test_mode', 'status'], array_keys((array) $payment['structuredContent']['kayitlar']->first()));
+
+        $stores = $tools->call('yonetim_stores', ['alan' => 'magazalar', 'limit' => 1], $all + $connection)['structuredContent'];
+        $this->assertSame(12, $stores['sonraki_imlec']);
+        $next = $tools->call('yonetim_stores', ['alan' => 'magazalar', 'onceki_id' => $stores['sonraki_imlec']], $all + $connection);
+        $this->assertSame(11, $next['structuredContent']['kayitlar']->sole()->id);
+
+        $restricted = array_replace($connection, ['store_id' => 11, 'scopes' => $scopes]);
+        $bounded = Access::effective($restricted) + $restricted;
+        $this->assertNotContains('system:read', $bounded['scopes']);
+        $this->assertNull($tools->call('yonetim_customers', ['alan' => 'musteri_kayit_durumu'], $bounded));
+        $this->assertTrue($tools->call('yonetim_stores', ['alan' => 'magazalar', 'magaza_id' => 12], $bounded)['isError']);
+        $this->assertSame(11, $tools->call('yonetim_stores', ['alan' => 'magazalar'], $bounded)['structuredContent']['kayitlar']->sole()->id);
+
+        $client = $this->postJson('/api/mcp/oauth/register', ['redirect_uris' => [self::CALLBACK]])->assertCreated()->json('client_id');
+        $verifier = str_repeat('v', 43);
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+        $authorize = $this->get('/api/mcp/oauth/authorize?'.http_build_query([
+            'response_type' => 'code', 'client_id' => $client, 'redirect_uri' => self::CALLBACK, 'state' => 'admin-consent',
+            'resource' => self::RESOURCE, 'code_challenge' => $challenge, 'code_challenge_method' => 'S256',
+        ]))->assertStatus(303);
+        parse_str(parse_url($authorize->headers->get('Location'), PHP_URL_QUERY), $flow);
+        $flow = $flow['istek'];
+        $cookie = $authorize->getCookie(OAuth::cookie($flow), false);
+        $this->withCredentials()->withUnencryptedCookie($cookie->getName(), $cookie->getValue());
+        $panelToken = $user->createToken('test-panel')->plainTextToken;
+        $redirect = $this->postJson('/api/v1/admin/assistant-mcp/requests/'.$flow, [
+            'allow' => true, 'scopes' => $scopes, 'days' => 7,
+        ], ['Authorization' => 'Bearer '.$panelToken, 'Origin' => self::PANEL])->assertOk()->json('redirect_uri');
+        parse_str(parse_url($redirect, PHP_URL_QUERY), $callback);
+        $tokens = $this->postJson('/api/mcp/oauth/token', [
+            'grant_type' => 'authorization_code', 'client_id' => $client, 'redirect_uri' => self::CALLBACK,
+            'code' => $callback['code'], 'code_verifier' => $verifier, 'resource' => self::RESOURCE,
+        ])->assertOk()->assertJsonPath('scope', implode(' ', $scopes))->json();
+        $rpc = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+            'params' => ['name' => 'yonetim_system', 'arguments' => ['alan' => 'odeme_gecidi_durumlari']]];
+        $auth = ['Authorization' => 'Bearer '.$tokens['access_token']];
+        $this->postJson('/api/mcp', $rpc, $auth)->assertJsonPath('result.structuredContent.kayitlar.0.name', 'Örnek ödeme sağlayıcısı');
+
+        $user->revokePermissionTo(PermissionKey::ADMIN_PAYMENT_SETTINGS->value);
+        $removed = Access::effective($connection + ['scopes' => $scopes]);
+        $this->assertNotContains('odeme_gecidi_durumlari', $removed['areas']);
+        $this->postJson('/api/mcp', $rpc, $auth)->assertJsonPath('error.code', -32602);
     }
 }

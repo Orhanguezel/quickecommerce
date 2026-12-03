@@ -47,11 +47,11 @@ final class ConnectionsController
     {
         $user = $this->user($request);
         $row = $store->read(fn (array $state) => $this->find($state, $connection, $user));
-        $effective = Access::forConnection($row);
+        $effective = Access::effective($row);
 
         return response()->json([
-            'active' => $effective !== [], 'scopes' => Access::describe($effective),
-            'tools' => array_column($tools->list($effective), 'name'),
+            'active' => $effective['scopes'] !== [], 'scopes' => Access::describe($effective['scopes']),
+            'tools' => array_column($tools->list($effective['scopes'], $effective['areas']), 'name'),
         ], 200, self::NO_CACHE);
     }
 

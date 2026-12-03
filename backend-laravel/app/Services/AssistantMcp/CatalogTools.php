@@ -13,7 +13,9 @@ final class CatalogTools
         'siparis_durum_ozeti' => ['orders:read', 'Son günlerdeki alt siparişleri durum ve ödeme durumuna göre sayar.'],
     ];
 
-    public function list(array $scopes): array
+    public function __construct(private AdminData $admin) {}
+
+    public function list(array $scopes, array $areas = []): array
     {
         $tools = [];
         foreach (self::TOOLS as $name => [$scope, $description]) {
@@ -31,20 +33,29 @@ final class CatalogTools
                 $schema['anyOf'] = [['required' => ['urun_id']], ['required' => ['sku']]];
             }
 
-            $security = [['type' => 'oauth2', 'scopes' => [$scope]]];
-            $tools[] = [
-                'name' => $name, 'description' => $description, 'inputSchema' => $schema,
-                'annotations' => ['readOnlyHint' => true, 'destructiveHint' => false, 'openWorldHint' => false],
-                'securitySchemes' => $security, '_meta' => ['securitySchemes' => $security],
-            ];
+            $tools[] = self::definition($name, $description, $scope, $schema);
         }
 
-        return $tools;
+        return [...$tools, ...$this->admin->tools($areas)];
+    }
+
+    public static function definition(string $name, string $description, string $scope, array $schema): array
+    {
+        $security = [['type' => 'oauth2', 'scopes' => [$scope]]];
+
+        return [
+            'name' => $name, 'description' => $description, 'inputSchema' => $schema,
+            'annotations' => ['readOnlyHint' => true, 'destructiveHint' => false, 'openWorldHint' => false],
+            'securitySchemes' => $security, '_meta' => ['securitySchemes' => $security],
+        ];
     }
 
     public function call(string $name, array $arguments, array $connection): ?array
     {
-        if (! isset(self::TOOLS[$name]) || ! in_array(self::TOOLS[$name][0], $connection['scopes'], true)) {
+        if (! isset(self::TOOLS[$name])) {
+            return $this->admin->call($name, $arguments, $connection);
+        }
+        if (! in_array(self::TOOLS[$name][0], $connection['scopes'], true)) {
             return null;
         }
         $limit = 'sometimes|integer|min:1|max:30';
@@ -55,7 +66,7 @@ final class CatalogTools
         };
         $validation = Validator::make($arguments, $rules);
         if ($validation->fails() || array_diff_key($arguments, $rules)) {
-            return ['isError' => true, 'content' => [['type' => 'text', 'text' => 'Parametreleri araç tanımına göre girin.']]];
+            return self::inputError('Parametreleri araç tanımına göre girin.');
         }
         $args = $validation->validated();
         $store = $connection['store_id'];
@@ -65,6 +76,16 @@ final class CatalogTools
             default => $this->orders($store, $args),
         };
 
+        return self::result($result);
+    }
+
+    public static function inputError(string $message): array
+    {
+        return ['isError' => true, 'content' => [['type' => 'text', 'text' => $message]]];
+    }
+
+    public static function result(array $result): array
+    {
         return [
             'content' => [['type' => 'text', 'text' => json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]],
             'structuredContent' => $result,

@@ -73,7 +73,7 @@ final class OAuthController
             'redirect_uri' => 'required|string|max:300',
             'state' => 'nullable|string|max:1024',
             'resource' => ['nullable', Rule::in([OAuth::resource()])],
-            'scope' => 'nullable|string|max:150',
+            'scope' => 'nullable|string|max:1024',
             'code_challenge' => ['required', 'regex:/^[A-Za-z0-9_-]{43}$/D'],
             'code_challenge_method' => 'required|in:S256',
         ]);
@@ -113,7 +113,7 @@ final class OAuthController
         $pending = $this->resolvePending($request, $flow, $oauth);
         $validated = $request->validate([
             'allow' => 'required|boolean',
-            'scopes' => 'required_if:allow,true|array|max:3',
+            'scopes' => 'required_if:allow,true|array|max:'.count(Access::SCOPES),
             'scopes.*' => ['string', 'distinct', Rule::in(array_keys(Access::SCOPES))],
             'days' => ['required_if:allow,true', 'integer', Rule::in(OAuth::DAYS)],
             'store_id' => 'nullable|integer|min:1',
@@ -123,6 +123,8 @@ final class OAuthController
         if ($validated['allow']) {
             abort_if(! $scopes || array_diff($scopes, array_intersect(Access::scopes($user), $pending['scopes'])), 403);
             abort_if($storeId !== null && (! Access::canSelectStore($user) || ! Store::whereKey($storeId)->exists()), 403);
+            $scopes = array_values(array_intersect($scopes, Access::scopes($user, $storeId)));
+            abort_if(! $scopes, 403, 'Seçilen mağaza için izin verilen bir kapsam bulunamadı.');
         }
 
         $redirect = $oauth->decide($flow, (string) $request->cookie(OAuth::cookie($flow)), $user, (bool) $validated['allow'], $scopes, (int) ($validated['days'] ?? 7), $storeId);
