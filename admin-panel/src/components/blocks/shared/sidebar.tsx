@@ -163,6 +163,12 @@ export const Sidebar = memo(({ setIsLoading }: any) => {
                   children: [],
                 },
                 {
+                  perm_title: "Asistan Bağlantıları",
+                  perm_name: "/admin/system-management/asistan",
+                  icon: "Settings2",
+                  children: [],
+                },
+                {
                   perm_title: "WhatsApp Business",
                   perm_name: "/admin/system-management/whatsapp",
                   icon: "MessageCircle",

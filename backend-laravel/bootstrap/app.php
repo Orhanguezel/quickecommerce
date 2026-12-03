@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('api')->prefix('api/v1')->group(base_path('routes/customer-api.php'));
             Route::middleware('api')->prefix('api/v1')->group(base_path('routes/deliveryman-api.php'));
             Route::middleware('web')->group(base_path('routes/web.php'));
+            require base_path('routes/assistant-mcp.php');
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
