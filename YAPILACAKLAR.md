@@ -4,6 +4,10 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
+## WhatsApp yapay zekâ asistanı
+
+- [X] 2026-12-03 — Kayıtlı WhatsApp Business hattında yeni yazılı müşteri mesajları için mağaza asistanı açıldı. Asistan mevcut talimatları, 10 aktif bilgi bankası kaydını ve ilgili WhatsApp konuşmasını kullanır. Temsilciye aktarım ve personel önceliği doğrulandı. Canlı OpenAI yanıtı ile 45 PHPUnit testi geçti. Son kontrolde etkinleştirmeden sonra yeni canlı müşteri mesajı yoktu. [PR #55](https://github.com/Orhanguezel/quickecommerce/pull/55).
+
 ## Ana sayfa WhatsApp Business düğmesi
 
 - [X] 2026-12-03 — Ana sayfanın sağ altına, kayıtlı WhatsApp Business hattı +90 232 332 06 90’ı açan düğme eklendi. Masaüstü ve 390 px mobil tarayıcıda bağlantı ile çerez ve kupon çubuğu boşlukları doğrulandı. [PR #54](https://github.com/Orhanguezel/quickecommerce/pull/54).
