@@ -12,13 +12,16 @@ import { useBaseService } from "@/modules/core/base.service";
 const apiPath = "/v1/admin/assistant-mcp";
 
 type Scope = { code: string; title: string; description: string };
-type Consent = { provider: string; scopes: Scope[]; stores: { id: number; name: string }[]; durations: number[] };
+type Consent = {
+  provider: string; scopes: Scope[]; stores: { id: number; name: string }[]; durations: number[];
+  preferred_scopes?: string[]; preferred_store_id?: number | null;
+};
 
 function ConsentForm({ data, flow }: { data: Consent; flow: string }) {
   const api = useBaseService(apiPath).getAxiosInstance();
-  const [selected, setSelected] = useState(data.scopes.map(scope => scope.code));
+  const [selected, setSelected] = useState(data.preferred_scopes ?? data.scopes.map(scope => scope.code));
   const [days, setDays] = useState(90);
-  const [storeId, setStoreId] = useState("");
+  const [storeId, setStoreId] = useState(data.preferred_store_id?.toString() ?? "");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -41,6 +44,7 @@ function ConsentForm({ data, flow }: { data: Consent; flow: string }) {
   return (
     <>
       <p className="text-sm text-muted-foreground"><strong className="text-foreground">{data.provider}</strong> Sportoonline hesabınıza erişmek istiyor. Erişim, seçtiğiniz kapsamlarla ve panel yetkinizle sınırlıdır.</p>
+      {data.preferred_scopes && <p className="rounded-md bg-muted p-3 text-sm">Panelde kaydettiğiniz kapsamlar seçili. Erişim vermeden önce seçimlerinizi kontrol edin.</p>}
       {data.stores.length > 0 && (
         <label className="grid gap-1.5 text-sm font-medium">
           Mağaza

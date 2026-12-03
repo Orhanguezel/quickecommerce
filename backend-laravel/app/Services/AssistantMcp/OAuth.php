@@ -83,6 +83,21 @@ final class OAuth
         return $this->store->read(fn (array $state) => $this->findPending($state, $id, $browser));
     }
 
+    public function scopePreference(array $request, User $user): array
+    {
+        $row = $this->store->read(fn (array $state) => $this->pendingScopeChange($state, $user->id, $request['client_id']));
+        if (! $row || ($row['store_id'] !== null && ! Access::canSelectStore($user))) {
+            return [];
+        }
+
+        return [
+            'preferred_scopes' => array_values(array_intersect(
+                $row['requested_scopes'], $request['scopes'], Access::scopes(Access::connectionOwner($row), $row['store_id']),
+            )),
+            'preferred_store_id' => $row['store_id'],
+        ];
+    }
+
     public function decide(string $id, string $browser, User $user, bool $allow, array $scopes, int $days, ?int $storeId): ?string
     {
         return $this->store->write(function (array &$state) use ($id, $browser, $user, $allow, $scopes, $days, $storeId): ?string {
@@ -139,6 +154,16 @@ final class OAuth
                 return null;
             }
             $connection['scopes'] = $allowed;
+            $connection['approved_scopes'] = $allowed;
+            $previous = $this->pendingScopeChange($state, $connection['user_id'], $connection['client_id'], $connection);
+            if ($previous) {
+                $id = $previous['id'];
+                $connection = array_replace($connection, array_intersect_key($previous, array_flip(['id', 'created_at', 'last_used_at', 'requests'])));
+                $connection['scope_updated_at'] = now()->timestamp;
+                foreach (['access', 'refresh'] as $type) {
+                    $state[$type] = array_filter($state[$type], fn (array $entry) => $entry['connection'] !== $id);
+                }
+            }
             $state['connections'][$connection['id']] = $connection;
 
             return $this->issue($state, $connection, $allowed);
@@ -153,9 +178,14 @@ final class OAuth
         $connection = $this->store->read(function (array $state) use ($token): ?array {
             $access = $state['access'][hash('sha256', $token)] ?? null;
 
-            return $access && $access['expires_at'] > now()->timestamp
+            $row = $access && $access['expires_at'] > now()->timestamp
                 ? ($state['connections'][$access['connection']] ?? null)
                 : null;
+            if ($row) {
+                $row['scopes'] = array_values(array_intersect($row['scopes'], $access['scopes'] ?? $row['approved_scopes'] ?? $row['scopes']));
+            }
+
+            return $row;
         });
         if (! $connection) {
             return null;
@@ -172,6 +202,17 @@ final class OAuth
         return $record && $record['expires_at'] > now()->timestamp
             && $browser !== '' && hash_equals($record['browser_hash'], hash('sha256', $browser))
             ? $record : null;
+    }
+
+    private function pendingScopeChange(array $state, int $userId, string $clientId, ?array $replacement = null): ?array
+    {
+        $rows = array_filter($state['connections'], fn (array $row) => $row['user_id'] === $userId
+            && $row['client_id'] === $clientId && ! $row['revoked_at'] && $row['expires_at'] > now()->timestamp
+            && is_array($row['requested_scopes'] ?? null)
+            && ($replacement === null || ($row['provider'] === $replacement['provider'] && $row['store_id'] === $replacement['store_id'])));
+        usort($rows, fn (array $a, array $b) => $b['scope_updated_at'] <=> $a['scope_updated_at']);
+
+        return $rows[0] ?? null;
     }
 
     private function refresh(array &$state, array $data): ?array
@@ -202,7 +243,7 @@ final class OAuth
         $refresh = 'sporto_refresh_'.ConnectionStore::secret();
         $expiresIn = min(3600, $connection['expires_at'] - now()->timestamp);
         $state['access'][hash('sha256', $access)] = [
-            'connection' => $connection['id'], 'expires_at' => now()->timestamp + $expiresIn,
+            'connection' => $connection['id'], 'expires_at' => now()->timestamp + $expiresIn, 'scopes' => $scopes,
         ];
         $state['refresh'][hash('sha256', $refresh)] = [
             'connection' => $connection['id'], 'expires_at' => $connection['expires_at'], 'used_at' => null,

@@ -2,24 +2,121 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, ExternalLink, Link2, ShieldCheck } from "lucide-react";
+import { isAxiosError } from "axios";
+import { BookOpen, Copy, Link2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBaseService } from "@/modules/core/base.service";
+import { Link } from "@/routing";
 
 const endpoint = "/v1/admin/assistant-mcp/connections";
 const key = ["assistant-connections"];
-const guideUrl = "https://sportoonline.com/dokumantasyon/chatgpt-mcp-baglantisi";
 const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" });
 
 type Scope = { code: string; title: string; description: string };
 type Connection = {
   id: string; provider: string; owner: string; owner_id: number; store: string; scopes: Scope[];
   created_at: number; expires_at: number; revoked_at: number | null; last_used_at: number | null; requests: number;
+  scope_confirmation_required: boolean;
 };
 type Management = { resource: string; scopes: Scope[]; can_manage_all: boolean; connections: Connection[] };
 type Check = { active: boolean; scopes: Scope[]; tools: string[] };
+type ScopeOption = Scope & { available: boolean; approved: boolean; active: boolean; selected: boolean };
+type ScopeOptions = { revision: string; scopes: ScopeOption[]; requires_confirmation: boolean };
 
 const format = (timestamp: number) => date.format(timestamp * 1000);
+
+function ScopeEditor({ connection, onSaved }: { connection: Connection; onSaved: () => void }) {
+  const api = useBaseService(endpoint).getAxiosInstance();
+  const path = `${endpoint}/${connection.id}/scopes`;
+  const query = useQuery({
+    queryKey: ["assistant-connection-scopes", connection.id],
+    queryFn: async () => (await api.get<ScopeOptions>(path)).data,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+
+  return (
+    <div className="grid gap-3 rounded-lg bg-muted/40 p-3 sm:p-4">
+      {query.isPending && <p role="status" className="text-sm">Kapsamlar yükleniyor…</p>}
+      {query.isError && <p role="alert" className="text-sm text-destructive">Kapsamlar yüklenemedi.</p>}
+      {query.data && <ScopeForm key={query.data.revision} data={query.data} path={path} connection={connection} onSaved={onSaved} />}
+    </div>
+  );
+}
+
+function ScopeForm({ data, path, connection, onSaved }: {
+  data: ScopeOptions; path: string; connection: Connection; onSaved: () => void;
+}) {
+  const api = useBaseService(endpoint).getAxiosInstance();
+  const cache = useQueryClient();
+  const [selected, setSelected] = useState(data.scopes.filter(scope => scope.selected).map(scope => scope.code));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [stale, setStale] = useState(false);
+  const changed = data.scopes.some(scope => scope.selected !== selected.includes(scope.code));
+  const needsApproval = data.scopes.some(scope => !scope.approved && selected.includes(scope.code));
+
+  async function save() {
+    if (!changed || busy || stale) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { data: updated } = await api.patch<ScopeOptions>(path, { revision: data.revision, scopes: selected });
+      cache.setQueryData(["assistant-connection-scopes", connection.id], updated);
+      onSaved();
+      void cache.invalidateQueries({ queryKey: key });
+    } catch (error) {
+      const conflicted = isAxiosError(error) && error.response?.status === 409;
+      setStale(conflicted);
+      setError(conflicted ? "Bağlantı bilgisi değişti. Güncel kapsamları açın ve seçiminizi tekrar yapın." : "Kapsamlar kaydedilemedi. Oturumunuzu ve panel yetkinizi kontrol edin.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="grid gap-3" onSubmit={event => { event.preventDefault(); void save(); }}>
+      <fieldset disabled={busy || stale} className="grid gap-3">
+        <legend className="mb-1 text-sm font-semibold">Okuma kapsamları</legend>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => setSelected(data.scopes.filter(scope => scope.available).map(scope => scope.code))}>Tümünü seç</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>Seçimi temizle</Button>
+        </div>
+        <div className="grid gap-2 md:grid-cols-2">
+          {data.scopes.map(scope => (
+            <label key={scope.code} className="flex items-start gap-3 rounded-md border bg-card p-3 has-[:disabled]:opacity-70">
+              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" disabled={!scope.available} checked={selected.includes(scope.code)} onChange={event => {
+                setSelected(event.target.checked ? [...selected, scope.code] : selected.filter(code => code !== scope.code));
+              }} />
+              <span className="grid gap-1 text-sm">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <strong>{scope.title}</strong>
+                  <span className={scope.active ? "text-xs font-medium text-primary" : "text-xs text-muted-foreground"}>
+                    {!scope.available ? "Rol izni yok" : scope.active ? "Etkin" : !scope.approved && selected.includes(scope.code) ? "Onay gerekli" : "Kapalı"}
+                  </span>
+                </span>
+                <span className="text-xs text-muted-foreground">{scope.description}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p className="text-sm text-muted-foreground">Kaldırdığınız kapsamların erişimi kaydettiğinizde kapanır.</p>
+      {needsApproval && <p className="rounded-md border bg-card px-3 py-2 text-sm">
+        {data.requires_confirmation ? "Yeni kapsamlar onay bekliyor." : "Yeni kapsamlar için onay gerekir."} Bağlantı sahibi {connection.provider} üzerinden yeniden bağlanıp erişimi onaylayabilir.
+      </p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" disabled={!changed || busy || stale}>{busy ? "Kaydediliyor…" : "Kapsamları kaydet"}</Button>
+        {stale && <Button type="button" size="sm" variant="outline" onClick={() => {
+          setStale(false);
+          setError("");
+          void cache.invalidateQueries({ queryKey: ["assistant-connection-scopes", connection.id] });
+        }}>Güncel kapsamları aç</Button>}
+      </div>
+    </form>
+  );
+}
 
 function ConnectionCard({ connection }: { connection: Connection }) {
   const api = useBaseService(endpoint).getAxiosInstance();
@@ -27,6 +124,8 @@ function ConnectionCard({ connection }: { connection: Connection }) {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [notice, setNotice] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [check, setCheck] = useState<Check>();
   const active = !connection.revoked_at && connection.expires_at * 1000 > Date.now();
 
@@ -70,11 +169,20 @@ function ConnectionCard({ connection }: { connection: Connection }) {
         <div><dt className="text-muted-foreground">Oluşturuldu</dt><dd>{format(connection.created_at)}</dd></div>
         <div><dt className="text-muted-foreground">Bitiş</dt><dd>{format(connection.expires_at)}</dd></div>
       </dl>
-      <div className="flex flex-wrap gap-2">{connection.scopes.map(scope => <span className="rounded-md border px-2 py-1 text-xs" key={scope.code}>{scope.title}</span>)}</div>
       <div className="flex flex-wrap gap-2">
+        {connection.scopes.map(scope => <span className="rounded-md border px-2 py-1 text-xs" key={scope.code}>{scope.title}</span>)}
+        {connection.scopes.length === 0 && <span className="text-sm text-muted-foreground">Etkin kapsam yok</span>}
+        {active && connection.scope_confirmation_required && <span className="rounded-md border bg-muted px-2 py-1 text-xs">Yeni kapsamlar onay bekliyor</span>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {active && <Button type="button" size="sm" variant="outline" aria-expanded={editing} onClick={() => { setEditing(!editing); setSaved(false); }}>
+          {editing ? "Kapsamları kapat" : "Kapsamları düzenle"}
+        </Button>}
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void test()}>Bağlantıyı test et</Button>
         {active && <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setConfirm(true)}>Kaldır</Button>}
       </div>
+      {active && editing && <ScopeEditor connection={connection} onSaved={() => { setSaved(true); setCheck(undefined); }} />}
+      {active && saved && <p role="status" className="text-sm text-primary">Kapsamlar kaydedildi.</p>}
       {confirm && <div className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
         <span>Bu asistan bağlantısının erişimini iptal et.</span>
         <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => void revoke()}>Erişimi iptal et</Button>
@@ -111,7 +219,7 @@ export default function AssistantConnectionsPage() {
         <h1 className="flex items-center gap-2 text-xl font-semibold"><Link2 aria-hidden className="size-5" />Asistan bağlantıları</h1>
         <p className="text-sm text-muted-foreground">ChatGPT ve Claude bağlantılarının erişimini, son kullanımını ve bitiş tarihini yönetebilirsiniz.</p>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline"><a href={guideUrl} target="_blank" rel="noreferrer">Nasıl bağlanır? <ExternalLink aria-hidden className="size-4" /></a></Button>
+          <Button asChild variant="outline"><Link href="/admin/system-management/asistan/dokumantasyon"><BookOpen aria-hidden className="size-4" />Kurulum rehberi</Link></Button>
         </div>
         {data && (
           <div className="grid gap-2 rounded-lg bg-muted p-4">

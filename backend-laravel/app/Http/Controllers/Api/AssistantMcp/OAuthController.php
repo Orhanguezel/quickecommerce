@@ -22,7 +22,7 @@ final class OAuthController
         return response()->json([
             'resource' => OAuth::resource(), 'authorization_servers' => [OAuth::issuer()],
             'scopes_supported' => array_keys(Access::SCOPES), 'bearer_methods_supported' => ['header'],
-            'resource_documentation' => OAuth::issuer().'/dokumantasyon/chatgpt-mcp-baglantisi',
+            'resource_documentation' => config('assistant_mcp.panel').'/tr/admin/system-management/asistan/dokumantasyon',
         ]);
     }
 
@@ -104,7 +104,7 @@ final class OAuthController
         return response()->json([
             'provider' => OAuth::provider($pending['redirect_uri']),
             'scopes' => Access::describe($allowed), 'stores' => $stores, 'durations' => OAuth::DAYS,
-        ], 200, self::NO_CACHE);
+        ] + $oauth->scopePreference($pending, $user), 200, self::NO_CACHE);
     }
 
     public function decision(Request $request, string $flow, OAuth $oauth): JsonResponse
