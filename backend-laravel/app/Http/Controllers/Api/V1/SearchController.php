@@ -155,28 +155,16 @@ class SearchController extends Controller
         $payload = Cache::remember($cacheKey, now()->addMinutes(10), function () use ($q, $limit, $normalizer) {
             // Cok kelimeli sorgu: "whey izole cikolata" -> her token AND'lenir.
             // Tek LIKE '%whole query%' bitisik olmayan eslesmeleri kaciriyordu.
-            $tokens = app(\App\Services\SearchNormalizer::class)->expandedTokens($q);
+            $tokens = $normalizer->expandedTokens($q);
             if (empty($tokens)) {
                 $tokens = [[$q]];
             }
-
-            $applyTokens = function ($query, string $column) use ($tokens) {
-                foreach ($tokens as $alternatives) {
-                    $query->where(function ($nested) use ($column, $alternatives) {
-                        foreach ($alternatives as $alternative) {
-                            $nested->orWhere($column, 'like', '%' . $alternative . '%');
-                        }
-                    });
-                }
-
-                return $query;
-            };
 
             // Prefix eslesmesi > kelime basi eslesmesi > govdede eslesme
             $prefixOrder = "CASE WHEN search_text LIKE ? THEN 0 WHEN search_text LIKE ? THEN 1 ELSE 2 END";
             $prefixBindings = [$q . '%', '% ' . $q . '%'];
 
-            $products = $applyTokens(Product::publiclySellable(), 'search_text')
+            $products = $normalizer->filterProducts(Product::publiclySellable(), $tokens)
                 ->select('id', 'name', 'slug', 'image')
                 ->orderByRaw($prefixOrder, $prefixBindings)
                 ->orderBy('order_count', 'desc')
@@ -192,7 +180,7 @@ class SearchController extends Controller
                 });
 
             // Kelime tamamlama havuzu: eslesen urun adlarindan n-gram cikarilir.
-            $namePool = $applyTokens(Product::publiclySellable(), 'search_text')
+            $namePool = $normalizer->filterProducts(Product::publiclySellable(), $tokens)
                 ->orderByRaw($prefixOrder, $prefixBindings)
                 ->orderBy('order_count', 'desc')
                 ->limit(150)

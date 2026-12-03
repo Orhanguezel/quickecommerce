@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -80,6 +81,19 @@ class SearchNormalizer
             $product->meta_keywords ?? null,
             $product->slug ?? null,
         ]))), 0, 4000);
+    }
+
+    public function filterProducts(Builder $query, array $tokens): Builder
+    {
+        foreach ($tokens as $alternatives) {
+            $query->where(function (Builder $matches) use ($alternatives) {
+                foreach ($alternatives as $alternative) {
+                    $matches->orWhere('products.search_text', 'like', '%'.$alternative.'%');
+                }
+            });
+        }
+
+        return $query;
     }
 
     public function forgetVocabulary(): void

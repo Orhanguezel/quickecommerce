@@ -520,6 +520,104 @@ class WhatsappTest extends TestCase
         $this->assertSame('accepted', $row->fresh()->status);
     }
 
+    public function test_whatsapp_catalog_answers_and_followups_use_live_stock_without_a_model_call(): void
+    {
+        $this->connection();
+        $this->enableAiReplies();
+        config(['app.frontend_url' => 'https://sportoonline.com']);
+        $schema = DB::connection()->getSchemaBuilder();
+        $schema->create('stores', function ($table) {
+            $table->id();
+            $table->boolean('status');
+            $table->string('subscription_type');
+            $table->timestamp('sales_suspended_at')->nullable();
+            $table->softDeletes();
+        });
+        $schema->create('store_subscriptions', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('store_id');
+            $table->boolean('status');
+            $table->date('expire_date');
+            $table->unsignedInteger('order_limit');
+            $table->softDeletes();
+        });
+        $schema->create('products', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('store_id');
+            $table->string('name');
+            $table->string('slug');
+            $table->string('status');
+            $table->string('image');
+            $table->text('search_text');
+            $table->unsignedInteger('order_count')->default(0);
+            $table->softDeletes();
+        });
+        $schema->create('product_variants', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('product_id');
+            $table->boolean('status');
+            $table->unsignedInteger('stock_quantity');
+            $table->decimal('price');
+            $table->decimal('special_price')->nullable();
+            $table->softDeletes();
+        });
+        $schema->create('currencies', function ($table) {
+            $table->id();
+            $table->string('code');
+            $table->boolean('is_default');
+            $table->boolean('status');
+        });
+        DB::table('stores')->insert(['id' => 1, 'status' => true, 'subscription_type' => 'commission']);
+        DB::table('currencies')->insert(['code' => 'TRY', 'is_default' => true, 'status' => true]);
+        $products = [
+            [1, 'Mecitefendi Biberiye Şampuanı 400ml', 'mecitefendi-biberiye-Şampuanı', 'approved', 'mecitefendi biberiye sampuani 400ml', 5],
+            [2, 'Stokta Olmayan Biberiye Şampuanı', 'stoksuz', 'approved', 'biberiye sampuani', 0],
+            [3, 'Onaysız Biberiye Şampuanı', 'onaysiz', 'pending', 'biberiye sampuani', 9],
+            [4, 'Lavanta Sabunu', 'lavanta-sabunu', 'approved', 'lavanta sabunu biberiye sampuani ile birlikte', 9],
+        ];
+        foreach ($products as [$id, $name, $slug, $status, $searchText, $stock]) {
+            DB::table('products')->insert([
+                'id' => $id, 'name' => $name, 'slug' => $slug, 'status' => $status, 'search_text' => $searchText,
+                'store_id' => 1, 'image' => 'example.png',
+            ]);
+            DB::table('product_variants')->insert([
+                'product_id' => $id, 'status' => true, 'stock_quantity' => $stock, 'price' => 299, 'special_price' => 249.90,
+            ]);
+        }
+        Http::fake(['graph.facebook.com/*' => Http::sequence()
+            ->push(['messages' => [['id' => 'wamid.catalog-answer']]])
+            ->push(['messages' => [['id' => 'wamid.catalog-price']]])
+            ->push(['messages' => [['id' => 'wamid.catalog-empty']]])]);
+
+        $this->inboundAiText('wamid.catalog-question', 'biberiye sampuani var mi');
+        $this->travel(4)->seconds();
+        app(WhatsappSender::class)->send(WhatsappMessage::where('event_type', 'ai_reply')->sole()->id);
+        $link = 'https://sportoonline.com/tr/urun/mecitefendi-biberiye-%C5%9Eampuan%C4%B1';
+        Http::assertSent(fn ($call) => $call['context']['message_id'] === 'wamid.catalog-question'
+            && str_contains($call['text']['body'], "Mecitefendi Biberiye Şampuanı 400ml\n{$link}")
+            && !str_contains($call['text']['body'], 'lavanta-sabunu')
+            && !str_contains($call['text']['body'], 'stoksuz')
+            && !str_contains($call['text']['body'], 'onaysiz'));
+
+        $this->travel(7)->seconds();
+        $this->inboundAiText('wamid.catalog-price-question', 'Peki fiyatı ne kadar?');
+        $this->travel(4)->seconds();
+        app(WhatsappSender::class)->send(WhatsappMessage::where('event_type', 'ai_reply')->where('status', 'pending')->sole()->id);
+        Http::assertSent(fn ($call) => $call['context']['message_id'] === 'wamid.catalog-price-question'
+            && str_contains($call['text']['body'], "Katalog fiyatı 249,90 TL.\n{$link}"));
+
+        DB::table('product_variants')->where('product_id', 1)->update(['stock_quantity' => 0]);
+        $this->travel(7)->seconds();
+        $this->inboundAiText('wamid.catalog-empty-question', 'Biberiye şampuanı var mı?');
+        $this->travel(4)->seconds();
+        app(WhatsappSender::class)->send(WhatsappMessage::where('event_type', 'ai_reply')->where('status', 'pending')->sole()->id);
+        Http::assertSent(fn ($call) => $call['context']['message_id'] === 'wamid.catalog-empty-question'
+            && str_contains($call['text']['body'], 'satışta bir eşleşme bulamadım')
+            && str_contains($call['text']['body'], 'https://sportoonline.com/tr/ara?q=biberiye%20sampuani')
+            && !str_contains($call['text']['body'], 'wa.me'));
+        Http::assertSentCount(3);
+    }
+
     public function test_whatsapp_ai_cancels_a_prepared_job_if_staff_takes_over(): void
     {
         $connection = $this->connection();

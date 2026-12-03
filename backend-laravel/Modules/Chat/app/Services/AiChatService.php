@@ -139,7 +139,8 @@ class AiChatService
 
     public function answerForWhatsapp(string $message, array $history): ?string
     {
-        $system = $this->buildSystemPrompt('tr', null, $message, false, false);
+        $system = $this->buildSystemPrompt('tr', null, $message, false, false, includeProductContext: false);
+        $storeUrl = rtrim((string) config('app.frontend_url'), '/');
         $system .= "\n\nWhatsApp: Sportoonline mağazasının yapay zekâ destek asistanısın."
             . " Müşterinin dilinde kısa, açıklayıcı ve doğrulanmış bir yanıt ver."
             . " Yalnızca Sportoonline ve müşteri desteği konularında yardımcı ol."
@@ -148,7 +149,10 @@ class AiChatService
             . " Şifre, doğrulama kodu, kart, kimlik veya adres isteme. İşlem yaptığını veya insana bağladığını söyleme."
             . " Kişiye özel sipariş incelemesi gerekiyorsa, bilgi yetersizse veya insan desteği isteniyorsa yalnızca [INSAN_DESTEGI] yaz."
             . " Bilgi verebildiğinde soruyu doğrudan yanıtla ve temsilci yönlendirmesi ekleme."
-            . " Yalnızca bağlamdaki doğrulanmış Sportoonline bağlantılarını paylaş.";
+            . " Yalnızca bağlamdaki doğrulanmış Sportoonline bağlantılarını paylaş. Konuyla ilgiliyse şu sayfalardan uygun olanı ekle:"
+            . " iade koşulları {$storeUrl}/tr/iade-politikasi, kargo koşulları {$storeUrl}/tr/kargo-politikasi,"
+            . " müşterinin kendi siparişleri {$storeUrl}/tr/siparislerim."
+            . " Bilgi bankasında bir koşul yer almıyorsa tutar, süre veya istisna tahmin etme; ilgili politika sayfasını paylaş.";
 
         $messages = [
             ['role' => 'system', 'content' => $system],
@@ -280,7 +284,8 @@ class AiChatService
         ?int $customerId,
         string $userMessage,
         bool $supportRequested,
-        bool $supportNotified
+        bool $supportNotified,
+        bool $includeProductContext = true,
     ): string
     {
         $parts = [];
@@ -300,7 +305,7 @@ class AiChatService
         }
 
         // Product context (search for relevant products based on user message)
-        $productContext = $this->buildProductContext($userMessage, $locale);
+        $productContext = $includeProductContext ? $this->buildProductContext($userMessage, $locale) : '';
         if ($productContext) {
             $parts[] = "== İlgili Ürünler / Related Products ==\n" . $productContext;
         }
