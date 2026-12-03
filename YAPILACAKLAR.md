@@ -47,6 +47,8 @@
 
 ## WhatsApp Business müşteri bildirimleri — 2026-11-08
 
+- [X] 2026-12-03 — Ödeme onayı canlıda Meta’nın onaylı Türkçe Utility şablonuna (`sportoonline_payment_confirmed_v2`) bağlandı. Paneldeki “Ödeme onayı · Onaylı” durumu ve örnek siparişin pilot önizlemesi doğrulandı. 45 WhatsApp testi ve 225 doğrulama geçti. [PR #62](https://github.com/Orhanguezel/quickecommerce/pull/62).
+
 - [X] 2026-12-02 — Kapıda ödeme, kargo, teslimat, iptal ve iade bildirimleri Meta’daki beş onaylı Türkçe şablona uyarlandı. Başlık görseli ve eski sipariş bağlantısı canlıda açıldı. Meta eşitlemesi, beş pilot önizlemesi ve 45 PHPUnit testi geçti. [PR #51](https://github.com/Orhanguezel/quickecommerce/pull/51).
 - [~] Gerçek pilot teslimatı ve otomatik olay seçimi bekliyor. Ödeme onayı ile destek takibi için Meta şablonları eksik.
 

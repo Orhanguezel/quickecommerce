@@ -14,7 +14,7 @@ return [
     'ai_support_admin_template' => 'sportoonline_ai_support_admin_v1',
     'ai_replies_since' => env('WHATSAPP_AI_REPLIES_SINCE'),
     'events' => [
-        'payment_confirmed' => ['template' => 'sportoonline_payment_confirmed_v1', 'parameters' => 3, 'ttl_hours' => 24],
+        'payment_confirmed' => ['template' => 'sportoonline_payment_confirmed_v2', 'parameters' => 3, 'ttl_hours' => 24],
         'cod_order_accepted' => [
             'template' => 'sportoonline_cod_order_received_v1', 'parameters' => 1, 'ttl_hours' => 24, 'image_header' => true,
             'button_label' => 'Siparişlerimi Gör',
