@@ -6,6 +6,8 @@
 
 ## Asistan bağlantıları
 
+- [X] 2026-12-03 — Paneldeki ChatGPT kurulum rehberine beş adım, dört referans görseli, Sportoonline form değerleri ve 10 KB altı PNG simgesi eklendi. Görseller yetkili rehber yanıtında sunuluyor. Masaüstü ve 390 px mobil panelde görseller, sunucu adresini kopyalama ve simge indirme doğrulandı. [PR #67](https://github.com/Orhanguezel/quickecommerce/pull/67).
+
 - [X] 2026-12-03 — ChatGPT ve Claude kurulum rehberi yönetici paneline taşındı. Eski halka açık adres panele yönleniyor ve ekran görüntüsü yalnız yetkili rehber yanıtında bulunuyor. Bağlantı kartındaki 16 okuma kapsamı onay kutularıyla düzenlenebiliyor. Kaldırılan kapsam hemen kapanıyor ve ilk kez eklenen kapsam bağlantı sahibinin OAuth onayını bekliyor. 49 PHPUnit testi geçti ve mevcut canlı MCP bağlantısı doğrulandı. [PR #66](https://github.com/Orhanguezel/quickecommerce/pull/66).
 
 - [X] 2026-12-03 — Yönetici MCP bağlantı onayı 3 kapsamdan 16 okuma kapsamına genişletildi. Canlı şemada 55 yeni yönetim sorgusu ve her iki etkin yöneticinin kapsam uygunluğu doğrulandı. Önceki bağlantılar genişletilmiş kapsam için yeniden onay verir. [PR #65](https://github.com/Orhanguezel/quickecommerce/pull/65).
