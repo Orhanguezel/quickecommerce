@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Whatsapp;
 use App\Http\Controllers\Api\V1\Controller;
 use App\Models\WhatsappConnection;
 use App\Models\WhatsappMessage;
+use App\Services\Whatsapp\WhatsappAiReply;
 use App\Services\Whatsapp\WhatsappConsentService;
 use App\Services\Whatsapp\WhatsappFollowup;
 use App\Services\Whatsapp\WhatsappMessageRecorder;
@@ -29,6 +30,7 @@ final class InboxController extends Controller
                 && ($connection->health['messaging_status'] ?? null) === 'AVAILABLE'
                 && $connection->checked_at?->gte(now()->subMinutes(config('whatsapp.health_ttl_minutes')))),
             'phone' => $connection->health['display_phone_number'] ?? null,
+            'ai_replies_enabled' => (bool) ($connection?->enabled && WhatsappAiReply::enabled()),
         ]);
     }
 

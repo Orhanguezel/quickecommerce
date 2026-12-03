@@ -92,7 +92,7 @@ final class WhatsappWebhookProcessor
                         $body = mb_strtoupper(trim($incoming['text']['body'] ?? ''), 'UTF-8');
                         if (in_array($body, ['STOP', 'DUR', 'İPTAL', 'IPTAL', 'ABONELİKTEN ÇIK', 'ABONELIKTEN CIK'], true)) {
                             app(WhatsappConsentService::class)->optOut($phone, 'inbound');
-                        } else {
+                        } elseif (! app(WhatsappAiReply::class)->record($c, $m)) {
                             $this->autoReply($c, $m);
                         }
                     }
