@@ -5,6 +5,7 @@ use App\Models\DeliveryMan;
 use App\Models\Order;
 use App\Models\SettingOption;
 use App\Models\CouponLine;
+use App\Services\AbandonedCartRecoveryOffer;
 use App\Models\Media;
 use App\Models\Store;
 use App\Models\Translation;
@@ -823,7 +824,8 @@ if (!function_exists('couponUsedByCustomer')) {
 
 function applyCoupon(string $couponCode, float $orderAmount, ?int $customerId = null): array
 {
-    $coupon = CouponLine::with('coupon')->where('coupon_code', $couponCode)->first();
+    $coupon = CouponLine::with('coupon')->where('coupon_code', $couponCode)
+        ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE)->first();
 
     if (!$coupon) {
         return [
@@ -910,10 +912,14 @@ function applyCoupon(string $couponCode, float $orderAmount, ?int $customerId = 
     $discountAmount = min($discountAmount, $orderAmount);
     $finalOrderAmount = $orderAmount - $discountAmount;
 
-    // Update usage stats (optional, could also be deferred until after order success)
-    $coupon->increment('usage_count');
-    if ($coupon->usage_limit) {
-        $coupon->decrement('usage_limit');
+    if ($coupon->usage_limit === null) {
+        $coupon->increment('usage_count');
+    } elseif (! CouponLine::query()->whereKey($coupon->id)->where('usage_limit', '>', 0)
+        ->decrement('usage_limit', 1, ['usage_count' => DB::raw('usage_count + 1')])) {
+        return [
+            'success' => false,
+            'message' => 'Coupon usage limit reached.',
+        ];
     }
 
     return [
@@ -931,7 +937,8 @@ if (!function_exists('checkCoupon')) {
     function checkCoupon($couponCode, $subTotal)
     {
         // Retrieve the coupon by the provided coupon code
-        $coupon = CouponLine::where('coupon_code', $couponCode)->first();
+        $coupon = CouponLine::where('coupon_code', $couponCode)
+            ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE)->first();
         // Handle the case where the coupon is not found
         if (!$coupon) {
             return [];

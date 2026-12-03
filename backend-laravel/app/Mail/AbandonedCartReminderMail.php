@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Http\Controllers\Api\V1\AbandonedCartController;
 use App\Models\AbandonedCart;
+use App\Models\CouponLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
@@ -11,13 +12,7 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Reminder email for a cart the user left without checking out.
  *
- * One Mailable class handles all 3 stages — subject, urgency copy and
- * optional incentive (coupon) change depending on $stage.
- *
- * Stage rules:
- *   1 → sent 1 hour after abandonment, no coupon, gentle reminder.
- *   2 → 24 hours after, includes a %10 coupon.
- *   3 → 48 hours after, last reminder, larger %15 coupon + urgency language.
+ * The final reminder can include a private recovery offer.
  */
 class AbandonedCartReminderMail extends Mailable
 {
@@ -25,8 +20,7 @@ class AbandonedCartReminderMail extends Mailable
 
     public AbandonedCart $cart;
     public int $stage;
-    public ?string $couponCode;
-    public ?int $couponDiscountPercent;
+    public ?CouponLine $offer;
     public string $unsubscribeUrl;
     public string $cartUrl;
 
@@ -34,13 +28,11 @@ class AbandonedCartReminderMail extends Mailable
         AbandonedCart $cart,
         int $stage,
         string $siteUrl,
-        ?string $couponCode = null,
-        ?int $couponDiscountPercent = null
+        ?CouponLine $offer = null
     ) {
         $this->cart = $cart;
         $this->stage = max(1, min(3, $stage));
-        $this->couponCode = $couponCode;
-        $this->couponDiscountPercent = $couponDiscountPercent;
+        $this->offer = $this->stage === 3 ? $offer : null;
 
         $locale = $cart->locale ?: 'tr';
         $token = AbandonedCartController::unsubscribeToken($cart->id);
@@ -55,11 +47,9 @@ class AbandonedCartReminderMail extends Mailable
     {
         $subject = match ($this->stage) {
             1 => __('Sepetinizde ürünler sizi bekliyor'),
-            2 => $this->couponCode
-                ? __('Sepetiniz için özel bir indirim kazandınız!')
-                : __('Sepetinizdeki ürünlere tekrar göz atın'),
-            3 => $this->couponCode
-                ? __('Son hatırlatma: sepet avantajınızı kaçırmayın')
+            2 => __('Sepetinizdeki ürünlere tekrar göz atın'),
+            3 => $this->offer
+                ? __('Son hatırlatma: sepetinize %5 indirim')
                 : __('Son hatırlatma: ürünleriniz hâlâ sepetinizde'),
             default => __('Sepetinizde ürünler sizi bekliyor'),
         };
@@ -70,8 +60,7 @@ class AbandonedCartReminderMail extends Mailable
                 'cart'                   => $this->cart,
                 'items'                  => $this->cart->items_snapshot ?? [],
                 'stage'                  => $this->stage,
-                'couponCode'             => $this->couponCode,
-                'couponDiscountPercent'  => $this->couponDiscountPercent,
+                'offer'                  => $this->offer,
                 'cartUrl'                => $this->cartUrl,
                 'unsubscribeUrl'         => $this->unsubscribeUrl,
                 'variant'               => $this->cart->recovery_variant ?: 'message_a',

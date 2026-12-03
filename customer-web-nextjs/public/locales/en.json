@@ -344,11 +344,6 @@
     "coupon_unlocked": "{discount} off coupon ready!",
     "copy": "Copy",
     "copied": "Copied",
-    "exit_intent_title": "Leaving already?",
-    "exit_intent_subtitle": "Here's a special {discount} off coupon just for you!",
-    "exit_intent_code_label": "COUPON CODE",
-    "exit_intent_continue": "Continue Shopping",
-    "exit_intent_dismiss": "No thanks",
     "stock_urgency": "Only {count} left!",
     "currency": "$"
   },

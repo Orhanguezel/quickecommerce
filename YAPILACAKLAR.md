@@ -4,6 +4,10 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
+## Terk edilen sepetler
+
+- [X] 2026-12-03 — Mağazadan çıkışta gösterilen %5 teklif kaldırıldı ve ortak AYRILMA5 kodu ödeme adımında kapatıldı. Üçüncü geri kazanım e-postası, uygun müşteriye 7 gün geçerli ve tek kullanımlık %5 kodu sunuyor. Panelde sipariş numarası, ödeme durumu ve detay bağlantısı görünüyor. Önceki 152 geri kazanım işaretinin 44'ü ödenmiş ve geçerli bir siparişle doğrulandı. Mağaza ve panel sürümleri canlıda, masaüstü ve 390 px mobil tarayıcı kontrolleri geçti. 52 PHPUnit testi geçti. Son kontrolde gönderime uygun sepet bulunmadı. [PR #56](https://github.com/Orhanguezel/quickecommerce/pull/56).
+
 ## WhatsApp yapay zekâ asistanı
 
 - [X] 2026-12-03 — Kayıtlı WhatsApp Business hattında yeni yazılı müşteri mesajları için mağaza asistanı açıldı. Asistan mevcut talimatları, 10 aktif bilgi bankası kaydını ve ilgili WhatsApp konuşmasını kullanır. Temsilciye aktarım ve personel önceliği doğrulandı. Canlı OpenAI yanıtı ile 45 PHPUnit testi geçti. Son kontrolde etkinleştirmeden sonra yeni canlı müşteri mesajı yoktu. [PR #55](https://github.com/Orhanguezel/quickecommerce/pull/55).

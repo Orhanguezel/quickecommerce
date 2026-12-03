@@ -138,6 +138,8 @@ class OrderService
                     }
                 }
             }
+            DB::beginTransaction();
+
             // calculate order coupon
             $coupon_data = [
                 'success' => false,
@@ -162,8 +164,6 @@ class OrderService
             // When order_include_tax_amount is true, prices are KDV dahil (tax included in price)
             // so we should NOT add tax on top
             $tax_disabled = (bool) $system_commission->order_include_tax_amount;
-
-            DB::beginTransaction();
 
 
             $order_master = OrderMaster::create([
@@ -415,11 +415,13 @@ class OrderService
                     // find the product
                     $product = Product::with('variants', 'store', 'flashSaleProduct', 'flashSale')->find($itemData['product_id']);
                     if (!$this->isPurchasableProduct($product)) {
+                        DB::rollBack();
                         return false;
                     }
                     // Validate product variant
                     $variant = ProductVariant::where('id', $itemData['variant_id'])->where('product_id', $product->id)->first();
                     if (!$this->isPurchasableVariant($variant)) {
+                        DB::rollBack();
                         return false;
                     }
 
@@ -431,6 +433,7 @@ class OrderService
                     if (!empty($variant) && isset($variant->price)) {
                         $basePrice = ($variant->special_price > 0) ? $variant->special_price : $variant->price;
                         if ((float) $basePrice <= 0) {
+                            DB::rollBack();
                             return false;
                         }
                     }
