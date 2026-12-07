@@ -4,6 +4,7 @@ namespace App\Services\AssistantMcp;
 
 use App\Enums\PermissionKey as Permission;
 use App\Models\User;
+use App\Services\GrowthJournal\Access as GrowthAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -125,6 +126,11 @@ final class AdminData
             ['status', 'support_notified_at', 'created_at', 'updated_at']],
         'asistan_bilgi_bankasi_durumu' => ['channels:read', Permission::ADMIN_CHAT_SETTINGS, 'ai_chat_knowledge',
             ['category', 'is_active', 'sort_order', 'updated_at']],
+
+        'buyume_gorevleri' => ['growth:read', GrowthAccess::PERMISSION, 'growth_tasks',
+            ['title', 'owner', 'status', 'due_date', 'done_date', 'created_at']],
+        'buyume_hikayeleri' => ['growth:read', GrowthAccess::PERMISSION, 'growth_stories',
+            ['title', 'entry_date', 'kind', 'task_id']],
     ];
 
     public static function allowed(User $user, ?int $store): array
@@ -139,7 +145,9 @@ final class AdminData
             $requirements = is_array($dataset[1]) ? $dataset[1] : [$dataset[1]];
             foreach ($requirements as $permission) {
                 $permission = $permission instanceof Permission ? $permission->value : $permission;
-                $permissionChecks[$permission] ??= $user->can($permission);
+                $permissionChecks[$permission] ??= $permission === GrowthAccess::PERMISSION
+                    ? GrowthAccess::for($user)['view']
+                    : $user->can($permission);
                 if (! $permissionChecks[$permission]) {
                     continue 2;
                 }

@@ -36,7 +36,7 @@ final class WriteTools
 
     public function call(string $name, array $arguments, array $connection): ?array
     {
-        if (! str_starts_with($name, 'yaz_') || ! config('assistant_mcp.writes_enabled', false)) {
+        if (! str_starts_with($name, 'yaz_')) {
             return null;
         }
 
@@ -59,13 +59,12 @@ final class WriteTools
 
     private function registered(): array
     {
-        if (! config('assistant_mcp.writes_enabled', false)) {
-            return [];
-        }
-
         $tools = [];
+        $enabled = config('assistant_mcp.writes_enabled', false);
+        $exceptions = config('assistant_mcp.independent_write_tools', []);
         foreach (app()->tagged(WriteTool::class) as $tool) {
-            if ($tool instanceof WriteTool && strstr($tool->scope(), ':') === ':write'
+            if ($tool instanceof WriteTool && ($enabled || in_array($tool->name(), $exceptions, true))
+                && strstr($tool->scope(), ':') === ':write'
                 && isset(Access::SCOPES[strstr($tool->scope(), ':', true).':read'])) {
                 $tools['yaz_'.$tool->name()] = $tool;
             }

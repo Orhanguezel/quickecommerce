@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\Admin\CustomerManageController as AdminCustomerM
 use App\Http\Controllers\Api\V1\Admin\DepartmentManageController;
 use App\Http\Controllers\Api\V1\Admin\EmailSettingsController;
 use App\Http\Controllers\Api\V1\Admin\EmailTemplateManageController;
+use App\Http\Controllers\Api\V1\Admin\GrowthJournalController;
 use App\Http\Controllers\Api\V1\Admin\PagesManageController;
 use App\Http\Controllers\Api\V1\Admin\ThemeManageController;
 use App\Http\Controllers\Api\V1\DynamicFieldsManageController;
@@ -86,6 +87,21 @@ Route::group(['namespace' => 'Api\V1', 'middleware' => ['auth:sanctum']], functi
 
     /* --------------------- Admin route start ------------------------- */
     Route::group(['prefix' => 'admin/'], function () {
+        Route::prefix('buyume')->middleware('throttle:90,1')->group(function () {
+            Route::get('yetkiler', [GrowthJournalController::class, 'permissions']);
+            Route::get('gorevler', [GrowthJournalController::class, 'tasks']);
+            Route::post('gorevler', [GrowthJournalController::class, 'createTask']);
+            Route::patch('gorevler/{id}', [GrowthJournalController::class, 'updateTask'])->whereNumber('id');
+            Route::post('gorevler/{id}/durum', [GrowthJournalController::class, 'status'])->whereNumber('id');
+            Route::delete('gorevler/{id}', [GrowthJournalController::class, 'deleteTask'])->whereNumber('id');
+            Route::get('hikayeler', [GrowthJournalController::class, 'stories']);
+            Route::post('hikayeler', [GrowthJournalController::class, 'createStory']);
+            Route::patch('hikayeler/{id}', [GrowthJournalController::class, 'updateStory'])->whereNumber('id');
+            Route::delete('hikayeler/{id}', [GrowthJournalController::class, 'deleteStory'])->whereNumber('id');
+            Route::get('hikayeler/{id}/yorumlar', [GrowthJournalController::class, 'comments'])->whereNumber('id');
+            Route::post('hikayeler/{id}/yorumlar', [GrowthJournalController::class, 'createComment'])->whereNumber('id');
+        });
+
 
         // Dashboard manage
         Route::group(['prefix' => 'dashboard/', 'middleware' => ['permission:' . PermissionKey::ADMIN_DASHBOARD->value]], function () {

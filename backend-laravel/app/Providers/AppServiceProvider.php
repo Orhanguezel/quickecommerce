@@ -25,6 +25,8 @@ use App\Observers\SellerStoreWiseObserver;
 use App\Observers\StoreObserver;
 use App\Observers\UserObserver;
 use App\Repositories\ProductInventoryManageRepository;
+use App\Services\AssistantMcp\DeveloperNoteTool;
+use App\Services\AssistantMcp\WriteTool;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -37,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // FIX: bind() 2 arg alır (abstract, concrete). 3. arg hatalıydı.
         $this->app->bind(InventoryManageInterface::class, ProductInventoryManageRepository::class);
+        $this->app->tag(DeveloperNoteTool::class, WriteTool::class);
 
         // Eğer DynamicFieldOptionInterface için bir repo/provider varsa burada ayrıca bind et.
         // Örnek:

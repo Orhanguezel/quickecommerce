@@ -25,6 +25,7 @@ final class Access
         'reports:read' => ['Trafik ve raporlar', 'Botlar hariç trafik olaylarını sayar.'],
         'system:read' => ['Sistem ayarları', 'Para birimi, bölge, e-posta şablonu, ödeme ve SMS sağlayıcı durumlarını okur.'],
         'channels:read' => ['WhatsApp ve Sohbet Merkezi', 'WhatsApp şablonları, sohbet ve bilgi bankası durumlarını okur.'],
+        'growth:read' => ['Büyüme Günlüğü', 'Büyüme görevlerini ve Hikâye kayıtlarının durumunu okur.'],
     ];
 
     private const ORIGINAL_PERMISSIONS = [

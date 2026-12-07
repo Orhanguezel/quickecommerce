@@ -6,6 +6,8 @@
 
 ## Asistan bağlantıları
 
+- [X] 2026-12-07 — Sportoonline Büyüme Günlüğü canlıda. Görevler, Hikâye ve bağlı görev sonuçları masaüstü ile mobil panelde doğrulandı. Hedefli Laravel migration'ı 46. grupta uygulandı. Engin Eser'e özel Yazılımcı notu aracı sunucuda hazır. Genel MCP yazma kapalı ve Engin'in mevcut 16 okuma kapsamı etkin. Yeni yazma kapsamının ChatGPT OAuth onayı bekleniyor. Canlı Hikâye #1 geri okundu. [PR #69](https://github.com/Orhanguezel/quickecommerce/pull/69).
+
 - [X] 2026-12-07 — Panelde 16 işlem alanını ve bağlantı bazındaki okuma durumunu gösteren yetki matrisi canlıda. Yazma kapalı. Gelecekte her yazma işlemi kendi aracı olarak kaydedilir ve mevcut panel yetkisi, mağaza sınırı ve OAuth onayıyla çalışır. Beş MCP testi, 1440 ve 390 piksel tarayıcı kontrolleri, canlı OAuth şeması ve Engin Eser'in 16 okuma kapsamı doğrulandı. [PR #68](https://github.com/Orhanguezel/quickecommerce/pull/68).
 
 - [X] 2026-12-03 — Paneldeki ChatGPT kurulum rehberine beş adım, dört referans görseli, Sportoonline form değerleri ve 10 KB altı PNG simgesi eklendi. Görseller yetkili rehber yanıtında sunuluyor. Masaüstü ve 390 px mobil panelde görseller, sunucu adresini kopyalama ve simge indirme doğrulandı. [PR #67](https://github.com/Orhanguezel/quickecommerce/pull/67).
