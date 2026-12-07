@@ -77,6 +77,7 @@
       <article>
         <section id="chatgpt">
           <h2>ChatGPT kurulumu</h2>
+          <p class="example">Ücretsiz ChatGPT kullanıyorsanız <a href="#claude">Claude kurulumuna</a> geçin. ChatGPT’de özel MCP üzerinden görev yazmak için Business, Enterprise veya Edu çalışma alanı gerekir. <a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt" target="_blank" rel="noopener noreferrer">ChatGPT plan koşulları</a></p>
           <ol class="guide-steps">
             <li>
               <h3>Eklenti kataloğunu açın</h3>
@@ -142,12 +143,14 @@
         </section>
         <section id="claude">
           <h2>Claude kurulumu</h2>
+          <p>Claude’un ücretsiz planı bir özel bağlayıcıya izin verir.</p>
           <ol>
-            <li><strong>Özel bağlayıcı ekleyin.</strong> Claude web’de Customize → Connectors → Add custom connector bölümünü açın.</li>
-            <li><strong>Sportoonline adını ve sunucu URL’sini girin.</strong> OAuth istemcisi bölümünde Register automatically seçeneğini kullanın.</li>
-            <li><strong>Bağlantıyı onaylayın.</strong> Sportoonline ekranında Claude, mağaza, süre ve kapsamı kontrol edin. Yeni bir sohbette bağlayıcıyı seçin.</li>
+            <li><strong>Özel bağlayıcı ekleyin.</strong> Claude web’de Customize → Connectors → Add → Custom → Web yolunu izleyin.</li>
+            <li><strong>Sportoonline adını ve sunucu URL’sini girin.</strong> Kimlik doğrulamada OAuth’u, OAuth istemcisinde Register automatically (DCR) seçeneğini kullanın.</li>
+            <li><strong>Bağlantıyı onaylayın.</strong> Claude’da Bağlan’a basın ve açılan Sportoonline ekranında Google ile giriş yapın. Tüm mağazalar için sipariş durumlarını görmek istiyorsanız Sipariş özeti kapsamını seçin. Görev yazma izniniz varsa Büyüme Günlüğü yazma kapsamını ayrıca seçebilirsiniz.</li>
+            <li><strong>Yeni sohbette Sportoonline’ı seçin.</strong> Sohbet kutusundaki + → Connectors menüsünden Sportoonline’ı açın.</li>
           </ol>
-          <p class="example">Sportoonline bağlantısını kullan. Adında “minder” geçen ilk 10 ürünü mağaza adlarıyla listele.</p>
+          <p class="example">Sportoonline bağlantısını kullan. Son 7 gündeki iptal edilen sipariş sayısını göster.</p>
           <nav aria-label="Claude kaynakları"><a href="https://claude.ai/settings/connectors" target="_blank" rel="noopener noreferrer">Claude bağlayıcı ayarları</a><a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener noreferrer">Claude kurulum rehberi</a></nav>
         </section>
         <section id="kapsamlar">
@@ -157,11 +160,11 @@
               <li><strong>{{ $title }}</strong> {{ $description }}</li>
             @endforeach
           </ul>
-          <p>Bağlantılar okuma amaçlıdır. Her çağrıda paneldeki güncel rol izinleri denetlenir. Mağaza seçerseniz yalnız o mağazaya ait kayıtlar görünür. İşletme genelindeki raporlar için “Tüm mağazalar” kapsamıyla bağlanın.</p>
+          <p>Okuma ve varsa yazma izinleri bağlantı onayında ayrı görünür. Her çağrıda paneldeki güncel rol izinleri denetlenir. Mağaza seçerseniz yalnız o mağazaya ait kayıtlar görünür. İşletme genelindeki raporlar için “Tüm mağazalar” kapsamıyla bağlanın.</p>
         </section>
         <section id="yonetim">
           <h2>Bağlantıyı yönetme</h2>
-          <p>Sistem Araçları → Asistan Bağlantıları bölümünde Kapsamları düzenle düğmesini açın. Kutularla kapsamları seçin ve Kapsamları kaydet’e basın. Kaldırdığınız kapsamların erişimi hemen kapanır.</p>
+          <p>Sistem Araçları → Asistan Bağlantıları bölümünde Yetki matrisini aç düğmesine basın. Kutularla kapsamları seçin ve Kapsamları kaydet’e basın. Kaldırdığınız kapsamların erişimi hemen kapanır.</p>
           <p>İlk kez seçtiğiniz kapsamlar için ChatGPT veya Claude’da aynı bağlayıcıyı yeniden bağlayın. Sportoonline onay ekranında seçimlerinizi kontrol edip onaylayın. ChatGPT’de eklenti ayrıntılarından araç listesini yenileyebilirsiniz.</p>
           <p>Tüm erişimi iptal etmek için bağlantı kartındaki Kaldır düğmesini kullanın. Bağlantı süresini yenilemek için asistan üzerinden yeniden bağlanın.</p>
           <p>Onay ekranı açılmazsa özel bağlayıcı ekleme izninizi ve sunucu adresini doğrulayın. Bağlantıyı başlattığınız tarayıcıda tekrar deneyin.</p>
