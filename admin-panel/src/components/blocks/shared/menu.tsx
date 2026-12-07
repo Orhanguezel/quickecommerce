@@ -224,7 +224,7 @@ export function Menu({
   return (
     <>
       <div ref={scrollHostRef} className="contents">
-      <ScrollArea className="[&>div>div[style]]:!block">
+      <ScrollArea className="sidebar-menu-scroll [&>div>div[style]]:!block">
         <nav dir={dir} className="mt-2 h-full w-full">
           <ul className="relative flex flex-col min-h-[calc(100vh-48px-36px-16px-32px)] lg:min-h-[calc(100vh-32px-40px-60px)] items-start space-y-1 px-2 pb-10">
             {filteredMenuItems?.map((menu: any, index: any) => {
