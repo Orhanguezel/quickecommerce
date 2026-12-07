@@ -141,7 +141,7 @@ final class AssistantMcpTest extends TestCase
         $path = '/api/v1/admin/assistant-mcp';
         $this->getJson($path.'/connections')->assertUnauthorized();
         $this->getJson($path.'/connections', $headers)
-            ->assertJsonCount(16, 'permission_matrix')
+            ->assertJsonCount(17, 'permission_matrix')
             ->assertJsonPath('permission_matrix.1.write', 'stock:write')
             ->assertJsonPath('permission_matrix.1.write_enabled', false);
         $discovery = $this->getJson('/.well-known/oauth-protected-resource')->assertOk();
@@ -294,7 +294,7 @@ final class AssistantMcpTest extends TestCase
         $id = $this->getJson($path.'/connections', $headers)->assertJsonPath('connections.0.requests', 3)->json('connections.0.id');
         $this->getJson($path.'/connections/'.$id.'/test', $headers)->assertJsonPath('active', true);
         $settings = $path.'/connections/'.$id.'/scopes';
-        $options = $this->getJson($settings, $headers)->assertOk()->assertJsonCount(16, 'scopes')
+        $options = $this->getJson($settings, $headers)->assertOk()->assertJsonCount(17, 'scopes')
             ->assertJsonPath('scopes.0.active', true)->assertJsonPath('scopes.1.available', false)->json();
         $this->patchJson($settings, ['revision' => $options['revision'], 'scopes' => ['stock:read']], $headers)->assertForbidden();
         $update = $this->patchJson($settings, ['revision' => $options['revision'], 'scopes' => ['catalog:read', 'stores:read']], $headers)
