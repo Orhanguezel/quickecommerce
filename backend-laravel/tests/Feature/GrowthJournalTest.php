@@ -109,7 +109,8 @@ final class GrowthJournalTest extends TestCase
 
     public function test_only_the_configured_admin_can_authorize_the_independent_idempotent_mcp_note(): void
     {
-        $this->getJson('/.well-known/oauth-protected-resource')->assertOk()->assertJsonMissing(['scopes_supported' => ['growth:write']]);
+        $discovery = $this->getJson('/.well-known/oauth-protected-resource')->assertOk();
+        $this->assertNotContains('growth:write', $discovery->json('scopes_supported'));
         config(['assistant_mcp.growth_note_author_id' => $this->admin->id, 'assistant_mcp.independent_write_tools' => ['buyume_yazilimci_notu']]);
         $this->assertNotContains('growth:write', \App\Services\AssistantMcp\Access::scopes($this->admin, 3));
         $anotherAdmin = $this->createUser();
