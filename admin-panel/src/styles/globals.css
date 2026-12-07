@@ -882,6 +882,41 @@ html {
   scrollbar-width: none; /* Hide Firefox scrollbar */
 }
 
+/* Navigation is independently scrollable inside the sidebar. */
+.sidebar-menu-scroll > div {
+  --sidebar-scroll-thumb: #b6c8ed;
+  --sidebar-scroll-track: #354468;
+  scrollbar-width: auto;
+  scrollbar-color: var(--sidebar-scroll-thumb) var(--sidebar-scroll-track);
+  scrollbar-gutter: stable;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .sidebar-menu-scroll > div {
+    scrollbar-color: auto;
+  }
+
+  .sidebar-menu-scroll > div::-webkit-scrollbar {
+    width: 14px;
+  }
+
+  .sidebar-menu-scroll > div::-webkit-scrollbar-track {
+    background: var(--sidebar-scroll-track);
+    border-radius: 7px;
+  }
+
+  .sidebar-menu-scroll > div::-webkit-scrollbar-thumb {
+    min-height: 36px;
+    background-color: var(--sidebar-scroll-thumb);
+    border: 2px solid var(--sidebar-scroll-track);
+    border-radius: 7px;
+  }
+
+  .sidebar-menu-scroll > div::-webkit-scrollbar-thumb:hover {
+    background-color: #e2ecff;
+  }
+}
+
 .custom-title-color {
   background-color: var(--title-color);
 }
