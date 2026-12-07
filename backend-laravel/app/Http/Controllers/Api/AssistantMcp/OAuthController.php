@@ -21,7 +21,7 @@ final class OAuthController
     {
         return response()->json([
             'resource' => OAuth::resource(), 'authorization_servers' => [OAuth::issuer()],
-            'scopes_supported' => array_keys(Access::SCOPES), 'bearer_methods_supported' => ['header'],
+            'scopes_supported' => Access::supportedScopes(), 'bearer_methods_supported' => ['header'],
             'resource_documentation' => config('assistant_mcp.panel').'/tr/admin/system-management/asistan/dokumantasyon',
         ]);
     }
@@ -35,7 +35,7 @@ final class OAuthController
             'token_endpoint' => $base.'/token', 'registration_endpoint' => $base.'/register',
             'code_challenge_methods_supported' => ['S256'],
             'response_types_supported' => ['code'], 'grant_types_supported' => ['authorization_code', 'refresh_token'],
-            'token_endpoint_auth_methods_supported' => ['none'], 'scopes_supported' => array_keys(Access::SCOPES),
+            'token_endpoint_auth_methods_supported' => ['none'], 'scopes_supported' => Access::supportedScopes(),
             'client_id_metadata_document_supported' => false,
             'authorization_response_iss_parameter_supported' => true,
         ]);
@@ -81,8 +81,9 @@ final class OAuthController
             return $this->error('invalid_request');
         }
         $data = $validator->validated();
-        $data['scopes'] = isset($data['scope']) ? preg_split('/\s+/', trim($data['scope']), -1, PREG_SPLIT_NO_EMPTY) : array_keys(Access::SCOPES);
-        if (! $data['scopes'] || array_diff($data['scopes'], array_keys(Access::SCOPES))) {
+        $supported = Access::supportedScopes();
+        $data['scopes'] = isset($data['scope']) ? preg_split('/\s+/', trim($data['scope']), -1, PREG_SPLIT_NO_EMPTY) : $supported;
+        if (! $data['scopes'] || array_diff($data['scopes'], $supported)) {
             return $this->error('invalid_scope');
         }
         if (! ($pending = $oauth->begin($data))) {
@@ -111,10 +112,11 @@ final class OAuthController
     {
         $user = $this->user($request);
         $pending = $this->resolvePending($request, $flow, $oauth);
+        $supported = Access::supportedScopes();
         $validated = $request->validate([
             'allow' => 'required|boolean',
-            'scopes' => 'required_if:allow,true|array|max:'.count(Access::SCOPES),
-            'scopes.*' => ['string', 'distinct', Rule::in(array_keys(Access::SCOPES))],
+            'scopes' => 'required_if:allow,true|array|max:'.count($supported),
+            'scopes.*' => ['string', 'distinct', Rule::in($supported)],
             'days' => ['required_if:allow,true', 'integer', Rule::in(OAuth::DAYS)],
             'store_id' => 'nullable|integer|min:1',
         ]);
