@@ -4,6 +4,10 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
+## Yönetim paneli
+
+- [X] 2026-12-07 — Sol menü kaydırma çubuğu Chrome'da 2 pikselden 14 piksele çıkarıldı. Koyu mavi kanal ve açık mavi tutamaç canlı panelde göründü ve fareyle tutup yukarı çekme doğrulandı. Hikâye #3 geri okundu. [PR #70](https://github.com/Orhanguezel/quickecommerce/pull/70).
+
 ## Asistan bağlantıları
 
 - [X] 2026-12-07 — Sportoonline Büyüme Günlüğü canlıda. Görevler, Hikâye ve bağlı görev sonuçları masaüstü ile mobil panelde doğrulandı. Hedefli Laravel migration'ı 46. grupta uygulandı. Engin Eser'e özel Yazılımcı notu aracı sunucuda hazır. Genel MCP yazma kapalı ve Engin'in mevcut 16 okuma kapsamı etkin. Yeni yazma kapsamının ChatGPT OAuth onayı bekleniyor. Canlı Hikâye #1 geri okundu. [PR #69](https://github.com/Orhanguezel/quickecommerce/pull/69).
