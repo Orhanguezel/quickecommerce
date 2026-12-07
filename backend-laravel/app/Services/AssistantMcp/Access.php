@@ -46,16 +46,47 @@ final class Access
 
         $original = array_keys(array_filter(self::ORIGINAL_PERMISSIONS, fn (PermissionKey $permission) => $user->can($permission->value)));
         $areas = AdminData::allowed($user, $store);
-        $scopes = array_values(array_unique([...$original, ...array_map(AdminData::scope(...), $areas)]));
+        $scopes = array_values(array_unique([
+            ...$original, ...array_map(AdminData::scope(...), $areas), ...app(WriteTools::class)->scopes($user, $store),
+        ]));
 
         return ['scopes' => $scopes, 'areas' => $areas];
     }
 
     public static function describe(array $scopes): array
     {
-        return array_map(fn (string $code) => [
-            'code' => $code, 'title' => self::SCOPES[$code][0], 'description' => self::SCOPES[$code][1],
-        ], $scopes);
+        $descriptions = [];
+        foreach ($scopes as $code) {
+            if (isset(self::SCOPES[$code])) {
+                [$title, $description] = self::SCOPES[$code];
+                $descriptions[] = ['code' => $code, 'title' => $title, 'description' => $description, 'mode' => 'read'];
+            } elseif (str_ends_with($code, ':write') && isset(self::SCOPES[strstr($code, ':', true).':read'])) {
+                [$title] = self::SCOPES[strstr($code, ':', true).':read'];
+                $descriptions[] = ['code' => $code, 'title' => $title, 'description' => 'Bu alanda izin verilen işlemler kayıtları değiştirebilir.', 'mode' => 'write'];
+            }
+        }
+
+        return $descriptions;
+    }
+
+    public static function supportedScopes(): array
+    {
+        return [...array_keys(self::SCOPES), ...app(WriteTools::class)->scopes()];
+    }
+
+    public static function permissionMatrix(): array
+    {
+        $writes = app(WriteTools::class)->scopes();
+        $rows = [];
+        foreach (self::SCOPES as $read => [$title, $description]) {
+            $write = strstr($read, ':', true).':write';
+            $rows[] = [
+                'title' => $title, 'description' => $description, 'read' => $read, 'write' => $write,
+                'write_enabled' => in_array($write, $writes, true),
+            ];
+        }
+
+        return $rows;
     }
 
     public static function forConnection(array $connection): array

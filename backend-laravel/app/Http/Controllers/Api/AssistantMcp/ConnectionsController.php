@@ -8,6 +8,7 @@ use App\Services\AssistantMcp\Access;
 use App\Services\AssistantMcp\CatalogTools;
 use App\Services\AssistantMcp\ConnectionStore;
 use App\Services\AssistantMcp\OAuth;
+use App\Services\AssistantMcp\WriteTools;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -52,10 +53,11 @@ final class ConnectionsController
         return response()->json([
             'resource' => OAuth::resource(), 'can_manage_all' => $canManageAll,
             'scopes' => Access::describe(Access::scopes($user)), 'connections' => $data,
+            'permission_matrix' => Access::permissionMatrix(),
         ], 200, self::NO_CACHE);
     }
 
-    public function test(Request $request, string $connection, ConnectionStore $store, CatalogTools $tools): JsonResponse
+    public function test(Request $request, string $connection, ConnectionStore $store, CatalogTools $tools, WriteTools $writes): JsonResponse
     {
         $user = $this->user($request);
         $row = $store->read(fn (array $state) => $this->find($state, $connection, $user));
@@ -63,7 +65,7 @@ final class ConnectionsController
 
         return response()->json([
             'active' => $effective['scopes'] !== [], 'scopes' => Access::describe($effective['scopes']),
-            'tools' => array_column($tools->list($effective['scopes'], $effective['areas']), 'name'),
+            'tools' => array_column([...$tools->list($effective['scopes'], $effective['areas']), ...$writes->list($effective + $row)], 'name'),
         ], 200, self::NO_CACHE);
     }
 
@@ -78,12 +80,13 @@ final class ConnectionsController
     public function updateScopes(Request $request, string $connection, ConnectionStore $store): JsonResponse
     {
         $user = $this->user($request);
+        $supported = Access::supportedScopes();
         $values = $request->validate([
             'revision' => 'required|string|size:64',
-            'scopes' => 'present|array|max:'.count(Access::SCOPES),
-            'scopes.*' => ['string', 'distinct', Rule::in(array_keys(Access::SCOPES))],
+            'scopes' => 'present|array|max:'.count($supported),
+            'scopes.*' => ['string', 'distinct', Rule::in($supported)],
         ]);
-        $row = $store->write(function (array &$state) use ($connection, $user, $values): array {
+        $row = $store->write(function (array &$state) use ($connection, $user, $values, $supported): array {
             $row = $this->find($state, $connection, $user);
             abort_unless(hash_equals($this->scopeRevision($row), $values['revision']), 409);
             $owner = Access::connectionOwner($row);
@@ -92,7 +95,7 @@ final class ConnectionsController
             abort_if(array_diff($values['scopes'], $allowed), 403);
 
             $approved = $row['approved_scopes'] ?? $row['scopes'];
-            $selected = array_values(array_intersect(array_keys(Access::SCOPES), $values['scopes']));
+            $selected = array_values(array_intersect($supported, $values['scopes']));
             $enabled = array_values(array_intersect($selected, $approved));
 
             $row['approved_scopes'] = $approved;
@@ -129,7 +132,7 @@ final class ConnectionsController
             'approved' => in_array($scope['code'], $approved, true),
             'active' => in_array($scope['code'], $active, true),
             'selected' => in_array($scope['code'], $selected, true),
-        ], Access::describe(array_keys(Access::SCOPES)));
+        ], Access::describe(Access::supportedScopes()));
 
         return [
             'revision' => $this->scopeRevision($row),

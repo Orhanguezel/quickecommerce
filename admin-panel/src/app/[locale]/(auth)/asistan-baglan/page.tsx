@@ -11,7 +11,7 @@ import { useBaseService } from "@/modules/core/base.service";
 
 const apiPath = "/v1/admin/assistant-mcp";
 
-type Scope = { code: string; title: string; description: string };
+type Scope = { code: string; title: string; description: string; mode: "read" | "write" };
 type Consent = {
   provider: string; scopes: Scope[]; stores: { id: number; name: string }[]; durations: number[];
   preferred_scopes?: string[]; preferred_store_id?: number | null;
@@ -19,11 +19,15 @@ type Consent = {
 
 function ConsentForm({ data, flow }: { data: Consent; flow: string }) {
   const api = useBaseService(apiPath).getAxiosInstance();
-  const [selected, setSelected] = useState(data.preferred_scopes ?? data.scopes.map(scope => scope.code));
+  const [selected, setSelected] = useState(() => data.scopes
+    .filter(scope => scope.mode !== "write" && (!data.preferred_scopes || data.preferred_scopes.includes(scope.code)))
+    .map(scope => scope.code));
   const [days, setDays] = useState(90);
   const [storeId, setStoreId] = useState(data.preferred_store_id?.toString() ?? "");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const readScopes = data.scopes.filter(scope => scope.mode !== "write");
+  const writeScopes = data.scopes.filter(scope => scope.mode === "write");
 
   async function decide(allow: boolean) {
     setBusy(true);
@@ -44,7 +48,7 @@ function ConsentForm({ data, flow }: { data: Consent; flow: string }) {
   return (
     <>
       <p className="text-sm text-muted-foreground"><strong className="text-foreground">{data.provider}</strong> Sportoonline hesabınıza erişmek istiyor. Erişim, seçtiğiniz kapsamlarla ve panel yetkinizle sınırlıdır.</p>
-      {data.preferred_scopes && <p className="rounded-md bg-muted p-3 text-sm">Panelde kaydettiğiniz kapsamlar seçili. Erişim vermeden önce seçimlerinizi kontrol edin.</p>}
+      {data.preferred_scopes && <p className="rounded-md bg-muted p-3 text-sm">Panelde kaydettiğiniz okuma kapsamları seçili. Erişim vermeden önce seçimlerinizi kontrol edin.</p>}
       {data.stores.length > 0 && (
         <label className="grid gap-1.5 text-sm font-medium">
           Mağaza
@@ -54,19 +58,24 @@ function ConsentForm({ data, flow }: { data: Consent; flow: string }) {
           </select>
         </label>
       )}
-      <fieldset className="grid gap-2">
-        <legend className="mb-2 text-sm font-medium">Okuma kapsamları</legend>
-        {data.scopes.map(scope => (
-          <label key={scope.code} className="flex items-start gap-3 rounded-md border p-3">
-            <input
-              type="checkbox" className="mt-1 accent-primary" checked={selected.includes(scope.code)}
-              onChange={event => setSelected(current => event.target.checked ? [...current, scope.code] : current.filter(code => code !== scope.code))}
-            />
-            <span className="text-sm"><strong className="block">{scope.title}</strong><span className="text-muted-foreground">{scope.description}</span></span>
-          </label>
-        ))}
-        {data.scopes.length === 0 && <p className="text-sm">Bu hesapta kullanılabilir asistan okuma yetkisi bulunmuyor.</p>}
-      </fieldset>
+      {[
+        { title: "Okuma kapsamları", scopes: readScopes },
+        { title: "Yazma kapsamları", scopes: writeScopes },
+      ].filter(group => group.scopes.length > 0).map(group => (
+        <fieldset key={group.title} className="grid gap-2">
+          <legend className="mb-2 text-sm font-medium">{group.title}</legend>
+          {group.scopes.map(scope => (
+            <label key={scope.code} className="flex items-start gap-3 rounded-md border p-3">
+              <input
+                type="checkbox" className="mt-1 accent-primary" checked={selected.includes(scope.code)}
+                onChange={event => setSelected(current => event.target.checked ? [...current, scope.code] : current.filter(code => code !== scope.code))}
+              />
+              <span className="text-sm"><strong className="block">{scope.title}</strong><span className="text-muted-foreground">{scope.description}</span></span>
+            </label>
+          ))}
+        </fieldset>
+      ))}
+      {data.scopes.length === 0 && <p className="text-sm">Bu hesapta kullanılabilir asistan yetkisi bulunmuyor.</p>}
       <label className="grid gap-1.5 text-sm font-medium">
         Bağlantı süresi
         <select className="rounded-md border bg-background px-3 py-2" value={days} onChange={event => setDays(Number(event.target.value))}>

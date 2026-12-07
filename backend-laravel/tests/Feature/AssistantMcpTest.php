@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\AssistantMcp\Access;
 use App\Services\AssistantMcp\CatalogTools;
 use App\Services\AssistantMcp\OAuth;
+use App\Services\AssistantMcp\WriteTool;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -85,6 +86,126 @@ final class AssistantMcpTest extends TestCase
         foreach (['https://claude.ai.example.org/api/mcp/auth_callback', self::CALLBACK.'?next=/'] as $redirect) {
             $this->postJson('/api/mcp/oauth/register', ['redirect_uris' => [$redirect]])->assertBadRequest()->assertJsonPath('error', 'invalid_redirect_uri');
         }
+    }
+
+    public function test_write_tools_require_the_server_flag_panel_permission_and_new_oauth_consent(): void
+    {
+        $inventory = PermissionKey::ADMIN_PRODUCT_INVENTORY->value;
+        $user = User::createQuietly([
+            'first_name' => 'Panel', 'last_name' => 'Yöneticisi', 'activity_scope' => 'system_level',
+            'password' => 'local-password', 'status' => true,
+        ]);
+        foreach ([$inventory, PermissionKey::ADMIN_PRODUCTS_MANAGE->value] as $permission) {
+            $user->givePermissionTo(Permission::create(['name' => $permission, 'guard_name' => 'api']));
+        }
+        $operation = new class implements WriteTool
+        {
+            public function name(): string
+            {
+                return 'stok_testi';
+            }
+
+            public function scope(): string
+            {
+                return 'stock:write';
+            }
+
+            public function description(): string
+            {
+                return 'Yerel yazma izni doğrulaması';
+            }
+
+            public function schema(): array
+            {
+                return ['type' => 'object', 'additionalProperties' => false];
+            }
+
+            public function destructive(): bool
+            {
+                return false;
+            }
+
+            public function availableFor(User $user, ?int $storeId): bool
+            {
+                return $storeId === null && $user->can(PermissionKey::ADMIN_PRODUCT_INVENTORY->value);
+            }
+
+            public function execute(array $arguments, User $user, ?int $storeId): array
+            {
+                return CatalogTools::result(['actor' => $user->id]);
+            }
+        };
+        $this->app->instance($operation::class, $operation);
+        $this->app->tag($operation::class, WriteTool::class);
+        $headers = ['Authorization' => 'Bearer '.$user->createToken('test-panel')->plainTextToken, 'Origin' => self::PANEL];
+        $path = '/api/v1/admin/assistant-mcp';
+        $this->getJson($path.'/connections')->assertUnauthorized();
+        $this->getJson($path.'/connections', $headers)
+            ->assertJsonCount(16, 'permission_matrix')
+            ->assertJsonPath('permission_matrix.1.write', 'stock:write')
+            ->assertJsonPath('permission_matrix.1.write_enabled', false);
+        $discovery = $this->getJson('/.well-known/oauth-protected-resource')->assertOk();
+        $this->assertNotContains('stock:write', $discovery->json('scopes_supported'));
+
+        $client = $this->postJson('/api/mcp/oauth/register', ['redirect_uris' => [self::CALLBACK]])->assertCreated()->json('client_id');
+        $verifier = str_repeat('u', 43);
+        $query = [
+            'response_type' => 'code', 'client_id' => $client, 'redirect_uri' => self::CALLBACK,
+            'resource' => self::RESOURCE, 'code_challenge_method' => 'S256',
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+        ];
+        $this->getJson('/api/mcp/oauth/authorize?'.http_build_query($query + ['scope' => 'stock:write']))
+            ->assertBadRequest()->assertJsonPath('error', 'invalid_scope');
+
+        $connect = function (array $scopes) use ($query, $client, $verifier, $headers, $path): array {
+            $response = $this->get('/api/mcp/oauth/authorize?'.http_build_query($query))->assertStatus(303);
+            parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $flow);
+            $cookie = $response->getCookie(OAuth::cookie($flow['istek']), false);
+            $this->withCredentials()->withUnencryptedCookie($cookie->getName(), $cookie->getValue());
+            $redirect = $this->postJson($path.'/requests/'.$flow['istek'], [
+                'allow' => true, 'scopes' => $scopes, 'days' => 7,
+            ], $headers)->assertOk()->json('redirect_uri');
+            parse_str(parse_url($redirect, PHP_URL_QUERY), $callback);
+
+            return $this->postJson('/api/mcp/oauth/token', [
+                'grant_type' => 'authorization_code', 'client_id' => $client, 'redirect_uri' => self::CALLBACK,
+                'code' => $callback['code'], 'code_verifier' => $verifier,
+            ])->assertOk()->assertJsonPath('scope', implode(' ', $scopes))->json();
+        };
+
+        $read = $connect(['catalog:read']);
+        $readAuth = ['Authorization' => 'Bearer '.$read['access_token']];
+        $list = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'];
+        $call = ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'yaz_stok_testi']];
+        $id = $this->getJson($path.'/connections', $headers)->assertOk()->json('connections.0.id');
+        $settings = $path.'/connections/'.$id.'/scopes';
+        $revision = $this->getJson($settings, $headers)->assertOk()->json('revision');
+        $this->patchJson($settings, ['revision' => $revision, 'scopes' => ['catalog:read', 'stock:write']], $headers)
+            ->assertUnprocessable();
+        $this->postJson('/api/mcp', $call, $readAuth)->assertJsonPath('error.code', -32602);
+
+        config(['assistant_mcp.writes_enabled' => true]);
+        $this->getJson($path.'/connections', $headers)->assertJsonPath('permission_matrix.1.write_enabled', true);
+        $this->assertNotContains('stock:write', Access::scopes($user, 11));
+        $this->patchJson($settings, ['revision' => $revision, 'scopes' => ['catalog:read', 'stock:write']], $headers)
+            ->assertOk()->assertJsonPath('requires_confirmation', true);
+        $this->postJson('/api/mcp', $list, $readAuth)->assertJsonCount(1, 'result.tools');
+        $this->postJson('/api/mcp', $call, $readAuth)->assertJsonPath('error.code', -32602);
+
+        $approved = $connect(['catalog:read', 'stock:write']);
+        $writeAuth = ['Authorization' => 'Bearer '.$approved['access_token']];
+        $this->postJson('/api/mcp', $list, $writeAuth)
+            ->assertJsonPath('result.tools.1.name', 'yaz_stok_testi')
+            ->assertJsonPath('result.tools.1.annotations.readOnlyHint', false);
+        $this->postJson('/api/mcp', $call, $writeAuth)->assertJsonPath('result.structuredContent.actor', $user->id);
+
+        config(['assistant_mcp.writes_enabled' => false]);
+        $this->postJson('/api/mcp', $list, $writeAuth)->assertJsonCount(1, 'result.tools');
+        $this->postJson('/api/mcp', $call, $writeAuth)->assertJsonPath('error.code', -32602);
+        config(['assistant_mcp.writes_enabled' => true]);
+        $user->revokePermissionTo($inventory);
+        $this->postJson('/api/mcp', $list, $writeAuth)->assertJsonCount(1, 'result.tools');
+        $this->postJson('/api/mcp', $call, $writeAuth)->assertJsonPath('error.code', -32602);
     }
 
     public function test_setup_guide_and_example_image_are_available_only_through_admin_authentication(): void

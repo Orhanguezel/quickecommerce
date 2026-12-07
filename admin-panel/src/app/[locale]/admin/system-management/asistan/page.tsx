@@ -7,25 +7,26 @@ import { BookOpen, Copy, Link2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBaseService } from "@/modules/core/base.service";
 import { Link } from "@/routing";
+import { PermissionMatrix, type PermissionArea } from "./permission-matrix";
 
 const endpoint = "/v1/admin/assistant-mcp/connections";
 const key = ["assistant-connections"];
 const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" });
 
-type Scope = { code: string; title: string; description: string };
+type Scope = { code: string; title: string; description: string; mode: "read" | "write" };
 type Connection = {
   id: string; provider: string; owner: string; owner_id: number; store: string; scopes: Scope[];
   created_at: number; expires_at: number; revoked_at: number | null; last_used_at: number | null; requests: number;
   scope_confirmation_required: boolean;
 };
-type Management = { resource: string; scopes: Scope[]; can_manage_all: boolean; connections: Connection[] };
+type Management = { resource: string; scopes: Scope[]; can_manage_all: boolean; connections: Connection[]; permission_matrix: PermissionArea[] };
 type Check = { active: boolean; scopes: Scope[]; tools: string[] };
 type ScopeOption = Scope & { available: boolean; approved: boolean; active: boolean; selected: boolean };
 type ScopeOptions = { revision: string; scopes: ScopeOption[]; requires_confirmation: boolean };
 
 const format = (timestamp: number) => date.format(timestamp * 1000);
 
-function ScopeEditor({ connection, onSaved }: { connection: Connection; onSaved: () => void }) {
+function ScopeEditor({ connection, areas, onSaved }: { connection: Connection; areas: PermissionArea[]; onSaved: () => void }) {
   const api = useBaseService(endpoint).getAxiosInstance();
   const path = `${endpoint}/${connection.id}/scopes`;
   const query = useQuery({
@@ -39,13 +40,13 @@ function ScopeEditor({ connection, onSaved }: { connection: Connection; onSaved:
     <div className="grid gap-3 rounded-lg bg-muted/40 p-3 sm:p-4">
       {query.isPending && <p role="status" className="text-sm">Kapsamlar yükleniyor…</p>}
       {query.isError && <p role="alert" className="text-sm text-destructive">Kapsamlar yüklenemedi.</p>}
-      {query.data && <ScopeForm key={query.data.revision} data={query.data} path={path} connection={connection} onSaved={onSaved} />}
+      {query.data && <ScopeForm key={query.data.revision} data={query.data} path={path} connection={connection} areas={areas} onSaved={onSaved} />}
     </div>
   );
 }
 
-function ScopeForm({ data, path, connection, onSaved }: {
-  data: ScopeOptions; path: string; connection: Connection; onSaved: () => void;
+function ScopeForm({ data, path, connection, areas, onSaved }: {
+  data: ScopeOptions; path: string; connection: Connection; areas: PermissionArea[]; onSaved: () => void;
 }) {
   const api = useBaseService(endpoint).getAxiosInstance();
   const cache = useQueryClient();
@@ -55,6 +56,7 @@ function ScopeForm({ data, path, connection, onSaved }: {
   const [stale, setStale] = useState(false);
   const changed = data.scopes.some(scope => scope.selected !== selected.includes(scope.code));
   const needsApproval = data.scopes.some(scope => !scope.approved && selected.includes(scope.code));
+  const scopes = new Map(data.scopes.map(scope => [scope.code, { ...scope, selected: selected.includes(scope.code) }]));
 
   async function save() {
     if (!changed || busy || stale) return;
@@ -77,29 +79,16 @@ function ScopeForm({ data, path, connection, onSaved }: {
   return (
     <form className="grid gap-3" onSubmit={event => { event.preventDefault(); void save(); }}>
       <fieldset disabled={busy || stale} className="grid gap-3">
-        <legend className="mb-1 text-sm font-semibold">Okuma kapsamları</legend>
+        <legend className="mb-1 text-sm font-semibold">Bağlantının yetki matrisi</legend>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={() => setSelected(data.scopes.filter(scope => scope.available).map(scope => scope.code))}>Tümünü seç</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => {
+            setSelected(data.scopes.filter(scope => scope.available && (scope.mode !== "write" || selected.includes(scope.code))).map(scope => scope.code));
+          }}>Tüm okumaları seç</Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>Seçimi temizle</Button>
         </div>
-        <div className="grid gap-2 md:grid-cols-2">
-          {data.scopes.map(scope => (
-            <label key={scope.code} className="flex items-start gap-3 rounded-md border bg-card p-3 has-[:disabled]:opacity-70">
-              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" disabled={!scope.available} checked={selected.includes(scope.code)} onChange={event => {
-                setSelected(event.target.checked ? [...selected, scope.code] : selected.filter(code => code !== scope.code));
-              }} />
-              <span className="grid gap-1 text-sm">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <strong>{scope.title}</strong>
-                  <span className={scope.active ? "text-xs font-medium text-primary" : "text-xs text-muted-foreground"}>
-                    {!scope.available ? "Rol izni yok" : scope.active ? "Etkin" : !scope.approved && selected.includes(scope.code) ? "Onay gerekli" : "Kapalı"}
-                  </span>
-                </span>
-                <span className="text-xs text-muted-foreground">{scope.description}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+        <PermissionMatrix areas={areas} scopes={scopes} onToggle={(code, checked) => {
+          setSelected(current => checked ? [...current, code] : current.filter(value => value !== code));
+        }} />
       </fieldset>
       <p className="text-sm text-muted-foreground">Kaldırdığınız kapsamların erişimi kaydettiğinizde kapanır.</p>
       {needsApproval && <p className="rounded-md border bg-card px-3 py-2 text-sm">
@@ -118,7 +107,7 @@ function ScopeForm({ data, path, connection, onSaved }: {
   );
 }
 
-function ConnectionCard({ connection }: { connection: Connection }) {
+function ConnectionCard({ connection, areas }: { connection: Connection; areas: PermissionArea[] }) {
   const api = useBaseService(endpoint).getAxiosInstance();
   const cache = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -176,12 +165,12 @@ function ConnectionCard({ connection }: { connection: Connection }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {active && <Button type="button" size="sm" variant="outline" aria-expanded={editing} onClick={() => { setEditing(!editing); setSaved(false); }}>
-          {editing ? "Kapsamları kapat" : "Kapsamları düzenle"}
+          {editing ? "Yetki matrisini kapat" : "Yetki matrisini aç"}
         </Button>}
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void test()}>Bağlantıyı test et</Button>
         {active && <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setConfirm(true)}>Kaldır</Button>}
       </div>
-      {active && editing && <ScopeEditor connection={connection} onSaved={() => { setSaved(true); setCheck(undefined); }} />}
+      {active && editing && <ScopeEditor connection={connection} areas={areas} onSaved={() => { setSaved(true); setCheck(undefined); }} />}
       {active && saved && <p role="status" className="text-sm text-primary">Kapsamlar kaydedildi.</p>}
       {confirm && <div className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
         <span>Bu asistan bağlantısının erişimini iptal et.</span>
@@ -209,6 +198,9 @@ export default function AssistantConnectionsPage() {
   });
   const data = query.data;
   const rows = data?.connections ?? [];
+  const areas = data?.permission_matrix ?? [];
+  const allowed = new Map(data?.scopes.map(scope => [scope.code, { available: true, active: false, approved: true, selected: false }]));
+  const writeAvailable = areas.some(area => area.write_enabled);
   const owners = Array.from(new Map(rows.map(row => [row.owner_id, row.owner])).entries());
   const visible = rows.filter(row => (showClosed || (!row.revoked_at && row.expires_at * 1000 > Date.now()))
     && (!ownerId || row.owner_id === Number(ownerId)));
@@ -235,6 +227,13 @@ export default function AssistantConnectionsPage() {
       </section>
       {query.isPending && <p role="status">Bağlantılar yükleniyor…</p>}
       {query.isError && <p role="alert" className="rounded-lg border bg-card p-4">Bağlantılar yüklenemedi. Panel oturumunuzu ve yetkinizi kontrol edin.</p>}
+      {areas.length > 0 && <details className="rounded-xl border bg-card p-5 sm:p-6">
+        <summary className="cursor-pointer rounded-sm font-semibold">Yetki matrisi</summary>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Hesabınızın {allowed.size} MCP kapsamına erişimi var. {writeAvailable ? "Etkin erişimi bağlantı kartından kontrol edebilirsiniz." : "MCP yazma erişimi kapalı."}
+        </p>
+        <div className="mt-4"><PermissionMatrix areas={areas} scopes={allowed} /></div>
+      </details>}
       {data && <section className="grid gap-4 rounded-xl border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck aria-hidden className="size-4" />{data.can_manage_all ? "İşletmedeki bağlantılar" : "Kendi bağlantılarım"}</h2>
@@ -247,7 +246,7 @@ export default function AssistantConnectionsPage() {
             <label className="flex items-center gap-2"><input type="checkbox" checked={showClosed} onChange={event => setShowClosed(event.target.checked)} />Kapananları göster</label>
           </div>
         </div>
-        {visible.length > 0 ? visible.map(connection => <ConnectionCard key={connection.id} connection={connection} />) :
+        {visible.length > 0 ? visible.map(connection => <ConnectionCard key={connection.id} connection={connection} areas={areas} />) :
           <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">{rows.length ? "Bu filtreye uygun bağlantı bulunamadı." : "Henüz bağlantı yok. İlk bağlantıyı ChatGPT veya Claude üzerinden açabilirsiniz."}</p>}
       </section>}
     </main>
