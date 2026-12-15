@@ -1,0 +1,54 @@
+{
+  "documents": [
+    {
+      "document": "main",
+      "source": "/home/orhan/Documents/Projeler/ekosistem-sosyal-medya/docs/SPORTOONLINE-DERIN-ANALIZ-2026-09-29.md",
+      "sha256": "393cb3b2aa010bc360826c676c2e02bd4f1986f53866a11418a645f0fd3dfafb",
+      "words": 5280
+    },
+    {
+      "document": "technical",
+      "source": "/home/orhan/Documents/Projeler/ekosistem-sosyal-medya/docs/SPORTOONLINE-DERIN-ANALIZ-2026-09-29-teknik.md",
+      "sha256": "702799bf8c540b1f2d84884e4f4536aa280e86f9f363c9c037b74d697fe978e6",
+      "words": 3166
+    },
+    {
+      "document": "competitors",
+      "source": "/home/orhan/Documents/Projeler/ekosistem-sosyal-medya/docs/SPORTOONLINE-DERIN-ANALIZ-2026-09-29-rakipler.md",
+      "sha256": "f178686c86f5f93675c9afb7c14d48dd0601ab776ac2d03a64bcd5867094bce5",
+      "words": 2681
+    },
+    {
+      "document": "pdf",
+      "source": "/home/orhan/Documents/Projeler/ekosistem-sosyal-medya/docs/SPORTOONLINE-DERIN-ANALIZ-2026-09-29-pdf-claude.md",
+      "sha256": "e3198fc1fd123507c4ca0e20c48529a07391b7c8a9cee3bee4b27fffc79a59a7",
+      "words": 2119
+    },
+    {
+      "document": "measurement",
+      "source": "/home/orhan/Documents/Projeler/ekosistem-sosyal-medya/docs/SPORTOONLINE-DERIN-ANALIZ-2026-09-29-olcum.md",
+      "sha256": "37b03f7e6cea301451431fb589860a300d60c981c74054aaaf7cb0d976a737e2",
+      "words": 3635
+    },
+    {
+      "document": "claude",
+      "source": "/home/orhan/Documents/Projeler/ekosistem-sosyal-medya/docs/sportoonline-analysis-20260929/pdf/claude-review.md",
+      "sha256": "33b2aa7c2e9c3e35d73b7ad1ba2f051adf4aa033eac8f51db17a37a2b38ccd49",
+      "words": 2813
+    }
+  ],
+  "sectionCount": 70,
+  "tableCount": 35,
+  "buildStatus": "complete",
+  "tests": {
+    "sourceTextPreserved": true,
+    "desktopOverflow": false,
+    "mobileOverflow": false,
+    "consoleErrors": 0,
+    "brokenInternalLinks": 0
+  },
+  "limitations": [
+    "Offline HTML integrity export passed; separate file-protocol browser check was blocked by browser policy. Localhost app was rendered and checked.",
+    "No PDF requested or generated."
+  ]
+}

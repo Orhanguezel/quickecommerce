@@ -1,0 +1,109 @@
+{
+  "tenant": "sportoonline",
+  "date": "2026-09-29",
+  "scope": "Read-only collection; local analysis; no deploy, ads mutation or order creation",
+  "artifacts": [
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/ads-merchant-live.json",
+      "sha256": "cd2e0c2e42446b5b744490a10ee4e06803e729698172341b321e215ab36564c6",
+      "bytes": 40733,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/catalog-index.json",
+      "sha256": "f3597d5e799ec2d6bfd73701a2d79fe78c8356b6d2ebf58920338628b790cb9e",
+      "bytes": 1706,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/commerce-live.json",
+      "sha256": "59473a97e92be130862695258c7dece56718a3df26a7de90378a9ff32ea57d30",
+      "bytes": 681,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/ga4-transactions.json",
+      "sha256": "f3dcab3de8f60fbd8fd2d15d9e9143de75996e0b64ded99d3f6cbb3f6f2feced",
+      "bytes": 1777,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/google-live.json",
+      "sha256": "338f70ba1496dbee507ed0e607876e691cda32eccfba7bb96b0cc48172e0988b",
+      "bytes": 2805128,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/live-extra.json",
+      "sha256": "cb307e01681096392b05170a4da68f8eb63f7e10115751895794bb42cf7d131e",
+      "bytes": 6074,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/live-schema.json",
+      "sha256": "bc9d8033673ee0306c475a3b290737ad533d61de1bb18ae969e7d1ce5ed98a2f",
+      "bytes": 1762,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/live-tenant.json",
+      "sha256": "8e1f6fd5c2d38a56aba9f889a58129db2fc83ece6ab70c75d6fb03cd69967082",
+      "bytes": 7821,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/merchant-all-with-pause.json",
+      "sha256": "1a5ec3c9c000dae73412f4203fda72fe0b32b9ec8521413551f4eb939e3ce42a",
+      "bytes": 9337525,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/merchant-all.json",
+      "sha256": "3b2256e46fda28dddce546b0f947fdbad537e4a699f7ff5e2f06ae622e2e0e08",
+      "bytes": 8721354,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/merchant-direct.json",
+      "sha256": "4cfef432faa2eeecf8f5a8e73efdac14633bd5754ec771d11b09dd7f9eb15d77",
+      "bytes": 2673428,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/merchant-pause-summary.json",
+      "sha256": "32924dad5806aca68ac088a6d5c209e31778ca2b310df3db390737184b508839",
+      "bytes": 1150,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/merchant-summary.json",
+      "sha256": "bf68741a32df5fcbd112804e04c1d211c9cfa38955fc2dc913464b71ff7da6c0",
+      "bytes": 13156,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/order-hashes.json",
+      "sha256": "cdaf75f38b984495ffad288f973e9d78f6c977a5792b2ed4ccb7b8798f358b70",
+      "bytes": 5581,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/order-schema.json",
+      "sha256": "eff40c2b99057e3a6bc1c3126e06e20e110070d655b52b37335a3c462443ce28",
+      "bytes": 2486,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/orders-live.json",
+      "sha256": "c297beaf2c8e612f366cc8ae4a43a46461f1721e368557ea0adb23952d314d1c",
+      "bytes": 4837,
+      "jsonValid": true
+    },
+    {
+      "path": "docs/sportoonline-analysis-20260929/data/reconciliation.json",
+      "sha256": "b3149c816ea90b738fa3e788729e63e6f697bcba60b8628bb5e4bfb951bbba03",
+      "bytes": 477,
+      "jsonValid": true
+    }
+  ]
+}

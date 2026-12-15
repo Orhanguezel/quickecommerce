@@ -1,0 +1,17 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e7]:
+    - main [ref=e8]:
+      - generic [ref=e12]:
+        - heading "Sorular" [level=1] [ref=e14]
+        - generic [ref=e18]:
+          - textbox "Soru ile ara..." [ref=e24]
+          - generic [ref=e25]:
+            - combobox [ref=e26] [cursor=pointer]:
+              - generic: Durum Seç
+            - combobox [ref=e29] [cursor=pointer]:
+              - generic: Yanıt Durumu Seç
+    - contentinfo [ref=e107]:
+      - generic [ref=e109]:
+        - paragraph
+  - region "Notifications Alt+T"
+  - alert [ref=e110]

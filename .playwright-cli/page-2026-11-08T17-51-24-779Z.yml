@@ -1,0 +1,9 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e7]:
+    - main [ref=e8]:
+      - paragraph [ref=e11]: WhatsApp ayarları yükleniyor…
+    - contentinfo [ref=e12]:
+      - generic [ref=e14]:
+        - paragraph
+  - region "Notifications Alt+T"
+  - alert [ref=e15]

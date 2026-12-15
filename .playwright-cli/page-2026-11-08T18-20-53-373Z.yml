@@ -1,0 +1,16 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e7]:
+    - main [ref=e8]:
+      - generic [ref=e11]:
+        - heading "WhatsApp Business" [level=1] [ref=e12]
+        - navigation "WhatsApp bölümleri" [ref=e13]:
+          - link "Yönetim" [ref=e14] [cursor=pointer]:
+            - /url: /tr/admin/system-management/whatsapp
+          - link "Kullanım Rehberi" [ref=e15] [cursor=pointer]:
+            - /url: /tr/admin/system-management/whatsapp/rehber
+        - paragraph [ref=e16]: WhatsApp ayarları yükleniyor…
+    - contentinfo [ref=e17]:
+      - generic [ref=e19]:
+        - paragraph
+  - region "Notifications Alt+T"
+  - alert [ref=e20]

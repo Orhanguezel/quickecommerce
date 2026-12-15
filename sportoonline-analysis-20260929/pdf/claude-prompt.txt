@@ -1,0 +1,3593 @@
+Türkçe bağımsız eleştirel SEO/e-ticaret danışmanlığı analizi yap. Hiçbir araç çağırma, dosya değiştirme, API kullanma, canlı gözlem yaptığını iddia etme. Aşağıdaki SportoOnline 29 Eylül 2026 PDF metnini analiz et. Örneklem 10 sayfa, 5000+ beyan; 206 sayfa rapor hacmi güvence değildir. İstenen: (1) kanıtlanan/kanıtlanmayan (2) puan matematiği ve metodoloji zaafları/yanlış pozitifler (3) gelir-odaklı öncelikler (4) SEO ve GEO ayrımı (5) 30/60/90 günlük uygulanabilir strateji (6) eksik veriler ve kabul testleri. Her PDF bulgusuna sayfa numarası ver. Google birincilik ya da satış artış yüzdesi vaat etme. Gerçek URL, noindex, örneklem temsiliyeti ve şablon farklarını eleştir. Marka pozisyonunu hipotez olarak öner; bilinmeyen stok/marj/GA4 değerlerini uydurma. Yaklaşık 2500 kelimelik ayrıntılı cevap ver.
+
+PDF SAYFA 1
+           TA N I T I O / M A R K A A R A Ş T I R M A S E R İ S İ
+
+
+
+
+           SportoOnline
+
+
+           Dijital görünürlük
+           ve site sağlığı
+           https://sportoonline.com
+           DETAYLI ANALİZ KATALOĞU
+
+
+
+
+           29.09.2026
+
+           10 sayfalık örneklem · 1178 kontrol satırı
+           SEO · GEO · İçerik · Teknoloji · Erişilebilirlik
+
+           Şablon 1.3 / Analiz 6ef4099b-90ea-4c67-b4f2-aeec55cf6b0a
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                  1 / 206
+
+PDF SAYFA 2
+0 1 / A N A L İ Z K ATA L O Ğ U
+
+
+Yönetici özeti
+Kararlar, ölçülen örneklem ve bulguların kapsamı.
+
+
+
+   68.3/100                            47/100                 10                           1178
+   Teknik SEO                          GEO hazırlığı          İncelenen sayfa              Kontrol satırı
+
+
+
+
+     Bu katalog en fazla 10 sayfalık örneklemi kapsar. Sitemap’te toplam 5000+ adres beyan edildi; taranan 10
+     sayfa bu envanterden tür dağılımına göre seçilmiş tabakalı örneklemdir (%0.2). Sitemap toplamı
+     indekslenmiş sayfa sayısı değildir. GEO puanı teknik hazırlığı gösterir; AI yanıtlarında görünme oranı
+     değildir.
+
+
+
+Kontrol dağılımı
+
+
+   747                                 59                     10                           362
+   Uygun                               İyileştirme            Sorun                        Bilgi
+
+
+
+Bu sayılar sayfa bazlı kontrol satırlarıdır; aşağıdaki 13 SEO bulgusundan ayrı hesaplanır. Aynı kontrol farklı
+sayfalarda tekrar edebilir.
+
+
+Katalog bölümleri
+
+      1. Öncelikler ve SEO bulguları
+
+      2. Sayfa envanteri ve bütün detaylı kontroller
+
+      3. E-E-A-T alt kırılım testi
+
+      4. Hız, erişim ve puanlama kanıtları
+
+      5. Yöntem ve kaynak sınırları
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                             2 / 206
+
+PDF SAYFA 3
+0 2 / A N A L İ Z K ATA L O Ğ U
+
+
+Bulgular ve öncelikler
+Önce kayıtlı SEO bulguları, ardından bütün sorun ve iyileştirme başlıkları.
+
+
+       Yüksek       BULGU 1
+
+
+     Sayfa noindex olarak işaretli
+     Robots meta etiketi sayfanın dizine alınmasını engelliyor.
+
+        Önerilen işlem: Sayfanın arama sonuçlarında görünmesi bekleniyorsa noindex direktifini kaldırın.
+
+
+      Adres                                     https://sportoonline.com/tr/magaza/sporcu-besinleri
+
+      robots                                    noindex, follow
+
+
+
+
+       Yüksek       BULGU 2
+
+
+     İçerik kalitesi ve özgünlük: 19.34 puan kaybı
+     İçerik kalitesi ve özgünlük kategorisi 100 üzerinden 25.6 aldı. Kategori ağırlığı %26 olduğu için site
+     skorundan 19.34 puan düştü. Sayfalarda kendi ölçümüne, verisine veya deneyimine dair kanıt az. 131 SEO
+     uzmanıyla yapılan 2026 anketinde içerik kalitesi en yüksek üçüncü faktördü ve kategorinin tepesi özgün
+     araştırma/birinci-el veriydi.
+
+        Önerilen işlem: Kendi ölçümünüzden bir tablo, vaka veya birimli rakam ekleyin. Detaylı Analiz
+        sekmesindeki İçerik analizi her sayfa için eksik sinyali adıyla gösterir.
+
+
+      Ağırlık                                   0.26
+
+      category                                  contentQuality
+
+      weighted Loss                             19.34
+
+      category Score                            25.6
+
+      evidence Count                            10
+
+
+
+
+       Yüksek       BULGU 3
+
+
+     Otorite ve güven (E-E-A-T): 8.76 puan kaybı
+     Otorite ve güven (E-E-A-T) kategorisi 100 üzerinden 56.2 aldı. Kategori ağırlığı %20 olduğu için site
+     skorundan 8.76 puan düştü. Yazar, tarih, güvence, yorum ve Organization şeması gibi güven sinyallerinin bir
+     kısmı sayfalarda görünmüyor. Ankette otorite ve güven dördüncü faktördü.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                          3 / 206
+
+PDF SAYFA 4
+        Önerilen işlem: Detaylı Analiz sekmesindeki güven sinyali listesinde bulunamayan maddeleri sayfa
+        şablonuna ekleyin.
+
+
+      Ağırlık                                 0.2
+
+      category                                authorityTrust
+
+      weighted Loss                           8.76
+
+      category Score                          56.2
+
+      evidence Count                          10
+
+
+
+
+       Düşük      BULGU 4
+
+
+     Sayfa başlığı önerilen uzunlukta değil
+     Başlık 30-60 karakter aralığının dışında.
+
+        Önerilen işlem: Başlığı anlamı koruyarak yaklaşık 30-60 karakter aralığına getirin.
+
+
+      Adres                                   https://sportoonline.com/tr/blog/evde-yapabileceginiz-10-etkili-egzersiz
+
+      length                                  97
+
+
+
+
+       Düşük      BULGU 5
+
+
+     Sayfa başlığı önerilen uzunlukta değil
+     Başlık 30-60 karakter aralığının dışında.
+
+        Önerilen işlem: Başlığı anlamı koruyarak yaklaşık 30-60 karakter aralığına getirin.
+
+
+      Adres                                   https://sportoonline.com/tr/blog/dogru-kosu-ayakkabisi-nasil-secilir
+
+      length                                  87
+
+
+
+
+       Düşük      BULGU 6
+
+
+     Sayfa başlığı önerilen uzunlukta değil
+     Başlık 30-60 karakter aralığının dışında.
+
+        Önerilen işlem: Başlığı anlamı koruyarak yaklaşık 30-60 karakter aralığına getirin.
+
+
+      Adres                                   https://sportoonline.com/tr/blog/2024-en-iyi-akilli-saatler-karsilastirma
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                      4 / 206
+
+PDF SAYFA 5
+      length                                    62
+
+
+
+
+       Düşük      BULGU 7
+
+
+     İç linkler: 1.67 puan kaybı
+     İç linkler kategorisi 100 üzerinden 72.2 aldı. Kategori ağırlığı %6 olduğu için site skorundan 1.67 puan düştü.
+     Taranan sayfaların bir kısmı gövdeden iç bağlantı almıyor veya bağlantı hedefleri/adları eksik. Ankette iç
+     linkleme kontrol edilebilir bir kaldıraç olarak öne çıktı.
+
+        Önerilen işlem: Site Sağlığı sekmesindeki iç link grafiğinde bağlantı almayan sayfalara ilgili bölümlerden
+        link verin.
+
+
+      Ağırlık                                   0.06
+
+      category                                  internalLinks
+
+      weighted Loss                             1.67
+
+      category Score                            72.2
+
+      evidence Count                            10
+
+
+
+
+       Düşük      BULGU 8
+
+
+     Başlık terimi tutarlılığı: 1.02 puan kaybı
+     Başlık terimi tutarlılığı kategorisi 100 üzerinden 74.4 aldı. Kategori ağırlığı %4 olduğu için site skorundan
+     1.02 puan düştü. Başlıktaki terimlerin bir kısmı başlıklarda ve gövde metninde karşılık bulmuyor.
+
+        Önerilen işlem: Başlıkta geçen kavramlar için gövdede birer cümle veya alt başlık ekleyin.
+
+
+      Ağırlık                                   0.04
+
+      category                                  keywordConsistency
+
+      weighted Loss                             1.02
+
+      category Score                            74.4
+
+      evidence Count                            10
+
+
+
+
+       Düşük      BULGU 9
+
+
+     Paylaşım görseli 3 sayfada aynı
+     Taranan 3 sayfa aynı og:image adresini kullanıyor. Kart her paylaşımda aynı göründüğü için hangi sayfanın
+     paylaşıldığı ayırt edilemez.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                 5 / 206
+
+PDF SAYFA 6
+        Önerilen işlem: Sayfa başına görsel üretin (başlık ve varsa güncel değer görselin üstünde). Dinamik bir
+        og görseli ucu varsa sayfa adresini parametre olarak geçirin.
+
+
+      image                                    https://sportoonline.com/storage/uploads/media-
+                                               uploader/default/sportoonline-logo1771746477.png
+
+      page Count                               3
+
+
+     pages
+     https://sportoonline.com/tr · https://sportoonline.com/tr/kampanyalar · https://sportoonline.com/tr/kuponlar
+
+
+
+
+       Düşük      BULGU 10
+
+
+     Bölüm kök sayfası yok: /urun/
+     Sitemap'te /urun/ altında 4780 sayfa var ama bölümün kök adresi yok. Kapsam derinliği sayılıyor; eksik
+     olan, o konuyu tek adreste toplayan giriş sayfası.
+
+        Önerilen işlem: /urun/ adresinde bölümü özetleyen ve alt sayfalara link veren bir giriş sayfası
+        yayınlayın.
+
+
+      pages                                    4780
+
+      topic                                    urun
+
+
+
+
+       Düşük      BULGU 11
+
+
+     Bölüm kök sayfası yok: /kategori/
+     Sitemap'te /kategori/ altında 134 sayfa var ama bölümün kök adresi yok. Kapsam derinliği sayılıyor; eksik
+     olan, o konuyu tek adreste toplayan giriş sayfası.
+
+        Önerilen işlem: /kategori/ adresinde bölümü özetleyen ve alt sayfalara link veren bir giriş sayfası
+        yayınlayın.
+
+
+      pages                                    134
+
+      topic                                    kategori
+
+
+
+
+       Düşük      BULGU 12
+
+
+     Bölüm kök sayfası yok: /magaza/
+     Sitemap'te /magaza/ altında 34 sayfa var ama bölümün kök adresi yok. Kapsam derinliği sayılıyor; eksik
+     olan, o konuyu tek adreste toplayan giriş sayfası.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                6 / 206
+
+PDF SAYFA 7
+        Önerilen işlem: /magaza/ adresinde bölümü özetleyen ve alt sayfalara link veren bir giriş sayfası
+        yayınlayın.
+
+
+      pages                                   34
+
+      topic                                   magaza
+
+
+
+
+       Düşük      BULGU 13
+
+
+     Bölüm kök sayfası yok: /marka/
+     Sitemap'te /marka/ altında 23 sayfa var ama bölümün kök adresi yok. Kapsam derinliği sayılıyor; eksik olan,
+     o konuyu tek adreste toplayan giriş sayfası.
+
+        Önerilen işlem: /marka/ adresinde bölümü özetleyen ve alt sayfalara link veren bir giriş sayfası
+        yayınlayın.
+
+
+      pages                                   23
+
+      topic                                   marka
+
+
+
+
+Tekrarlanan teknik kontrol başlıkları
+Aynı grup, etiket ve değer bir kez listelenir. Sayfa ayrıntılarındaki bütün tekrarlar korunur.
+
+ Durum                                    Kontrol                                 Gözlem
+
+   Sorun                                  Yönlendirme doğrulaması                 Yok
+                                          HTTP → HTTPS yönlendirme                zaman aşımı
+
+   İyileştirme                            Yönlendirme doğrulaması                 Yanıt yok
+                                          www.sportoonline.com                    zaman aşımı
+                                          yönlendirmesi
+
+   İyileştirme                            Alan adı analizi                        155
+                                          Kalan gün                               Uzun süreli kayıt (3+ yıl) güven sinyali
+                                                                                  sayılır.
+
+   İyileştirme                            Kod ve yazı oranı                       650.23 KB
+                                          Sayfa boyutu
+
+   İyileştirme                            HTML yapı kontrolü                      1737
+                                          DOM düğümü
+
+   İyileştirme                            Anahtar kelime analizi                  43/100
+                                          Tutarlılık skoru
+
+   İyileştirme                            Anahtar kelime analizi                  0/3
+                                          İlk 3 kelime title'da
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                    7 / 206
+
+PDF SAYFA 8
+ Durum                                 Kontrol                          Gözlem
+
+   İyileştirme                         Anahtar kelime analizi           1/3
+                                       İlk 3 kelime açıklamada
+
+   İyileştirme                         Kaynak özeti ve kod kalitesi     20
+                                       JS dosyası                       15 üstü JS dosyası yükleme süresini
+                                                                        uzatır.
+
+   İyileştirme                         Kaynak özeti ve kod kalitesi     104
+                                       Toplam sayılan kaynak
+
+   İyileştirme                         Kaynak özeti ve kod kalitesi     139 attribute · 2 <style>
+                                       Inline style
+
+   İyileştirme                         Kaynak özeti ve kod kalitesi     1 (spam botları toplar)
+                                       Açık e-posta adresi
+
+   İyileştirme                         E-posta kimlik doğrulama (DNS)   Yok
+                                       SPF
+
+   İyileştirme                         E-posta kimlik doğrulama (DNS)   Yok
+                                       DMARC
+
+   Sorun                               E-posta kimlik doğrulama (DNS)   0/100
+                                       E-posta güvenlik skoru
+
+   İyileştirme                         Anahtar kelime analizi           41/100
+                                       Tutarlılık skoru
+
+   İyileştirme                         Kaynak özeti ve kod kalitesi     19
+                                       JS dosyası                       15 üstü JS dosyası yükleme süresini
+                                                                        uzatır.
+
+   Sorun                               Anahtar kelime analizi           22/100
+                                       Tutarlılık skoru
+
+   İyileştirme                         İçerik özeti                     Var
+                                       Ana içerik
+
+   İyileştirme                         İçerik özeti                     Sınırda
+                                       İçerik durumu
+
+   İyileştirme                         Kaynak özeti ve kod kalitesi     55 attribute · 2 <style>
+                                       Inline style
+
+   İyileştirme                         HTML yapı kontrolü               2173
+                                       DOM düğümü
+
+   İyileştirme                         HTML yapı kontrolü               6
+                                       Boş buton
+
+   Sorun                               Anahtar kelime analizi           0/100
+                                       Tutarlılık skoru
+
+   İyileştirme                         Anahtar kelime analizi           0/3
+                                       İlk 3 kelime açıklamada
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                      8 / 206
+
+PDF SAYFA 9
+ Durum                                 Kontrol                        Gözlem
+
+   Sorun                               Google Bot erişilebilirliği    45/100 · riskli
+                                       Risk puanı
+
+   Sorun                               Google Bot erişilebilirliği    1
+                                       Engel
+
+   İyileştirme                         Kaynak özeti ve kod kalitesi   3 (spam botları toplar)
+                                       Açık e-posta adresi
+
+   İyileştirme                         Meta etiketleri                Evde Yapabileceğiniz 10 Etkili Egzersiz:
+                                       Meta title                     Ekipmansız ve Ekipmanlı Başlangıç
+                                                                      Rehbe (97 kr)
+
+   İyileştirme                         Anahtar kelime analizi         58/100
+                                       Tutarlılık skoru
+
+   İyileştirme                         Anahtar kelime analizi         1/3
+                                       İlk 3 kelime title'da
+
+   İyileştirme                         İçerik özeti                   İnce içerik
+                                       İçerik durumu
+
+   Sorun                               Anahtar kelime analizi         32/100
+                                       Tutarlılık skoru
+
+   İyileştirme                         Kaynak özeti ve kod kalitesi   53
+                                       Toplam sayılan kaynak
+
+   İyileştirme                         Kaynak özeti ve kod kalitesi   52 attribute · 2 <style>
+                                       Inline style
+
+   İyileştirme                         Meta etiketleri                Doğru Koşu Ayakkabısı Nasıl Seçilir?
+                                       Meta title                     Zemin, Yastıklama ve Numara Rehberi |
+                                                                      Sport (87 kr)
+
+   İyileştirme                         Anahtar kelime analizi         53/100
+                                       Tutarlılık skoru
+
+   İyileştirme                         Meta etiketleri                2024 En İyi Spor Akıllı Saatler
+                                       Meta title                     Karşılaştırması | Sportoonline (62 kr)
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                       9 / 206
+
+PDF SAYFA 10
+0 3 / A N A L İ Z K ATA L O Ğ U
+
+
+Sayfa envanteri
+Tarama anında incelenen adresler. Başka URL’ler hakkında sonuç çıkarılmaz.
+
+ #                                     İncelenen adres                   HTTP   Kelime
+
+ 1                                     https://sportoonline.com/tr       200    260
+
+ 2                                     https://sportoonline.com/tr/ha    200    356
+                                       kkimizda
+
+ 3                                     https://sportoonline.com/tr/ka    200    134
+                                       mpanyalar
+
+ 4                                     https://sportoonline.com/tr/m     200    341
+                                       agaza/sporcu-besinleri
+
+ 5                                     https://sportoonline.com/tr/bl    200    1302
+                                       og/evde-yapabileceginiz-10-
+                                       etkili-egzersiz
+
+ 6                                     https://sportoonline.com/tr/ile   200    50
+                                       tisim
+
+ 7                                     https://sportoonline.com/tr/ku    200    148
+                                       ponlar
+
+ 8                                     https://sportoonline.com/tr/ur    200    287
+                                       un/egzersiz-tekeri-beyaz-
+                                       siyah
+
+ 9                                     https://sportoonline.com/tr/bl    200    1339
+                                       og/dogru-kosu-ayakkabisi-
+                                       nasil-secilir
+
+ 10                                    https://sportoonline.com/tr/bl    200    1282
+                                       og/2024-en-iyi-akilli-saatler-
+                                       karsilastirma
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                     10 / 206
+
+PDF SAYFA 11
+0 3 . 1 / A N A L İ Z K ATA L O Ğ U
+
+
+Sayfa 1 · Sportoonline | Spor Giyim &
+Ekipman Online Mağaza
+https://sportoonline.com/tr
+
+
+     Kanonik adres: https://sportoonline.com/tr
+     HTTP: 200 · H1: 1 · Kelime: 260
+     Meta açıklama: Sportoonline'da spor beslenmesi, fitness ekipmanı, outdoor ve spor giyim ürünlerini
+     keşfedin. Güncel stok ve fiyat, hızlı kargo, kolay iade.
+
+
+
+
+K001    Yönlendirme doğrulaması Sorun
+Arama motoru sayfayı tek adresten görmeli; http/www varyantları ana adrese dönmeli.
+
+ Kontrol                               Sonuç / kanıt                                              Durum
+
+ HTTPS kullanımı                       Aktif                                                       Uygun
+
+
+ HTTP → HTTPS yönlendirme              Yok                                                         Sorun
+                                       zaman aşımı
+
+ Yönlendirme zinciri                   0 adım                                                      Uygun
+
+
+ www.sportoonline.com                  Yanıt yok                                                   İyileştirme
+ yönlendirmesi                         zaman aşımı
+
+
+
+
+K002    Alan adı analizi İyileştirme
+Kayıt ve bitiş tarihi RDAP'tan okunur.
+
+ Kontrol                               Sonuç / kanıt                                              Durum
+
+ Kayıt tarihi                          2020-03-03                                                  Bilgi
+
+
+ Alan adı yaşı                         6 yıl                                                       Uygun
+
+
+ Bitiş tarihi                          2027-03-03                                                  Bilgi
+
+
+ Kalan gün                             155                                                         İyileştirme
+                                       Uzun süreli kayıt (3+ yıl) güven sinyali sayılır.
+
+
+
+
+K003    Robots.txt ve dizine eklenebilirlik Uygun
+robots.txt, sitemap ve robots sinyalleri.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                             11 / 206
+
+PDF SAYFA 12
+ Kontrol                               Sonuç / kanıt                        Durum
+
+ robots.txt                            Var                                  Uygun
+
+
+ Sitemap adresi                        Bulundu                              Uygun
+
+
+ Dizine eklenebilirlik                 Açık                                 Uygun
+                                       meta robots: index,follow
+
+ Googlebot'a kapalı dosyalar           Engel yok                            Uygun
+
+
+
+
+K004    SSL bilgileri Uygun
+Sertifika, alan adı uyumu ve kalan süre.
+
+ Kontrol                               Sonuç / kanıt                        Durum
+
+ Sertifika                             Var                                  Uygun
+
+
+ Alan adı uyumu                        Uyumlu                               Uygun
+
+
+ Kalan gün                             82                                   Uygun
+
+
+ Veren                                 Let's Encrypt                        Bilgi
+
+
+ Bitiş                                 2026-12-21                           Bilgi
+
+
+
+
+K005    DNS kayıtları Uygun
+A/AAAA/CNAME/NS/MX sayıları ve çözümlenen IP.
+
+ Kontrol                               Sonuç / kanıt                        Durum
+
+ A kaydı                               1                                    Uygun
+
+
+ AAAA kaydı                            Yok                                  Bilgi
+
+
+ CNAME                                 Yok                                  Bilgi
+
+
+ NS kaydı                              3                                    Uygun
+
+
+ MX kaydı                              0                                    Bilgi
+
+
+ Çözümlenen IP                         76.13.4.19                           Bilgi
+
+
+
+
+K006    Güvenlik başlıkları Uygun
+HTTP başlıkları ve HTML head içindeki referrer politikası kontrol edilir.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                12 / 206
+
+PDF SAYFA 13
+ Kontrol                               Sonuç / kanıt                                                         Durum
+
+ HSTS                                  Aktif                                                                 Uygun
+
+
+ Frame koruması                        Aktif                                                                 Uygun
+
+
+ MIME sniffing koruması                Aktif                                                                 Uygun
+
+
+ Referrer policy                       strict-origin-when-cross-origin (HTTP başlığı)                        Uygun
+                                       Politikanın kaynağı belirtilir; HTML meta bulunması HTTP başlığının
+                                       bulunduğu anlamına gelmez.
+
+ Content Security Policy               Aktif                                                                 Uygun
+
+
+ Karışık içerik (HTTPS sayfada         Yok                                                                   Uygun
+ HTTP kaynak)
+
+ www.sportoonline.com HSTS             Aktif                                                                 Uygun
+
+
+
+
+K007    Sunucu yapılandırması Uygun
+DNS, TLS, ilk bayt ve toplam süre; sıkıştırma ve önbellek.
+
+ Kontrol                               Sonuç / kanıt                                                         Durum
+
+ DNS süresi                            35 ms                                                                 Uygun
+
+
+ TLS el sıkışma                        146 ms                                                                Uygun
+
+
+ İlk bayt (TTFB)                       51 ms                                                                 Uygun
+
+
+ Toplam aktarım                        51 ms                                                                 Uygun
+
+
+ Sıkıştırma                            gzip                                                                  Uygun
+                                       accept-encoding: br, gzip ile ölçüldü
+
+ Charset                               utf-8                                                                 Uygun
+
+
+ Cache-Control                         s-maxage=60, stale-while-revalidate=31535940                          Uygun
+
+
+
+
+K008    Kod ve yazı oranı İyileştirme
+Görünür metnin HTML boyutuna oranı; tek başına hata veya sıralama ölçütü değildir.
+
+ Kontrol                               Sonuç / kanıt                                                         Durum
+
+ Kod / yazı oranı                      0.93%                                                                 Bilgi
+                                       Düşük oran tek başına teknik hata göstermez. İçerik yeterliliği,
+                                       HTML boyutu ve yükleme performansı ayrı ölçülür.
+
+ Sayfa boyutu                          650.23 KB                                                             İyileştirme
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                       13 / 206
+
+PDF SAYFA 161
+ Kontrol                                        Sonuç / kanıt                                                          Durum
+
+ H3                                             İlk Maratonunuza Nasıl Hazırlanırsınız? 16 Haftalık Plan ve Yarış
+                                                Günü Rehberi
+
+ H2                                             Yorumlar
+
+ H3                                             Yorum Yaz
+
+ H3                                             Kategoriler
+
+ H3                                             Popüler Yazılar
+
+ H4                                             100 Kilo Veren Adam: Ahmet&#x27;in Hikayesi
+
+ H4                                             2024 En İyi Akıllı Saatler: Sporcular İçin Karşılaştırma
+
+ H4                                             İlk Maratonunuza Nasıl Hazırlanırsınız? 16 Haftalık Plan ve Yarış
+                                                Günü Rehberi
+
+ H4                                             Whey Protein Markaları Karşılaştırması: Isolate, Concentrate ve
+                                                Seçim Kriterleri
+
+ H4                                             Yeni Başlayanlar İçin Yoga: 5 Temel Poz
+
+ H2                                             Hızlı Erişim
+
+ H2                                             Bilgilerimiz
+
+ H2                                             Yardım Merkezi
+
+ H2                                             Sosyal Medya
+
+ H2                                             Sepetim ( 0 Ürün )
+
+
+
+   Yapılandırılmış veriler              Uygun
+   K092 ile aynı sonuç ve kanıtlar · 4 kontrol satırı
+
+
+
+
+K155    Canonical ve hreflang Uygun
+Kopya adres ve çok dillilik sinyalleri.
+
+ Kontrol                                        Sonuç / kanıt                                                          Durum
+
+ Canonical                                      https://sportoonline.com/tr/blog/dogru-kosu-ayakkabisi-nasil-secilir   Uygun
+
+
+ Hreflang                                       2 etiket · geçerli                                                     Uygun
+
+
+
+   Iframe, table ve AMP                Uygun
+   K094 ile aynı sonuç ve kanıtlar · 3 kontrol satırı
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                           161 / 206
+
+PDF SAYFA 162
+K156     Görseller Uygun
+ALT metni, lazy loading ve ölçü bilgisi.
+
+ Kontrol                               Sonuç / kanıt             Durum
+
+ Toplam görsel                         11                        Bilgi
+
+
+ ALT eksik                             0                         Uygun
+
+
+ Dekoratif işareti olmayan boş         0                         Uygun
+ ALT
+
+ Lazy loading                          10 / %91                  Uygun
+
+
+ Ölçü bilgisi eksik                    0                         Uygun
+
+
+ Site dışı görsel kaynağı              Yok                       Bilgi
+
+
+
+
+K157     Anahtar kelime analizi İyileştirme
+En sık geçen kelimeler ve başlık/açıklama/heading tutarlılığı.
+
+ Kontrol                               Sonuç / kanıt             Durum
+
+ Tutarlılık skoru                      53/100                    İyileştirme
+
+
+ İlk 3 kelime title'da                 2/3                       Uygun
+
+
+ İlk 3 kelime açıklamada               2/3                       Uygun
+
+
+ L037                                  28
+ koşu
+
+ ayakkabısı                            15
+
+ ürün                                  13
+
+ kullanım                              11
+
+ konfor                                9
+
+ sportoonline                          8
+
+ yerine                                8
+
+ antrenman                             8
+
+ yastıklama                            7
+
+ numara                                7
+
+ taban                                 7
+
+ trail                                 7
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                           162 / 206
+
+PDF SAYFA 163
+ Kontrol                               Sonuç / kanıt                                                          Durum
+
+ düzenli                               7
+
+ beslenme                              6
+
+ zemin                                 6
+
+
+
+
+K158    İçerik özeti Uygun
+Ana içerik hacmi ve okunabilir metin varlığı.
+
+ Kontrol                               Sonuç / kanıt                                                          Durum
+
+ Ana içerik                            Var                                                                    Uygun
+
+
+ Yakalanan kelime                      1339 / görünen 1505                                                    Bilgi
+
+
+ Ana metin kapsamı                     %89.0                                                                  Bilgi
+
+
+ İçerik durumu                         Yeterli                                                                Uygun
+
+
+
+
+K159    Google Bot erişilebilirliği Uygun
+HTTP durumu, robots, X-Robots-Tag, canonical ve sitemap sinyallerinden risk puanı.
+
+ Kontrol                               Sonuç / kanıt                                                          Durum
+
+ Risk puanı                            0/100 · temiz                                                          Uygun
+
+
+ Engel                                 0                                                                      Uygun
+
+
+ Çakışma                               0                                                                      Uygun
+
+
+ HTTP status                           200                                                                    Uygun
+
+
+ Canonical                             https://sportoonline.com/tr/blog/dogru-kosu-ayakkabisi-nasil-secilir   Bilgi
+
+
+ Meta robots / X-Robots-Tag            index,follow / yok                                                     Bilgi
+
+
+
+
+K160    Kaynak özeti ve kod kalitesi İyileştirme
+HTML'den sayılan kaynaklar; boyutlar Lighthouse ölçümünden gelir.
+
+ Kontrol                               Sonuç / kanıt                                                          Durum
+
+ JS dosyası                            19                                                                     İyileştirme
+                                       15 üstü JS dosyası yükleme süresini uzatır.
+
+ CSS dosyası                           1                                                                      Uygun
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                        163 / 206
+
+PDF SAYFA 164
+ Kontrol                                    Sonuç / kanıt                   Durum
+
+ Görsel                                     11                              Bilgi
+
+
+ Font                                       0                               Uygun
+
+
+ Toplam sayılan kaynak                      31                              Uygun
+
+
+ Inline style                               18 attribute · 2 <style>        Uygun
+
+
+ Inline JS minified                         23/23                           Uygun
+
+
+ Inline CSS minified                        Inline blok yok                 Uygun
+
+
+ Eski HTML etiketi                          Yok                             Uygun
+
+
+ Flash                                      Yok                             Uygun
+
+
+ Açık e-posta adresi                        1 (spam botları toplar)         İyileştirme
+
+
+ Aynı kanıt listesi: L007. Listedeki 1 kayıt bu sayfa için de geçerlidir.
+
+
+
+   Sosyal etiketler ve profiller           Uygun
+   K028 ile aynı sonuç ve kanıtlar · 6 kontrol satırı
+
+
+   Schema derinliği (AI keşfedilebilirlik)             Uygun
+   K100 ile aynı sonuç ve kanıtlar · 8 kontrol satırı
+
+
+   Yerel SEO (NAP)                 Uygun
+   K101 ile aynı sonuç ve kanıtlar · 8 kontrol satırı
+
+
+
+
+K161    URL dostluğu ve anchor dağılımı Uygun
+İç bağlantı adreslerinin biçimi ve bağlantı metinlerinin niteliği.
+
+ Kontrol                                    Sonuç / kanıt                   Durum
+
+ Büyük harfli URL                           0                               Uygun
+
+
+ Alt çizgili URL                            0                               Uygun
+
+
+ 100+ karakter URL                          0                               Uygun
+
+
+ Çift eğik çizgi                            0                               Uygun
+
+
+ Sondaki / tutarlılığı                      Tutarlı                         Uygun
+
+
+ Jenerik anchor (tıkla/devamı)              0                               Uygun
+
+
+ Markalı anchor                             Marka adı bilinmiyor            Bilgi
+
+
+ İç:dış link oranı                          5.8:1                           Uygun
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                      164 / 206
+
+PDF SAYFA 165
+İçerik değerlendirmesi
+Kural tabanlı sinyaller; uzman görüşü veya gerçek AI yanıt ölçümü değildir.
+
+
+
+     Güven ve uzmanlık sinyalleri
+     9/11 güven sinyali bulundu. Deneyim, uzmanlık ve güven sinyalleri sayfada görünür. Eksik: müşteri yorumu /
+     sosyal kanıt; sıkça sorulan sorular bölümü.
+
+      Puan                                      80
+
+      Yöntem                                    on-page-proxy
+
+      Değerlendirme                             9/11 güven sinyali bulundu. Deneyim, uzmanlık ve güven sinyalleri
+                                                sayfada görünür. Eksik: müşteri yorumu / sosyal kanıt; sıkça sorulan
+                                                sorular bölümü.
+
+      scoring Version                           2
+
+
+     Sinyaller
+
+      Kontrol kodu                 Bulundu   label                Ağırlık           Kanıt                 dimension
+
+      about                        Evet      Hakkımızda /         12                iç bağlantı yolu      authoritativeness
+                                             marka hikâyesi
+                                             bağlantısı
+
+      contact                      Evet      İletişim sayfası     10                iletişim bağlantısı   trust
+                                             ve ulaşılabilirlik                     / telefon
+
+      author                       Evet      Yazar veya           8                 metin/HTML            expertise
+                                             uzman adı
+
+      date                         Evet      Tarih / güncellik    6                 tarih ifadesi veya    expertise
+                                             bilgisi                                <time>
+
+      reviews                      Hayır     Müşteri yorumu /     12                yorum/puan            trust
+                                             sosyal kanıt                           ifadesi veya
+                                                                                    Review şeması
+
+      trust                        Evet      Güvence: iade,       10                güvence ifadesi       trust
+                                             garanti, güvenli
+                                             ödeme, sertifika
+
+      experience                   Evet      Deneyim anlatımı     10                deneyim ifadesi       experience
+                                             (yıl, üretim,
+                                             süreç, kullanım)
+
+      specifics                    Evet      Somut ölçü ve        8                 birimli sayı          experience
+                                             rakam (boyut,
+                                             kapasite, fiyat,
+                                             süre)
+
+      faq                          Hayır     Sıkça sorulan        8                 SSS başlığı veya      expertise
+                                             sorular bölümü                         FAQPage şeması
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                     165 / 206
+
+PDF SAYFA 166
+      Kontrol kodu                 Bulundu   label               Ağırlık             Kanıt                  dimension
+
+      external                     Evet      Otoriteye dış       6                   sosyal olmayan         expertise
+                                             bağlantı veya                           dış alan adı
+                                             kaynak
+
+      schemaOrg                    Evet      Organization /      10                  JSON-LD                authoritativeness
+                                             Person şeması
+
+
+     dimensions
+
+     trust
+
+      Kontrol kodu                              trust
+
+      label                                     Güven
+
+      Puan                                      63
+
+      Değerlendirme                             2/3 sinyal bulundu. Eksik: müşteri yorumu / sosyal kanıt.
+
+      total Weight                              32
+
+      earned Weight                             20
+
+      total Signals                             3
+
+      passed Signals                            2
+
+
+     expertise
+
+      Kontrol kodu                              expertise
+
+      label                                     Uzmanlık
+
+      Puan                                      71
+
+      Değerlendirme                             Yazar, güncellik ve konu açıklaması uzmanlığı destekliyor.
+
+      total Weight                              28
+
+      earned Weight                             20
+
+      total Signals                             4
+
+      passed Signals                            3
+
+
+     experience
+
+      Kontrol kodu                              experience
+
+      label                                     Deneyim
+
+      Puan                                      100
+
+      Değerlendirme                             Birinci el deneyim ve somut ayrıntılar görünür.
+
+      total Weight                              18
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                       166 / 206
+
+PDF SAYFA 167
+      earned Weight                          18
+
+      total Signals                          2
+
+      passed Signals                         2
+
+
+     authoritativeness
+
+      Kontrol kodu                           authoritativeness
+
+      label                                  Otorite
+
+      Puan                                   100
+
+      Değerlendirme                          Marka kimliği ve kuruluş kanıtı görünür.
+
+      total Weight                           22
+
+      earned Weight                          22
+
+      total Signals                          2
+
+      passed Signals                         2
+
+
+
+
+     İçerik kapsamı
+     1339 kelime, 24 paragraf, 24 H2 bölümü: hacim yeterli.
+
+      words                                  1339
+
+      is Thin                                Hayır
+
+      sections                               24
+
+      Değerlendirme                          1339 kelime, 24 paragraf, 24 H2 bölümü: hacim yeterli.
+
+      paragraphs                             24
+
+
+
+
+     Konu ve kelime dağılımı
+     Anahtar kelime doldurma belirtisi yok; dil doğal dağılıyor. Başlık ve açıklamada geçen 10 kavram gövde
+     metninde zayıf: bunlar için birer cümle/bölüm ekleyin.
+
+      stuffing                               Hayır
+
+      Değerlendirme                          Anahtar kelime doldurma belirtisi yok; dil doğal dağılıyor. Başlık ve
+                                             açıklamada geçen 10 kavram gövde metninde zayıf: bunlar için birer
+                                             cümle/bölüm ekleyin.
+
+      max Density                            2.1
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                 167 / 206
+
+PDF SAYFA 168
+     Tekrarlanan ifadeler
+
+      Adet                                                       İfade
+
+      11                                                         koşu ayakkabısı
+
+      4                                                          pubmed running
+
+      3                                                          beslenme takviye
+
+      3                                                          numara payı
+
+      3                                                          dış taban
+
+      3                                                          taban tutuşu
+
+      2                                                          sportoonline spor
+
+      2                                                          giriş yap
+
+
+     Kelime dağılımı
+
+      Kelime                                 Adet                                    Yoğunluk %
+
+      koşu                                   28                                      2.1
+
+      ayakkabısı                             15                                      1.1
+
+      ürün                                   13                                      1
+
+      kullanım                               11                                      0.8
+
+      konfor                                 9                                       0.7
+
+      sportoonline                           8                                       0.6
+
+      yerine                                 8                                       0.6
+
+      antrenman                              8                                       0.6
+
+      yastıklama                             7                                       0.5
+
+      numara                                 7                                       0.5
+
+      taban                                  7                                       0.5
+
+      trail                                  7                                       0.5
+
+
+     Zayıf kavramlar
+     tipi · hatalar · karşılaştırma · tablosu · sss · amacınızı · belirleyin · parkur · bandı · toprak
+
+
+
+
+     Okunabilirlik
+     Ateşman 51 (orta); ortalama cümle 13.7 kelime, 3% cümle 25 kelimeden uzun. Cümle uzunluğu akıcı okuma
+     için uygun.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                     168 / 206
+
+PDF SAYFA 169
+      level                                    orta
+
+      atesman                                  51
+
+      sentences                                70
+
+      Değerlendirme                            Ateşman 51 (orta); ortalama cümle 13.7 kelime, 3% cümle 25 kelimeden
+                                               uzun. Cümle uzunluğu akıcı okuma için uygun.
+
+      avg Syllables                            2.79
+
+      avg Sentence Words                       13.7
+
+      long Sentence Ratio                      0.03
+
+
+
+
+     Arama niyeti
+     Sayfa ağırlıkla ticari ve bilgi verici niyete hizmet ediyor. Uygunluk 5/5.
+
+      fit Score                                5
+
+      Değerlendirme                            Sayfa ağırlıkla ticari ve bilgi verici niyete hizmet ediyor. Uygunluk 5/5.
+
+
+     types
+     commercial · informational
+
+     scores
+
+      commercial                               12
+
+      navigational                             1
+
+      informational                            11
+
+      transactional                            8
+
+
+
+
+İçerik eylemleri
+Birinci-el veri veya özgün gözlem ekleyin — Ankette içerik kalitesinin en yüksek faktörü özgün araştırma ve
+birinci-el veriydi. Kendi ölçümünüz, saha gözleminiz, müşteri vakanız veya karşılaştırma testinizden çıkan bir
+bulgu ekleyin; rakiplerin kopyalayamayacağı tek şey budur.
+
+Müşteri yorumu / sosyal kanıt — Yalnız doğrulanmış ve kullanım izni olan müşteri yorumlarını görünür sunun.
+Kendi işletmeniz hakkındaki yorumlara sırf puan almak için Review/AggregateRating eklemeyin; uygunluk
+kurallarını ayrıca kontrol edin.
+
+Sıkça sorulan sorular bölümü — Satın alma öncesi 5-8 soruyu SSS bölümünde yanıtlayın ve FAQPage
+şemasıyla işaretleyin; Görünür yanıtlarla şema aynı olmalıdır; AI alıntısı veya zengin sonuç garantisi değildir.
+
+Başlıktaki kavramları metne taşıyın — Başlık/açıklamada geçip metinde neredeyse hiç geçmeyen kavramlar:
+tipi, hatalar, karşılaştırma, tablosu, sss, amacınızı. Her biri için doğal bir cümle ya da alt başlık ekleyin.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                        169 / 206
+
+PDF SAYFA 170
+GEO ve teknoloji kanıtları
+ Site politikası                          Ölçülmedi
+
+
+GEO sinyalleri
+
+eeat
+
+ Puan                                     100
+
+
+Sinyaller
+author · date · about_page · contact_page
+
+brand
+
+ Puan                                     50
+
+
+verified Profiles
+https://www.wikidata.org/wiki/User:Sportoonline
+
+schema
+
+ Puan                                     100
+
+ valid Blocks                             3
+
+
+types
+Organization · PostalAddress · ContactPoint · BreadcrumbList · ListItem · BlogPosting · Person · ImageObject ·
+WebPage
+
+same As
+https://www.instagram.com/sportoonline · https://www.facebook.com/sportoonline ·
+https://www.linkedin.com/company/sportoonline · https://www.youtube.com/@sportoonline6835 ·
+https://www.sikayetvar.com/sportoonline · https://sportoonline.com/ ·
+https://www.wikidata.org/wiki/User:Sportoonline
+
+platform
+
+ Puan                                     80
+
+
+profiles
+https://www.instagram.com/sportoonline · https://www.facebook.com/sportoonline ·
+https://www.linkedin.com/company/sportoonline · https://www.youtube.com/@sportoonline6835
+
+citability
+
+ Puan                                     36
+
+ block Count                              17
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                      170 / 206
+
+PDF SAYFA 171
+ optimal Blocks                           0
+
+
+measurement
+
+ Durum                                    measured
+
+
+Teknoloji
+
+cms
+Kayıt yok.
+
+server
+
+ Ad                                    Kanıt                       Güven
+
+ nginx                                 server başlığı              Yüksek
+
+
+hosting
+Kayıt yok.
+
+commerce
+Kayıt yok.
+
+analytics
+
+ Ad                                    Kanıt                       Güven
+
+ Google Tag Manager                    GTM container imzası        Yüksek
+
+
+framework
+
+ Ad                                    Kanıt                       Güven
+
+ Next.js                               Next.js asset/veri imzası   Yüksek
+
+
+Bot erişim riski
+
+ Puan                                     0
+
+ Sinyaller                                6
+
+ Sonuç                                    temiz
+
+ Engeller                                 0
+
+ Çelişkiler                               0
+
+
+reasons
+Kayıt yok.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                        171 / 206
+
+PDF SAYFA 172
+Anahtar kelimeler
+
+ Tutarlılık puanı                             53
+
+
+Öne çıkan kelimeler
+
+ Kelime                                Adet        Başlıkta   Alt başlıkta   Açıklamada
+
+ koşu                                  28          Evet       Evet           Evet
+
+ ayakkabısı                            15          Evet       Evet           Evet
+
+ ürün                                  13          Hayır      Evet           Hayır
+
+ kullanım                              11          Hayır      Evet           Hayır
+
+ konfor                                9           Hayır      Hayır          Hayır
+
+ sportoonline                          8           Evet       Evet           Hayır
+
+ yerine                                8           Hayır      Hayır          Hayır
+
+ antrenman                             8           Hayır      Hayır          Hayır
+
+ yastıklama                            7           Evet       Evet           Evet
+
+ numara                                7           Evet       Evet           Evet
+
+ taban                                 7           Hayır      Hayır          Hayır
+
+ trail                                 7           Hayır      Evet           Hayır
+
+ düzenli                               7           Hayır      Hayır          Hayır
+
+ beslenme                              6           Hayır      Hayır          Hayır
+
+ zemin                                 6           Evet       Evet           Evet
+
+ haftalık                              6           Hayır      Evet           Hayır
+
+ ayak                                  6           Hayır      Evet           Evet
+
+ iyi                                   6           Hayır      Evet           Hayır
+
+ ilk                                   6           Hayır      Evet           Hayır
+
+ spor                                  5           Hayır      Hayır          Hayır
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                      172 / 206
+
+PDF SAYFA 173
+0 3 . 1 0 / A N A L İ Z K ATA L O Ğ U
+
+
+Sayfa 10 · 2024 En İyi Spor Akıllı
+Saatler Karşılaştırması | Sportoonline
+https://sportoonline.com/tr/blog/2024-en-iyi-akilli-saatler-karsilastirma
+
+
+     Kanonik adres: https://sportoonline.com/tr/blog/2024-en-iyi-akilli-saatler-karsilastirma
+     HTTP: 200 · H1: 1 · Kelime: 1282
+     Meta açıklama: Garmin, Apple Watch, Polar, Coros ve Suunto karşılaştırması. Sporcular için en iyi akıllı
+     saat hangisi?
+
+
+Sayfa düzeyi kontroller. DNS, SSL ve alan adı kontrolleri ana sayfa bölümündedir.
+
+
+
+K162    Kod ve yazı oranı Uygun
+Görünür metnin HTML boyutuna oranı; tek başına hata veya sıralama ölçütü değildir.
+
+ Kontrol                                Sonuç / kanıt                                                      Durum
+
+ Kod / yazı oranı                       4.45%                                                              Bilgi
+                                        Düşük oran tek başına teknik hata göstermez. İçerik yeterliliği,
+                                        HTML boyutu ve yükleme performansı ayrı ölçülür.
+
+ Sayfa boyutu                           259.18 KB                                                          Uygun
+
+
+ Yazı boyutu                            11.53 KB                                                           Bilgi
+
+
+
+
+K163    İç-dış link dağılımı Uygun
+Sayfadaki bağlantıların dağılımı ve en çok linklenen hedefler.
+
+ Kontrol                                Sonuç / kanıt                                                      Durum
+
+ Site içi link                          48                                                                 Uygun
+
+
+ Site dışı link                         6                                                                  Bilgi
+
+
+ Benzersiz iç hedef                     38                                                                 Bilgi
+
+
+ Tekrar eden link                       10                                                                 Bilgi
+
+
+ Parametreli link                       14 / %25.93                                                        Bilgi
+
+
+ Aynı kanıt listesi: L020. Listedeki 5 kayıt bu sayfa için de geçerlidir.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                               173 / 206
+
+PDF SAYFA 174
+   Link hijyeni           Uygun
+   K010 ile aynı sonuç ve kanıtlar · 6 kontrol satırı
+
+
+
+
+K164    Dış link kontrolü Uygun
+Dış bağlantılarda nofollow/noopener kullanımı.
+
+ Kontrol                                Sonuç / kanıt                                                             Durum
+
+ Dofollow dış link                      0                                                                         Bilgi
+
+
+ Nofollow dış link                      6                                                                         Bilgi
+
+
+ Noopener eksiği                        0                                                                         Uygun
+
+
+ L038                                   1 adet
+ www.heart.org
+
+ www.who.int                            2 adet
+
+ facebook.com                           1 adet
+
+ instagram.com                          1 adet
+
+ linkedin.com                           1 adet
+
+
+
+
+K165    Title etiketi olmayan linkler Bilgi
+Açıklayıcı title bağlantıyı erişilebilir kılar; zorunlu değildir.
+
+ Kontrol                                Sonuç / kanıt                                                             Durum
+
+ Title'sız iç link                      46 / 48                                                                   Bilgi
+
+
+ Aynı kanıt listesi: L022. Listedeki 12 kayıt bu sayfa için de geçerlidir.
+
+
+
+
+K166    HTML yapı sağlığı Uygun
+Doctype, head düzeni ve JS bağımlılığı.
+
+ Kontrol                                Sonuç / kanıt                                                             Durum
+
+ HTML5 doctype                          <!DOCTYPE html>                                                           Uygun
+
+
+ Head dışı kritik etiket                0                                                                         Uygun
+
+
+ JS içerik bağımlılığı                  script 52 / harici 19 / metin 1448 kelime                                 Uygun
+                                        Görünür metin azsa içerik istemci tarafında üretiliyor olabilir; botlar
+                                        bunu okumayabilir.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                      174 / 206
+
+PDF SAYFA 175
+K167    HTML yapı kontrolü Uygun
+DOM boyutu, tekrarlanan id, boş etkileşim ögeleri ve kaynak ipuçları.
+
+ Kontrol                               Sonuç / kanıt                                                            Durum
+
+ DOM düğümü                            543                                                                      Uygun
+
+
+ Maksimum DOM derinliği                15                                                                       Uygun
+
+
+ Tekrarlanan id                        Yok                                                                      Uygun
+
+
+ Boş buton                             0                                                                        Uygun
+
+
+ Resource hint                         preload 2 / preconnect 0 / dns-prefetch 0 / prefetch 0                   Bilgi
+
+
+ Kullanımı görünmeyen hint             Yok                                                                      Uygun
+ origin
+
+ Font preload crossorigin              Tamam                                                                    Uygun
+
+
+
+
+K168    Meta etiketleri İyileştirme
+Başlık, açıklama ve yardımcı meta bildirimleri.
+
+ Kontrol                               Sonuç / kanıt                                                            Durum
+
+ Meta title                            2024 En İyi Spor Akıllı Saatler Karşılaştırması | Sportoonline (62 kr)   İyileştirme
+
+
+ Meta description                      103 karakter                                                             Uygun
+
+
+ Meta keywords                         Kullanılıyor (Google yok sayar)                                          Bilgi
+
+
+ Meta author                           Sportoonline                                                             Bilgi
+
+
+ Meta publisher                        Var                                                                      Bilgi
+
+
+ Meta robots                           index,follow                                                             Bilgi
+
+
+ Twitter Card                          summary_large_image · 4/4 alan                                           Uygun
+
+
+ Open Graph                            7 etiket                                                                 Uygun
+
+
+ Charset                               Modern meta charset                                                      Uygun
+
+
+ HTML lang                             tr                                                                       Uygun
+
+
+ Viewport                              width=device-width, initial-scale=1                                      Uygun
+
+
+
+
+K169    Heading etiket yapısı Uygun
+H1-H6 hiyerarşisi.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                          175 / 206
+
+PDF SAYFA 176
+ Kontrol                               Sonuç / kanıt                                                     Durum
+
+ H1 sayısı                             1                                                                 Uygun
+
+
+ H2 sayısı                             26                                                                Uygun
+
+
+ Seviye atlama                         0                                                                 Uygun
+
+
+ Toplam başlık                         39                                                                Bilgi
+
+
+ L039                                  2024 En İyi Akıllı Saatler: Sporcular İçin Karşılaştırma
+ H1
+
+ H2                                    Garmin Forerunner 965
+
+ H2                                    Apple Watch Ultra 2
+
+ H2                                    Polar Vantage V3
+
+ H2                                    Coros Pace 3
+
+ H2                                    Suunto Race
+
+ H2                                    Detaylı Rehber Planı
+
+ H2                                    Kimler İçin Uygun?
+
+ H2                                    Uygulama Adımları
+
+ H2                                    Alışverişte Dikkat Edilecekler
+
+ H2                                    Sık Yapılan Hatalar
+
+ H2                                    Haftalık Kullanım Önerisi
+
+ H2                                    Uygulama Senaryoları
+
+ H2                                    Bakım, Saklama ve Uzun Ömür
+
+ H2                                    Karar Matrisi
+
+ H2                                    Sık Sorulan Sorular
+
+ H3                                    Bu konuda en doğru seçim nasıl yapılır?
+
+ H3                                    Yeni başlayanlar nelere dikkat etmeli?
+
+ H3                                    Ne zaman değişiklik yapılmalı?
+
+ H2                                    Son Kontrol Listesi
+
+ H2                                    Editoryal Not
+
+ H2                                    Sportoonline İç Linkleri
+
+ H2                                    Güvenilir Kaynaklar
+
+ H2                                    İlgili Yazılar
+
+ H3                                    Whey Protein Markaları Karşılaştırması: Isolate, Concentrate ve
+                                       Seçim Kriterleri
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                             176 / 206
+
+PDF SAYFA 177
+ Kontrol                                       Sonuç / kanıt                                                       Durum
+
+ H2                                            Yorumlar
+
+ H3                                            Yorum Yaz
+
+ H3                                            Kategoriler
+
+ H3                                            Popüler Yazılar
+
+ H4                                            100 Kilo Veren Adam: Ahmet&#x27;in Hikayesi
+
+ H4                                            2024 En İyi Akıllı Saatler: Sporcular İçin Karşılaştırma
+
+ H4                                            İlk Maratonunuza Nasıl Hazırlanırsınız? 16 Haftalık Plan ve Yarış
+                                               Günü Rehberi
+
+ H4                                            Whey Protein Markaları Karşılaştırması: Isolate, Concentrate ve
+                                               Seçim Kriterleri
+
+ H4                                            Yeni Başlayanlar İçin Yoga: 5 Temel Poz
+
+ H2                                            Hızlı Erişim
+
+ H2                                            Bilgilerimiz
+
+ H2                                            Yardım Merkezi
+
+ H2                                            Sosyal Medya
+
+ H2                                            Sepetim ( 0 Ürün )
+
+
+
+   Yapılandırılmış veriler             Uygun
+   K092 ile aynı sonuç ve kanıtlar · 4 kontrol satırı
+
+
+
+
+K170    Canonical ve hreflang Uygun
+Kopya adres ve çok dillilik sinyalleri.
+
+ Kontrol                                       Sonuç / kanıt                                                       Durum
+
+ Canonical                                     https://sportoonline.com/tr/blog/2024-en-iyi-akilli-saatler-        Uygun
+                                               karsilastirma
+
+ Hreflang                                      2 etiket · geçerli                                                  Uygun
+
+
+
+
+K171    Iframe, table ve AMP Uygun
+Gömülü çerçeve, tablo ve AMP kullanımı.
+
+ Kontrol                                       Sonuç / kanıt                                                       Durum
+
+ Iframe                                        Yok                                                                 Uygun
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                       177 / 206
+
+PDF SAYFA 178
+ Kontrol                               Sonuç / kanıt             Durum
+
+ Table                                 2                         Uygun
+
+
+ AMP                                   Kullanılmıyor             Bilgi
+
+
+
+   Görseller          Uygun
+   K156 ile aynı sonuç ve kanıtlar · 6 kontrol satırı
+
+
+
+
+K172    Anahtar kelime analizi Sorun
+En sık geçen kelimeler ve başlık/açıklama/heading tutarlılığı.
+
+ Kontrol                               Sonuç / kanıt             Durum
+
+ Tutarlılık skoru                      22/100                    Sorun
+
+
+ İlk 3 kelime title'da                 0/3                       İyileştirme
+
+
+ İlk 3 kelime açıklamada               0/3                       İyileştirme
+
+
+ L040                                  20
+ ürün
+
+ kullanım                              12
+
+ performans                            9
+
+ düzenli                               9
+
+ hafta                                 9
+
+ iyi                                   8
+
+ antrenman                             8
+
+ seçim                                 8
+
+ ilk                                   8
+
+ beslenme                              7
+
+ birlikte                              7
+
+ tek                                   7
+
+ takip                                 7
+
+ karar                                 7
+
+ konfor                                7
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                           178 / 206
+
+PDF SAYFA 179
+K173    İçerik özeti Uygun
+Ana içerik hacmi ve okunabilir metin varlığı.
+
+ Kontrol                                Sonuç / kanıt                                                  Durum
+
+ Ana içerik                             Var                                                            Uygun
+
+
+ Yakalanan kelime                       1282 / görünen 1448                                            Bilgi
+
+
+ Ana metin kapsamı                      %88.5                                                          Bilgi
+
+
+ İçerik durumu                          Yeterli                                                        Uygun
+
+
+
+
+K174    Google Bot erişilebilirliği Uygun
+HTTP durumu, robots, X-Robots-Tag, canonical ve sitemap sinyallerinden risk puanı.
+
+ Kontrol                                Sonuç / kanıt                                                  Durum
+
+ Risk puanı                             0/100 · temiz                                                  Uygun
+
+
+ Engel                                  0                                                              Uygun
+
+
+ Çakışma                                0                                                              Uygun
+
+
+ HTTP status                            200                                                            Uygun
+
+
+ Canonical                              https://sportoonline.com/tr/blog/2024-en-iyi-akilli-saatler-   Bilgi
+                                        karsilastirma
+
+ Meta robots / X-Robots-Tag             index,follow / yok                                             Bilgi
+
+
+
+   Kaynak özeti ve kod kalitesi         İyileştirme
+   K160 ile aynı sonuç ve kanıtlar · 11 kontrol satırı
+
+
+   Sosyal etiketler ve profiller       Uygun
+   K028 ile aynı sonuç ve kanıtlar · 6 kontrol satırı
+
+
+   Schema derinliği (AI keşfedilebilirlik)            Uygun
+   K100 ile aynı sonuç ve kanıtlar · 8 kontrol satırı
+
+
+
+
+K175    Yerel SEO (NAP) Uygun
+Ad, adres, telefon ve yerel işletme şeması; sayfada görünen kanıta dayanır.
+
+ Kontrol                                Sonuç / kanıt                                                  Durum
+
+ Telefon                                0555 090 70 70                                                 Uygun
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                           179 / 206
+
+PDF SAYFA 180
+ Kontrol                               Sonuç / kanıt                                                     Durum
+
+ Adres ifadesi                         Sayfada var                                                       Uygun
+
+
+ LocalBusiness / Organization          PostalAddress · Karşıyaka                                         Uygun
+ adresi
+
+ Şemada telefon                        0555 090 70 70                                                    Uygun
+
+
+ Çalışma saatleri (schema)             Yok                                                               Bilgi
+
+
+ Harita / GBP bağlantısı               Yok                                                               Bilgi
+
+
+ İletişim sayfası linki                Var                                                               Uygun
+
+
+ Şehir adı                             Başlıkta: van                                                     Uygun
+                                       Yerel hizmet veren işletmelerde şehir adı başlıkta beklenir; e-
+                                       ticarette gerekmez.
+
+
+
+
+K176    URL dostluğu ve anchor dağılımı Uygun
+İç bağlantı adreslerinin biçimi ve bağlantı metinlerinin niteliği.
+
+ Kontrol                               Sonuç / kanıt                                                     Durum
+
+ Büyük harfli URL                      0                                                                 Uygun
+
+
+ Alt çizgili URL                       0                                                                 Uygun
+
+
+ 100+ karakter URL                     0                                                                 Uygun
+
+
+ Çift eğik çizgi                       0                                                                 Uygun
+
+
+ Sondaki / tutarlılığı                 Tutarlı                                                           Uygun
+
+
+ Jenerik anchor (tıkla/devamı)         0                                                                 Uygun
+
+
+ Markalı anchor                        Marka adı bilinmiyor                                              Bilgi
+
+
+ İç:dış link oranı                     8.0:1                                                             Uygun
+
+
+
+
+İçerik değerlendirmesi
+Kural tabanlı sinyaller; uzman görüşü veya gerçek AI yanıt ölçümü değildir.
+
+
+
+     Güven ve uzmanlık sinyalleri
+     9/11 güven sinyali bulundu. Deneyim, uzmanlık ve güven sinyalleri sayfada görünür. Eksik: müşteri yorumu /
+     sosyal kanıt; sıkça sorulan sorular bölümü.
+
+      Puan                                       80
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                             180 / 206
+
+PDF SAYFA 181
+      Yöntem                                    on-page-proxy
+
+      Değerlendirme                             9/11 güven sinyali bulundu. Deneyim, uzmanlık ve güven sinyalleri
+                                                sayfada görünür. Eksik: müşteri yorumu / sosyal kanıt; sıkça sorulan
+                                                sorular bölümü.
+
+      scoring Version                           2
+
+
+     Sinyaller
+
+      Kontrol kodu                 Bulundu   label                Ağırlık           Kanıt                 dimension
+
+      about                        Evet      Hakkımızda /         12                iç bağlantı yolu      authoritativeness
+                                             marka hikâyesi
+                                             bağlantısı
+
+      contact                      Evet      İletişim sayfası     10                iletişim bağlantısı   trust
+                                             ve ulaşılabilirlik                     / telefon
+
+      author                       Evet      Yazar veya           8                 metin/HTML            expertise
+                                             uzman adı
+
+      date                         Evet      Tarih / güncellik    6                 tarih ifadesi veya    expertise
+                                             bilgisi                                <time>
+
+      reviews                      Hayır     Müşteri yorumu /     12                yorum/puan            trust
+                                             sosyal kanıt                           ifadesi veya
+                                                                                    Review şeması
+
+      trust                        Evet      Güvence: iade,       10                güvence ifadesi       trust
+                                             garanti, güvenli
+                                             ödeme, sertifika
+
+      experience                   Evet      Deneyim anlatımı     10                deneyim ifadesi       experience
+                                             (yıl, üretim,
+                                             süreç, kullanım)
+
+      specifics                    Evet      Somut ölçü ve        8                 birimli sayı          experience
+                                             rakam (boyut,
+                                             kapasite, fiyat,
+                                             süre)
+
+      faq                          Hayır     Sıkça sorulan        8                 SSS başlığı veya      expertise
+                                             sorular bölümü                         FAQPage şeması
+
+      external                     Evet      Otoriteye dış        6                 sosyal olmayan        expertise
+                                             bağlantı veya                          dış alan adı
+                                             kaynak
+
+      schemaOrg                    Evet      Organization /       10                JSON-LD               authoritativeness
+                                             Person şeması
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                     181 / 206
+
+PDF SAYFA 182
+     dimensions
+
+     trust
+
+      Kontrol kodu                     trust
+
+      label                            Güven
+
+      Puan                             63
+
+      Değerlendirme                    2/3 sinyal bulundu. Eksik: müşteri yorumu / sosyal kanıt.
+
+      total Weight                     32
+
+      earned Weight                    20
+
+      total Signals                    3
+
+      passed Signals                   2
+
+
+     expertise
+
+      Kontrol kodu                     expertise
+
+      label                            Uzmanlık
+
+      Puan                             71
+
+      Değerlendirme                    Yazar, güncellik ve konu açıklaması uzmanlığı destekliyor.
+
+      total Weight                     28
+
+      earned Weight                    20
+
+      total Signals                    4
+
+      passed Signals                   3
+
+
+     experience
+
+      Kontrol kodu                     experience
+
+      label                            Deneyim
+
+      Puan                             100
+
+      Değerlendirme                    Birinci el deneyim ve somut ayrıntılar görünür.
+
+      total Weight                     18
+
+      earned Weight                    18
+
+      total Signals                    2
+
+      passed Signals                   2
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                182 / 206
+
+PDF SAYFA 183
+     authoritativeness
+
+      Kontrol kodu                           authoritativeness
+
+      label                                  Otorite
+
+      Puan                                   100
+
+      Değerlendirme                          Marka kimliği ve kuruluş kanıtı görünür.
+
+      total Weight                           22
+
+      earned Weight                          22
+
+      total Signals                          2
+
+      passed Signals                         2
+
+
+
+
+     İçerik kapsamı
+     1282 kelime, 23 paragraf, 26 H2 bölümü: hacim yeterli.
+
+      words                                  1282
+
+      is Thin                                Hayır
+
+      sections                               26
+
+      Değerlendirme                          1282 kelime, 23 paragraf, 26 H2 bölümü: hacim yeterli.
+
+      paragraphs                             23
+
+
+
+
+     Konu ve kelime dağılımı
+     Anahtar kelime doldurma belirtisi yok; dil doğal dağılıyor. Başlık ve açıklamada geçen 10 kavram gövde
+     metninde zayıf: bunlar için birer cümle/bölüm ekleyin.
+
+      stuffing                               Hayır
+
+      Değerlendirme                          Anahtar kelime doldurma belirtisi yok; dil doğal dağılıyor. Başlık ve
+                                             açıklamada geçen 10 kavram gövde metninde zayıf: bunlar için birer
+                                             cümle/bölüm ekleyin.
+
+      max Density                            1.6
+
+
+     Tekrarlanan ifadeler
+
+      Adet                                                    İfade
+
+      4                                                       pil ömrü
+
+      4                                                       performans konfor
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                 183 / 206
+
+PDF SAYFA 184
+      Adet                                                     İfade
+
+      3                                                        ekipman ürün
+
+      3                                                        ürün incelemeleri
+
+      3                                                        iyi akıllı
+
+      3                                                        beslenme takviye
+
+      3                                                        uzman görüşü
+
+      3                                                        akıllı saat
+
+
+     Kelime dağılımı
+
+      Kelime                                Adet                                   Yoğunluk %
+
+      ürün                                  20                                     1.6
+
+      kullanım                              12                                     0.9
+
+      performans                            9                                      0.7
+
+      düzenli                               9                                      0.7
+
+      hafta                                 9                                      0.7
+
+      iyi                                   8                                      0.6
+
+      antrenman                             8                                      0.6
+
+      seçim                                 8                                      0.6
+
+      ilk                                   8                                      0.6
+
+      beslenme                              7                                      0.5
+
+      birlikte                              7                                      0.5
+
+      tek                                   7                                      0.5
+
+
+     Zayıf kavramlar
+     karşılaştırması · coros · suunto · hangisi · forerunner · ultra · vantage · pace · race · detaylı
+
+
+
+
+     Okunabilirlik
+     Ateşman 49.3 (zor); ortalama cümle 13.5 kelime, 5% cümle 25 kelimeden uzun. Cümle uzunluğu akıcı
+     okuma için uygun.
+
+      level                                      zor
+
+      atesman                                    49.3
+
+      sentences                                  62
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                     184 / 206
+
+PDF SAYFA 185
+      Değerlendirme                           Ateşman 49.3 (zor); ortalama cümle 13.5 kelime, 5% cümle 25 kelimeden
+                                              uzun. Cümle uzunluğu akıcı okuma için uygun.
+
+      avg Syllables                           2.85
+
+      avg Sentence Words                      13.5
+
+      long Sentence Ratio                     0.05
+
+
+
+
+     Arama niyeti
+     Sayfa ağırlıkla ticari ve işlemsel niyete hizmet ediyor; satın alma/işlem adımları metinde görünür. Uygunluk
+     5/5.
+
+      fit Score                               5
+
+      Değerlendirme                           Sayfa ağırlıkla ticari ve işlemsel niyete hizmet ediyor; satın alma/işlem
+                                              adımları metinde görünür. Uygunluk 5/5.
+
+
+     types
+     commercial · transactional
+
+     scores
+
+      commercial                              9
+
+      navigational                            1
+
+      informational                           7
+
+      transactional                           8
+
+
+
+
+İçerik eylemleri
+Birinci-el veri veya özgün gözlem ekleyin — Ankette içerik kalitesinin en yüksek faktörü özgün araştırma ve
+birinci-el veriydi. Kendi ölçümünüz, saha gözleminiz, müşteri vakanız veya karşılaştırma testinizden çıkan bir
+bulgu ekleyin; rakiplerin kopyalayamayacağı tek şey budur.
+
+Müşteri yorumu / sosyal kanıt — Yalnız doğrulanmış ve kullanım izni olan müşteri yorumlarını görünür sunun.
+Kendi işletmeniz hakkındaki yorumlara sırf puan almak için Review/AggregateRating eklemeyin; uygunluk
+kurallarını ayrıca kontrol edin.
+
+Sıkça sorulan sorular bölümü — Satın alma öncesi 5-8 soruyu SSS bölümünde yanıtlayın ve FAQPage
+şemasıyla işaretleyin; Görünür yanıtlarla şema aynı olmalıdır; AI alıntısı veya zengin sonuç garantisi değildir.
+
+Başlıktaki kavramları metne taşıyın — Başlık/açıklamada geçip metinde neredeyse hiç geçmeyen kavramlar:
+karşılaştırması, coros, suunto, hangisi, forerunner, ultra. Her biri için doğal bir cümle ya da alt başlık ekleyin.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                      185 / 206
+
+PDF SAYFA 186
+GEO ve teknoloji kanıtları
+ Site politikası                          Ölçülmedi
+
+
+GEO sinyalleri
+
+eeat
+
+ Puan                                     100
+
+
+Sinyaller
+author · date · about_page · contact_page
+
+brand
+
+ Puan                                     50
+
+
+verified Profiles
+https://www.wikidata.org/wiki/User:Sportoonline
+
+schema
+
+ Puan                                     100
+
+ valid Blocks                             3
+
+
+types
+Organization · PostalAddress · ContactPoint · BreadcrumbList · ListItem · BlogPosting · Person · ImageObject ·
+WebPage
+
+same As
+https://www.instagram.com/sportoonline · https://www.facebook.com/sportoonline ·
+https://www.linkedin.com/company/sportoonline · https://www.youtube.com/@sportoonline6835 ·
+https://www.sikayetvar.com/sportoonline · https://sportoonline.com/ ·
+https://www.wikidata.org/wiki/User:Sportoonline
+
+platform
+
+ Puan                                     80
+
+
+profiles
+https://www.instagram.com/sportoonline · https://www.facebook.com/sportoonline ·
+https://www.linkedin.com/company/sportoonline · https://www.youtube.com/@sportoonline6835
+
+citability
+
+ Puan                                     36
+
+ block Count                              13
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                      186 / 206
+
+PDF SAYFA 187
+ optimal Blocks                           0
+
+
+measurement
+
+ Durum                                    measured
+
+
+Teknoloji
+
+cms
+Kayıt yok.
+
+server
+
+ Ad                                    Kanıt                       Güven
+
+ nginx                                 server başlığı              Yüksek
+
+
+hosting
+Kayıt yok.
+
+commerce
+Kayıt yok.
+
+analytics
+
+ Ad                                    Kanıt                       Güven
+
+ Google Tag Manager                    GTM container imzası        Yüksek
+
+
+framework
+
+ Ad                                    Kanıt                       Güven
+
+ Next.js                               Next.js asset/veri imzası   Yüksek
+
+
+Bot erişim riski
+
+ Puan                                     0
+
+ Sinyaller                                6
+
+ Sonuç                                    temiz
+
+ Engeller                                 0
+
+ Çelişkiler                               0
+
+
+reasons
+Kayıt yok.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                        187 / 206
+
+PDF SAYFA 188
+Anahtar kelimeler
+
+ Tutarlılık puanı                             22
+
+
+Öne çıkan kelimeler
+
+ Kelime                                Adet        Başlıkta   Alt başlıkta   Açıklamada
+
+ ürün                                  20          Hayır      Evet           Hayır
+
+ kullanım                              12          Hayır      Evet           Hayır
+
+ performans                            9           Hayır      Hayır          Hayır
+
+ düzenli                               9           Hayır      Hayır          Hayır
+
+ hafta                                 9           Hayır      Hayır          Hayır
+
+ iyi                                   8           Evet       Evet           Evet
+
+ antrenman                             8           Hayır      Hayır          Hayır
+
+ seçim                                 8           Hayır      Evet           Hayır
+
+ ilk                                   8           Hayır      Evet           Hayır
+
+ beslenme                              7           Hayır      Hayır          Hayır
+
+ birlikte                              7           Hayır      Hayır          Hayır
+
+ tek                                   7           Hayır      Hayır          Hayır
+
+ takip                                 7           Hayır      Hayır          Hayır
+
+ karar                                 7           Hayır      Evet           Hayır
+
+ konfor                                7           Hayır      Hayır          Hayır
+
+ sportoonline                          6           Evet       Evet           Hayır
+
+ akıllı                                6           Evet       Evet           Evet
+
+ içerik                                6           Hayır      Hayır          Hayır
+
+ kısa                                  6           Hayır      Hayır          Hayır
+
+ not                                   6           Hayır      Evet           Hayır
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                      188 / 206
+
+PDF SAYFA 189
+0 4 / A N A L İ Z K ATA L O Ğ U
+
+
+E-E-A-T alt kırılım testi
+Experience, Expertise, Authoritativeness ve Trust ayrı kanıt gruplarıyla ölçülür.
+
+
+     Bu bölüm sayfa HTML’inde görülen kanıtların yerel proxy ölçümüdür; Google sıralama puanı veya harici
+     itibar ölçümü değildir. Güven merkez boyuttur; diğer boyutlar güveni destekler.
+
+
+
+
+   47.1/100                            34.2/100                   53.2/100                 100/100
+   Güven · 15/30 sinyal                Uzmanlık · 14/40 sinyal    Deneyim · 11/20 sinyal   Otorite · 20/20 sinyal
+
+
+
+ Puan                                             56.2
+
+ Yöntem                                           on-page-proxy
+
+ Kapsam                                           1
+
+ total Pages                                      10
+
+ measured Pages                                   10
+
+ scoring Version                                  2
+
+
+dimensions
+
+trust
+
+ Kontrol kodu                                     trust
+
+ label                                            Güven
+
+ Puan                                             47.1
+
+ total Signals                                    30
+
+ passed Signals                                   15
+
+
+expertise
+
+ Kontrol kodu                                     expertise
+
+ label                                            Uzmanlık
+
+ Puan                                             34.2
+
+ total Signals                                    40
+
+ passed Signals                                   14
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                189 / 206
+
+PDF SAYFA 190
+experience
+
+ Kontrol kodu                          experience
+
+ label                                 Deneyim
+
+ Puan                                  53.2
+
+ total Signals                         20
+
+ passed Signals                        11
+
+
+authoritativeness
+
+ Kontrol kodu                          authoritativeness
+
+ label                                 Otorite
+
+ Puan                                  100
+
+ total Signals                         20
+
+ passed Signals                        20
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                       190 / 206
+
+PDF SAYFA 191
+0 5 / A N A L İ Z K ATA L O Ğ U
+
+
+Ölçüm kanıtları
+Eksik veri sıfır puan değildir. Sinyal kapsamı ve güven düzeyi puanlarla birlikte
+değerlendirilmelidir.
+
+
+Gerçek kullanıcı hızı · CrUX
+ scope                                   origin
+
+ Puan                                    100
+
+ Durum                                   measured
+
+ target                                  https://sportoonline.com
+
+ Ölçüm tarihi                            2026-09-29T11:41:55.733Z
+
+
+metrics
+
+ cls                                     0.06
+
+ inp Ms                                  131
+
+ lcp Ms                                  1359
+
+
+collection Period
+
+last Date
+
+ day                                     27
+
+ year                                    2026
+
+ month                                   9
+
+
+first Date
+
+ day                                     31
+
+ year                                    2026
+
+ month                                   8
+
+
+Lighthouse laboratuvar ölçümü bu denetimin parçası değildir. Hız sekmesindeki mobil ve masaüstü ölçümleri ayrı
+işlemdir.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                     191 / 206
+
+PDF SAYFA 192
+SEO puanlama bileşenleri
+ Kontrol kodu                   Puan          Ağırlık             measured          Güven       evidence Count
+
+ contentQuality                 25.6          0.26                Evet              Orta        10
+
+ authorityTrust                 56.2          0.2                 Evet              Orta        10
+
+ technical                      96.7          0.1                 Evet              Yüksek      30
+
+ onPage                         100           0.08                Evet              Yüksek      20
+
+ topicalAuthority               99.8          0.08                Evet              Orta        17
+
+ internalLinks                  72.2          0.06                Evet              Orta        10
+
+ coreWebVitals                  100           0.06                Evet              Orta        3
+
+ heading                        100           0.05                Evet              Yüksek      10
+
+ crawlDepth                     100           0.04                Evet              Orta        10
+
+ keywordConsisten               74.4          0.04                Evet              Orta        10
+ cy
+
+ images                         80.5          0.03                Evet              Yüksek      79
+
+
+
+GEO hazırlık bileşenleri
+ Kontrol kodu                          Puan             Ağırlık              measured        Güven
+
+ citability                            13               0.25                 Evet            Orta
+
+ brand                                 15               0.2                  Evet            Düşük
+
+ eeat                                  62.5             0.2                  Evet            Orta
+
+ technical                             68.3             0.15                 Evet            Yüksek
+
+ schema                                100              0.1                  Evet            Yüksek
+
+ platform                              80               0.1                  Evet            Düşük
+
+
+
+Bağlantı kontrolleri
+ Adres                                                            Durum
+
+ https://sportoonline.com/tr/satici-basvuru                       200
+
+ https://sportoonline.com/tr/destek                               200
+
+ https://sportoonline.com/tr/blog                                 200
+
+ https://sportoonline.com/tr/hakkimizda                           200
+
+ https://sportoonline.com/tr                                      200
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                       192 / 206
+
+PDF SAYFA 193
+ Adres                                                            Durum
+
+ https://sportoonline.com/tr/giris                                200
+
+ https://sportoonline.com/tr/favorilerim                          200
+
+ https://sportoonline.com/tr/urunler                              200
+
+ https://sportoonline.com/tr/kampanyalar                          200
+
+ https://sportoonline.com/tr/kuponlar                             200
+
+ https://sportoonline.com/tr/ara?q=sigg                           200
+
+ https://sportoonline.com/tr/ara?q=tatami                         200
+
+ https://sportoonline.com/tr/ara?q=pilates%20yoga                 200
+
+ https://sportoonline.com/tr/kategori/outdoor-kamp                200
+
+ https://sportoonline.com/tr/kategori/fitness-egzersiz            200
+
+ https://sportoonline.com/tr/kategori/spor-beslenmesi             200
+
+ https://sportoonline.com/tr/kategori/takim-bireysel-sporlar      200
+
+ https://sportoonline.com/tr/kategori/spor-giyim-ayakkabi         200
+
+ https://sportoonline.com/tr/kategori/canta-aksesuar              200
+
+ https://sportoonline.com/tr/kategori/diger-aksesuarlar           200
+
+
+
+Genişletilmiş sinyaller
+Kayıt 1 · https://sportoonline.com/tr
+
+ Adres                                          https://sportoonline.com/tr
+
+
+Sinyaller
+
+links
+
+ Adet                                           31
+
+ named                                          31
+
+ Puan                                           100
+
+ valid Targets                                  31
+
+
+internal Urls
+https://sportoonline.com/tr/satici-basvuru · https://sportoonline.com/tr/destek · https://sportoonline.com/tr/blog ·
+https://sportoonline.com/tr/hakkimizda · https://sportoonline.com/tr · https://sportoonline.com/tr/giris ·
+https://sportoonline.com/tr/favorilerim · https://sportoonline.com/tr/urunler ·
+https://sportoonline.com/tr/kampanyalar · https://sportoonline.com/tr/kuponlar · https://sportoonline.com/tr/ara?
+q=sigg · https://sportoonline.com/tr/ara?q=tatami · https://sportoonline.com/tr/ara?q=pilates%20yoga ·
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                              193 / 206
+
+PDF SAYFA 194
+https://sportoonline.com/tr/kategori/outdoor-kamp · https://sportoonline.com/tr/kategori/fitness-egzersiz ·
+https://sportoonline.com/tr/kategori/spor-beslenmesi · https://sportoonline.com/tr/kategori/takim-bireysel-sporlar ·
+https://sportoonline.com/tr/kategori/spor-giyim-ayakkabi · https://sportoonline.com/tr/kategori/canta-aksesuar ·
+https://sportoonline.com/tr/kategori/diger-aksesuarlar · https://sportoonline.com/tr/kategori/dijital-urunler ·
+https://sportoonline.com/tr/kategori/kombinasyon · https://sportoonline.com/tr/kategori/spor-outdoor ·
+https://sportoonline.com/tr/kategori/tek-kullanim · https://sportoonline.com/tr/kategori/tek-kullanimliklar ·
+https://sportoonline.com/tr/urunler?flash_sale_id=34 · https://sportoonline.com/tr/urunler?flash_sale_id=37 ·
+https://sportoonline.com/tr/urunler?flash_sale_id=32
+
+images
+
+ Adet                                       22
+
+ Puan                                       100
+
+ sources                                    22
+
+ dimensions                                 22
+
+ alt Attributes                             22
+
+
+keyword
+
+ Puan                                       100
+
+
+terms
+sportoonline · spor · giyim · ekipman · online · mağaza
+
+body Matches
+sportoonline · spor · giyim · ekipman · online · mağaza
+
+heading Matches
+sportoonline · spor · giyim · ekipman · online · mağaza
+
+Kayıt 2 · https://sportoonline.com/tr/hakkimizda
+
+ Adres                                      https://sportoonline.com/tr/hakkimizda
+
+
+Sinyaller
+
+links
+
+ Adet                                       1
+
+ named                                      1
+
+ Puan                                       100
+
+ valid Targets                              1
+
+
+internal Urls
+https://sportoonline.com/tr
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                              194 / 206
+
+PDF SAYFA 195
+images
+
+ Adet                                       5
+
+ Puan                                       100
+
+ sources                                    5
+
+ dimensions                                 5
+
+ alt Attributes                             5
+
+
+keyword
+
+ Puan                                       58.3
+
+
+terms
+hakkımızda · çok · satıcılı · spor · pazaryeri · sportoonline
+
+body Matches
+çok · spor · pazaryeri · sportoonline
+
+heading Matches
+çok · spor · sportoonline
+
+Kayıt 3 · https://sportoonline.com/tr/kampanyalar
+
+ Adres                                      https://sportoonline.com/tr/kampanyalar
+
+
+Sinyaller
+
+links
+
+ Adet                                       5
+
+ named                                      5
+
+ Puan                                       100
+
+ valid Targets                              5
+
+
+internal Urls
+https://sportoonline.com/tr · https://sportoonline.com/tr/urunler?flash_sale_id=32 ·
+https://sportoonline.com/tr/urunler?flash_sale_id=34 · https://sportoonline.com/tr/urunler?flash_sale_id=37
+
+images
+
+ Adet                                       0
+
+ Puan                                       Ölçülmedi
+
+ sources                                    0
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                          195 / 206
+
+PDF SAYFA 196
+ dimensions                                 0
+
+ alt Attributes                             0
+
+
+keyword
+
+ Puan                                       62.5
+
+
+terms
+kampanyalar · fırsat · ürünleri · sportoonline
+
+body Matches
+kampanyalar · fırsat · ürünleri
+
+heading Matches
+kampanyalar · ürünleri
+
+Kayıt 4 · https://sportoonline.com/tr/magaza/sporcu-besinleri
+
+ Adres                                      https://sportoonline.com/tr/magaza/sporcu-besinleri
+
+
+Sinyaller
+
+links
+
+ Adet                                       2
+
+ named                                      2
+
+ Puan                                       100
+
+ valid Targets                              2
+
+
+internal Urls
+https://sportoonline.com/tr · https://sportoonline.com/tr/magazalar
+
+images
+
+ Adet                                       2
+
+ Puan                                       66.7
+
+ sources                                    2
+
+ dimensions                                 0
+
+ alt Attributes                             2
+
+
+keyword
+
+ Puan                                       50
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                              196 / 206
+
+PDF SAYFA 197
+terms
+sporcu · besinleri · protein · kreatin · besin · takviyeleri
+
+body Matches
+sporcu · besinleri · besin
+
+heading Matches
+sporcu · besinleri · besin
+
+Kayıt 5 · https://sportoonline.com/tr/blog/evde-yapabileceginiz-10-etkili-egzersiz
+
+ Adres                                        https://sportoonline.com/tr/blog/evde-yapabileceginiz-10-etkili-egzersiz
+
+
+Sinyaller
+
+links
+
+ Adet                                         34
+
+ named                                        34
+
+ Puan                                         100
+
+ valid Targets                                34
+
+
+internal Urls
+https://sportoonline.com/tr · https://sportoonline.com/tr/blog · https://sportoonline.com/tr/yazar/engin-eser ·
+https://sportoonline.com/tr/urunler?search=egzersiz%20mat%C4%B1 · https://sportoonline.com/tr/urunler?
+search=diren%C3%A7%20band%C4%B1 · https://sportoonline.com/tr/urunler?search=dumbbell ·
+https://sportoonline.com/tr/urunler?search=atlama%20ipi · https://sportoonline.com/tr/blog/kas-kutlesi-artirmak-
+icin-5-altin-kural · https://sportoonline.com/tr/blog/ilk-maratonunuza-nasil-hazirlanirsiniz ·
+https://sportoonline.com/tr/giris · https://sportoonline.com/tr/blog?category_id=31 ·
+https://sportoonline.com/tr/blog?category_id=32 · https://sportoonline.com/tr/blog?category_id=33 ·
+https://sportoonline.com/tr/blog?category_id=34 · https://sportoonline.com/tr/blog?category_id=35 ·
+https://sportoonline.com/tr/blog?category_id=36 · https://sportoonline.com/tr/blog?category_id=37 ·
+https://sportoonline.com/tr/blog?category_id=38 · https://sportoonline.com/tr/blog?category_id=39 ·
+https://sportoonline.com/tr/blog?category_id=40 · https://sportoonline.com/tr/blog/100-kilo-veren-adam-ahmetin-
+hikayesi · https://sportoonline.com/tr/blog/2024-en-iyi-akilli-saatler-karsilastirma ·
+https://sportoonline.com/tr/blog/whey-protein-markalari-karsilastirmasi · https://sportoonline.com/tr/blog/yeni-
+baslayanlar-icin-yoga-5-temel-poz
+
+images
+
+ Adet                                         8
+
+ Puan                                         66.7
+
+ sources                                      8
+
+ dimensions                                   0
+
+ alt Attributes                               8
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                     197 / 206
+
+PDF SAYFA 198
+keyword
+
+ Puan                                         100
+
+
+terms
+evde · yapabileceğiniz · etkili · egzersiz · ekipmansız · ekipmanlı · başlangıç · rehberi · sportoonline
+
+body Matches
+evde · yapabileceğiniz · etkili · egzersiz · ekipmansız · ekipmanlı · başlangıç · rehberi · sportoonline
+
+heading Matches
+evde · yapabileceğiniz · etkili · egzersiz · ekipmansız · ekipmanlı · başlangıç · rehberi · sportoonline
+
+Kayıt 6 · https://sportoonline.com/tr/iletisim
+
+ Adres                                        https://sportoonline.com/tr/iletisim
+
+
+Sinyaller
+
+links
+
+ Adet                                         4
+
+ named                                        4
+
+ Puan                                         100
+
+ valid Targets                                4
+
+
+internal Urls
+https://sportoonline.com/tr · https://sportoonline.com/
+
+images
+
+ Adet                                         0
+
+ Puan                                         Ölçülmedi
+
+ sources                                      0
+
+ dimensions                                   0
+
+ alt Attributes                               0
+
+
+keyword
+
+ Puan                                         37.5
+
+
+terms
+iletişim · müşteri · desteği · sportoonline
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                       198 / 206
+
+PDF SAYFA 199
+body Matches
+iletişim · sportoonline
+
+heading Matches
+sportoonline
+
+Kayıt 7 · https://sportoonline.com/tr/kuponlar
+
+ Adres                                        https://sportoonline.com/tr/kuponlar
+
+
+Sinyaller
+
+links
+
+ Adet                                         1
+
+ named                                        1
+
+ Puan                                         100
+
+ valid Targets                                1
+
+
+internal Urls
+https://sportoonline.com/tr
+
+images
+
+ Adet                                         0
+
+ Puan                                         Ölçülmedi
+
+ sources                                      0
+
+ dimensions                                   0
+
+ alt Attributes                               0
+
+
+keyword
+
+ Puan                                         62.5
+
+
+terms
+kuponlar · indirim · kodları · sportoonline
+
+body Matches
+kuponlar · indirim · kodları
+
+heading Matches
+kuponlar · indirim
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                 199 / 206
+
+PDF SAYFA 200
+Kayıt 8 · https://sportoonline.com/tr/urun/egzersiz-tekeri-beyaz-siyah
+
+ Adres                                       https://sportoonline.com/tr/urun/egzersiz-tekeri-beyaz-siyah
+
+
+Sinyaller
+
+links
+
+ Adet                                        16
+
+ named                                       16
+
+ Puan                                        100
+
+ valid Targets                               16
+
+
+internal Urls
+https://sportoonline.com/tr · https://sportoonline.com/tr/kategori/spor-aletleri · https://sportoonline.com/tr/satici-
+basvuru · https://sportoonline.com/tr/ara?q=biotech · https://sportoonline.com/tr/ara?q=whey ·
+https://sportoonline.com/tr/magaza/ceysport · https://sportoonline.com/tr/urun/voleybol-blok-pedi-file ·
+https://sportoonline.com/tr/urun/20-kg-cantali-dambil-seti-ayarlanabilir-tasinabilir ·
+https://sportoonline.com/tr/urun/10-adet-tatami-minderi-100x100-cm-26-mm-siyah-gri ·
+https://sportoonline.com/tr/urun/seyyar-yukseklik-ayarli-elite-basketbol-potasi-105x180 ·
+https://sportoonline.com/tr/urun/atlama-ipi-slazenger-petek-elcikli-ayarlanabilir ·
+https://sportoonline.com/tr/urun/basketbol-potasi-duvara-monte · https://sportoonline.com/tr/urun/40-kg-
+ayarlanabilir-dambil-seti · https://sportoonline.com/tr/urun/24-kg-ayarlanabilir-dambil-seti ·
+https://sportoonline.com/tr/urun/renkli-oyun-tuneli · https://sportoonline.com/tr/urun/takla-minderi
+
+images
+
+ Adet                                        28
+
+ Puan                                        96.4
+
+ sources                                     28
+
+ dimensions                                  25
+
+ alt Attributes                              28
+
+
+keyword
+
+ Puan                                        80
+
+
+terms
+egzersiz · tekeri · beyaz · siyah · sportoonline
+
+body Matches
+egzersiz · tekeri · beyaz · siyah
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                200 / 206
+
+PDF SAYFA 201
+heading Matches
+egzersiz · tekeri · beyaz · siyah
+
+Kayıt 9 · https://sportoonline.com/tr/blog/dogru-kosu-ayakkabisi-nasil-secilir
+
+ Adres                                      https://sportoonline.com/tr/blog/dogru-kosu-ayakkabisi-nasil-secilir
+
+
+Sinyaller
+
+links
+
+ Adet                                       33
+
+ named                                      33
+
+ Puan                                       100
+
+ valid Targets                              33
+
+
+internal Urls
+https://sportoonline.com/tr · https://sportoonline.com/tr/blog · https://sportoonline.com/tr/yazar/engin-eser ·
+https://sportoonline.com/tr/urunler?search=ko%C5%9Fu%20ayakkab%C4%B1s%C4%B1 ·
+https://sportoonline.com/tr/urunler?search=trail%20ayakkab%C4%B1 · https://sportoonline.com/tr/urunler?
+search=ko%C5%9Fu%20%C3%A7orab%C4%B1 · https://sportoonline.com/tr/urunler?search=spor%20saat ·
+https://sportoonline.com/tr/blog/ilk-maratonunuza-nasil-hazirlanirsiniz · https://sportoonline.com/tr/giris ·
+https://sportoonline.com/tr/blog?category_id=31 · https://sportoonline.com/tr/blog?category_id=32 ·
+https://sportoonline.com/tr/blog?category_id=33 · https://sportoonline.com/tr/blog?category_id=34 ·
+https://sportoonline.com/tr/blog?category_id=35 · https://sportoonline.com/tr/blog?category_id=36 ·
+https://sportoonline.com/tr/blog?category_id=37 · https://sportoonline.com/tr/blog?category_id=38 ·
+https://sportoonline.com/tr/blog?category_id=39 · https://sportoonline.com/tr/blog?category_id=40 ·
+https://sportoonline.com/tr/blog/100-kilo-veren-adam-ahmetin-hikayesi · https://sportoonline.com/tr/blog/2024-en-
+iyi-akilli-saatler-karsilastirma · https://sportoonline.com/tr/blog/whey-protein-markalari-karsilastirmasi ·
+https://sportoonline.com/tr/blog/yeni-baslayanlar-icin-yoga-5-temel-poz
+
+images
+
+ Adet                                       7
+
+ Puan                                       66.7
+
+ sources                                    7
+
+ dimensions                                 0
+
+ alt Attributes                             7
+
+
+keyword
+
+ Puan                                       100
+
+
+terms
+doğru · koşu · ayakkabısı · nasıl · seçilir · zemin · yastıklama · numara · rehberi · sportoonline
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                               201 / 206
+
+PDF SAYFA 202
+body Matches
+doğru · koşu · ayakkabısı · nasıl · seçilir · zemin · yastıklama · numara · rehberi · sportoonline
+
+heading Matches
+doğru · koşu · ayakkabısı · nasıl · seçilir · zemin · yastıklama · numara · rehberi · sportoonline
+
+Kayıt 10 · https://sportoonline.com/tr/blog/2024-en-iyi-akilli-saatler-karsilastirma
+
+ Adres                                       https://sportoonline.com/tr/blog/2024-en-iyi-akilli-saatler-karsilastirma
+
+
+Sinyaller
+
+links
+
+ Adet                                        26
+
+ named                                       26
+
+ Puan                                        100
+
+ valid Targets                               26
+
+
+internal Urls
+https://sportoonline.com/tr · https://sportoonline.com/tr/blog · https://sportoonline.com/tr/yazar/engin-eser ·
+https://sportoonline.com/tr/urunler?search=spor%20saat · https://sportoonline.com/tr/urunler?
+search=ak%C4%B1ll%C4%B1%20saat · https://sportoonline.com/tr/urunler?
+search=ko%C5%9Fu%20ekipman%C4%B1 · https://sportoonline.com/tr/blog/whey-protein-markalari-
+karsilastirmasi · https://sportoonline.com/tr/giris · https://sportoonline.com/tr/blog?category_id=31 ·
+https://sportoonline.com/tr/blog?category_id=32 · https://sportoonline.com/tr/blog?category_id=33 ·
+https://sportoonline.com/tr/blog?category_id=34 · https://sportoonline.com/tr/blog?category_id=35 ·
+https://sportoonline.com/tr/blog?category_id=36 · https://sportoonline.com/tr/blog?category_id=37 ·
+https://sportoonline.com/tr/blog?category_id=38 · https://sportoonline.com/tr/blog?category_id=39 ·
+https://sportoonline.com/tr/blog?category_id=40 · https://sportoonline.com/tr/blog/100-kilo-veren-adam-ahmetin-
+hikayesi · https://sportoonline.com/tr/blog/2024-en-iyi-akilli-saatler-karsilastirma ·
+https://sportoonline.com/tr/blog/ilk-maratonunuza-nasil-hazirlanirsiniz · https://sportoonline.com/tr/blog/yeni-
+baslayanlar-icin-yoga-5-temel-poz
+
+images
+
+ Adet                                        7
+
+ Puan                                        66.7
+
+ sources                                     7
+
+ dimensions                                  0
+
+ alt Attributes                              7
+
+
+keyword
+
+ Puan                                        92.9
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                     202 / 206
+
+PDF SAYFA 203
+terms
+2024 · iyi · spor · akıllı · saatler · karşılaştırması · sportoonline
+
+body Matches
+2024 · iyi · spor · akıllı · saatler · karşılaştırması · sportoonline
+
+heading Matches
+2024 · iyi · akıllı · saatler · karşılaştırması · sportoonline
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                    203 / 206
+
+PDF SAYFA 204
+0 6 / A N A L İ Z K ATA L O Ğ U
+
+
+Yöntem ve kayıt
+Tekrar üretilebilir, tenant kapsamlı analiz.
+Kaynak: Tanitio Site Sağlığı motorunun 29.09.2026 tarihli 6ef4099b-90ea-4c67-b4f2-aeec55cf6b0a numaralı
+tamamlanmış denetimi. Bulgular, sayfa kontrol grupları, alt listeler, içerik değerlendirmeleri ve ölçüm kanıtları
+kayıttan aktarılmıştır.
+
+Kontrol kuralları HTML/HTTP yanıtlarını ve sınırlı ağ problarını inceler. Tarayıcıda etkileşim sonrası oluşan içerik,
+bütün site envanteri, Google indeks durumu ve gerçek AI yanıtlarında marka görünürlüğü bu puanlarla
+kanıtlanamaz.
+
+Ana sayfa için alan adı/DNS/SSL kontrolleri, diğer sayfalarda sayfa düzeyi kontroller uygulanır. Başlık uzunluğu,
+içerik hacmi ve uzmanlık sinyalleri bağlama göre incelenmesi gereken önerilerdir; tek başına sıralama kaybının
+nedeni sayılmaz.
+
+Aynı sonuç ve kanıtları taşıyan kontroller K kodlarıyla, aynı alt listeler L kodlarıyla bir kez basılır; diğer sayfalarda
+tıklanabilir referansları korunur. Hiçbir farklı bulgu çıkarılmaz.
+
+PDF indirme kayıtlı sonuçları kullanır ve yeniden analiz veya ek puan tüketimi başlatmaz. Yeni detaylı denetim ve
+bu katalog formatı 20 puandır.
+
+ audit Id                                    6ef4099b-90ea-4c67-b4f2-aeec55cf6b0a
+
+ requested Url                               https://sportoonline.com/
+
+ page Count                                  10
+
+ max Pages                                   10
+
+ seo Coverage                                1
+
+ seo Confidence                              0.741
+
+ geo Coverage                                1
+
+ geo Confidence                              0.648
+
+ scoring Version                             3
+
+ eeat Scoring Version                        2
+
+
+finished At
+
+discovery
+
+ truncated                                   Evet
+
+ count Version                               2
+
+ sitemap Url Count                           5000
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                                204 / 206
+
+PDF SAYFA 205
+sitemap Sources
+https://sportoonline.com/sitemap_index.xml · https://sportoonline.com/sitemap.xml ·
+https://sportoonline.com/sitemap-products/0.xml · https://sportoonline.com/sitemap-products/1.xml ·
+https://sportoonline.com/sitemap-products/2.xml
+
+url Sample
+
+ ratio                                   0.002
+
+ Yöntem                                  stratified_sitemap
+
+ scanned                                 10
+
+ locale Count                            1
+
+ sitemap Total                           5000
+
+ primary Locale                          tr
+
+ sitemap Truncated                       Evet
+
+
+inventory
+
+ urls                                    5000
+
+
+page Types
+
+ blog                                    16
+
+ home                                    1
+
+ about                                   1
+
+ other                                   158
+
+ contact                                 5
+
+ product                                 4814
+
+ service                                 5
+
+
+page Types
+
+ blog                                    3
+
+ home                                    1
+
+ about                                   1
+
+ other                                   0
+
+ contact                                 1
+
+ product                                 2
+
+ service                                 2
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                                  205 / 206
+
+PDF SAYFA 206
+Tanitio · SportoOnline
+Her marka için aynı katalog standardı; her raporda yalnız o markanın ölçülmüş verileri.
+
+
+
+
+TANITIO · SportoOnline · Katalog 1.3                                                      206 / 206
+
+PDF SAYFA 207

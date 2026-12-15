@@ -1,0 +1,20 @@
+﻿oncelik,is,kanit,teslim,kabul_olcutu,onerilen_rol,onerilen_pencere,durum
+P0,Fiyat tutarlılığı,Argivit PDP765;FAQ/JSON-LD/feed850,Tek etkili fiyat;normal/flash/varyant/kampanya bitişi,20SKU tüm yüzeyler fark0,Ürün backend/frontend,1-3 gün,Öneri; uygulanmadı
+P0,Sipariş ölçümü,19paid master;GA46eşleşme,"TRY rapor,transaction mutabakatı,consent/unknown ayrımı",Her metrik dönem/currency/lifecycle belli;bilinmeyen korunur,Analitik,1-7 gün,Öneri; uygulanmadı
+P0,İptal ve iade,5cancelled sellerorder7159.50TRY;paid/null refund,Gateway/muhasebe saltokunur mutabakatı,İade gerçeği ile master/child/refund durumları eşleşir,Operasyon/ödeme,1-7 gün,Öneri; uygulanmadı
+P0,Kategori kararsızlığı,3URL0noindex→13/1/6index,Log ve fetch hata fixture;boş/hata ayrımı,Upstream hatada yanlış noindex0;24saat gözlem,Frontend/backend,1-7 gün,Öneri; uygulanmadı
+P1,Cimri kanal sözlüğü,Cimri/Cimri+referral;14paidmaster,UTM/referrer standardı ve maliyet bağlama,Kanal/ürün bazında iptal sonrası katkı,Analitik/ticari,4-14 gün,Öneri; uygulanmadı
+P1,Ödeme referral,iyzipay referral9session,Ödeme dönüşü kaynak/oturum incelemesi,Haklı referral korunur;gateway attribution bozulması giderilir,Analitik,4-14 gün,Öneri; uygulanmadı
+P1,Merchant API raporu,OAuthgerçekerişim;eski summary serviceaccount hatası,Mevcut OAuth ile tutarlı Merchant read,Hesap ve product state panelde doğru,Tanitio backend,1-7 gün,Öneri; uygulanmadı
+P1,Merchant duraklatma kararı,4.803 pause=ALL; hedef durumu olmayan 4.107 kaydın tümü bu grupta,"Kaynak/karar geçmişi; stok, fiyat, marka ve uygunluk doğrulanmış pilot dağıtım planı","Toplu kör açma yok; hedef durum, pause ve gerçek gösterim ayrı ölçülür",Katalog / feed / ticari yönetim,4-14 gün,Öneri; uygulanmadı
+P1,Merchant redleri,Shopping/free34red36pending,SKUissue→kaynak düzeltme→yeniden doğrulama,Yüzey ve severity ayrı;Google sonucu izlenir,Katalog/feed,4-14 gün,Öneri; uygulanmadı
+P1,Üretici marka,2738Sportoonline;4569missing,Gerçek marka/GTIN/MPN doğrulama pilotu,Pazaryeri adı üretici yerine yazılmaz;GTIN uydurulmaz,Katalog,4-21 gün,Öneri; uygulanmadı
+P1,Kategori eşleme,134şablon;proteinler7vsüst1696,200SKU yaprak kategori pilotu,Önerilen kalitekapısı≥98%;ticari erişim tam,Katalog,8-21 gün,Öneri; uygulanmadı
+P1,Nutraxin CRO,118viewed125cartqty0purchased,Mobil fiyat/stock/kargo/checkout/event incelemesi,Aynıüründe net katkı ve doğru olay adedi,CRO/operasyon,4-14 gün,Öneri; uygulanmadı
+P1,Sitemap/pagination,10noindexmağaza;page9999indexable,Ürün/mağaza durumu ve sayfa sınırı politikası,Sitemap kanonik indexable;olmayan sayfa uygun404,Frontend/backend,8-21 gün,Öneri; uygulanmadı
+P1,Ürün içeriği,50sample4empty;2brand,Talep gören50SKU doğru teknik veri,Kritik alanlar tamam;yanlış sağlık/garanti iddiası yok,Editör/katalog,8-21 gün,Öneri; uygulanmadı
+P1,SEO pilot,Grubit5/187pos7.45;topuz5/40pos7.83,MevcutURLürünbilgisi+içlink,SabitURL/sorgu/dönem ve stock ile karşılaştırma,SEO,15-30 gün,Öneri; uygulanmadı
+P1,Sipariş panel bağlantısı,Tanitioikiordertableboş;Laravel19paid,İdempotent master/child/refund aktarımı tasarla,Retry duplicate0;TRY/netdurum doğru,Entegrasyon,8-21 gün,Öneri; uygulanmadı
+P2,Blog ticari bağları,15blog0PDP link;9tekrarşablon,6rehber revizyonu gerçek kategori/ürün,Her rehberde kanıtlı karşılaştırma ve uygun yol,Editör/SEO,15-30 gün,Öneri; uygulanmadı
+P2,GEO gözlem,GEO47hazırlık;17AI session≠görünürlük,20sabit ücretsiz/manual soru protokolü,Model/tarih/ülke/atıf kayıtlı;otomatikücretliAPIyok,SEO/araştırma,31-60 gün,Öneri; uygulanmadı
+P2,B2B/tekrar satınalma,Tatami/termos satış sinyali,Alan/adet/teklif ve sipariş geçmişi pilotu,"Katkı,yanıt süresi,iptal/iade guardrail",Ticariürün,31-90 gün,Öneri; uygulanmadı

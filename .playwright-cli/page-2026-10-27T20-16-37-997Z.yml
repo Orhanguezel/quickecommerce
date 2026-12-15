@@ -1,0 +1,362 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e5]:
+        - generic [ref=e6]:
+          - link "Satıcı Ol" [ref=e7] [cursor=pointer]:
+            - /url: /tr/satici-basvuru
+          - link "Destek" [ref=e9] [cursor=pointer]:
+            - /url: /tr/destek
+        - generic [ref=e10]:
+          - link "Blog" [ref=e11] [cursor=pointer]:
+            - /url: /tr/blog
+          - link "Hakkımızda" [ref=e12] [cursor=pointer]:
+            - /url: /tr/hakkimizda
+          - generic [ref=e13]:
+            - button "TRY (₺)" [ref=e14] [cursor=pointer]:
+              - generic [ref=e15]: TRY
+              - generic [ref=e16]: (₺)
+            - button "Tema Değiştir" [ref=e19] [cursor=pointer]
+      - generic [ref=e22]:
+        - generic [ref=e24]:
+          - link "Sportoonline" [ref=e25] [cursor=pointer]:
+            - /url: /tr
+            - img "Sportoonline" [ref=e26]
+          - generic [ref=e29]:
+            - combobox "Ne arıyorsunuz?" [ref=e31]
+            - button "Sesli ara" [ref=e32] [cursor=pointer]
+            - button "Ara" [ref=e36] [cursor=pointer]
+          - generic [ref=e40]:
+            - link "Giriş Yap" [ref=e41] [cursor=pointer]:
+              - /url: /tr/giris
+            - link "Favorilerim" [ref=e46] [cursor=pointer]:
+              - /url: /tr/favorilerim
+            - button "Sepet 0" [ref=e50] [cursor=pointer]:
+              - generic [ref=e55]: Sepet
+              - generic [ref=e56]: "0"
+        - navigation [ref=e57]:
+          - generic [ref=e58]:
+            - button "Tüm Kategoriler YENI" [ref=e59] [cursor=pointer]:
+              - generic [ref=e61]: Tüm Kategoriler
+              - generic [ref=e62]: YENI
+            - generic [ref=e63]:
+              - link "Spor Beslenmesi" [ref=e64] [cursor=pointer]:
+                - /url: /tr/kategori/spor-beslenmesi
+              - link "Fitness & Egzersiz" [ref=e65] [cursor=pointer]:
+                - /url: /tr/kategori/fitness-egzersiz
+              - link "Outdoor & Kamp" [ref=e66] [cursor=pointer]:
+                - /url: /tr/kategori/outdoor-kamp
+              - link "Takım & Bireysel Sporlar" [ref=e67] [cursor=pointer]:
+                - /url: /tr/kategori/takim-bireysel-sporlar
+              - link "Spor Giyim & Ayakkabı" [ref=e68] [cursor=pointer]:
+                - /url: /tr/kategori/spor-giyim-ayakkabi
+              - link "Çanta & Aksesuar" [ref=e69] [cursor=pointer]:
+                - /url: /tr/kategori/canta-aksesuar
+            - generic [ref=e70]:
+              - link "Tüm Ürünler" [ref=e71] [cursor=pointer]:
+                - /url: /tr/urunler
+              - link "En İyi Fırsatlar" [ref=e79] [cursor=pointer]:
+                - /url: /tr/kampanyalar
+              - link "Kuponlar" [ref=e83] [cursor=pointer]:
+                - /url: /tr/kuponlar
+      - main [ref=e89]:
+        - generic [ref=e90]:
+          - navigation [ref=e91]:
+            - link "Ana Sayfa" [ref=e92] [cursor=pointer]:
+              - /url: /tr
+            - link "Yoga & Pilates" [ref=e95] [cursor=pointer]:
+              - /url: /tr/kategori/yoga-pilates
+            - generic [ref=e98]: Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm
+          - generic [ref=e99]:
+            - generic [ref=e100]:
+              - generic [ref=e101]:
+                - generic [ref=e102]:
+                  - generic [ref=e103] [cursor=pointer]:
+                    - img "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm" [ref=e104]
+                    - button "Favorilere Ekle" [ref=e105]
+                    - button "Görseli büyüt" [ref=e108]
+                    - generic [ref=e114]:
+                      - generic [ref=e115]: Yeni Ürün
+                      - generic [ref=e119]: "%21 İndirim"
+                  - generic [ref=e120]:
+                    - button "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - görsel 1" [pressed] [ref=e121] [cursor=pointer]:
+                      - img "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - 1" [ref=e122]
+                    - button "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - görsel 2" [ref=e123] [cursor=pointer]:
+                      - img "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - 2" [ref=e124]
+                    - button "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - görsel 3" [ref=e125] [cursor=pointer]:
+                      - img "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - 3" [ref=e126]
+                    - button "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - görsel 4" [ref=e127] [cursor=pointer]:
+                      - img "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - 4" [ref=e128]
+                    - button "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - görsel 5" [ref=e129] [cursor=pointer]:
+                      - img "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - 5" [ref=e130]
+                    - button "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - görsel 6" [ref=e131] [cursor=pointer]:
+                      - img "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - 6" [ref=e132]
+                    - button "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - görsel 7" [ref=e133] [cursor=pointer]:
+                      - img "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - 7" [ref=e134]
+                    - button "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - görsel 8" [ref=e135] [cursor=pointer]:
+                      - img "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm - 8" [ref=e136]
+                - generic [ref=e137]:
+                  - generic [ref=e138]:
+                    - heading "Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm" [level=1] [ref=e139]
+                    - generic [ref=e140]: Yeni Ürün
+                    - generic [ref=e145]:
+                      - generic [ref=e157]: Henüz değerlendirme yapılmamış.
+                      - generic [ref=e158]: "|"
+                      - button "Satıcıya Sor" [ref=e159] [cursor=pointer]
+                  - generic [ref=e163]:
+                    - generic [ref=e164]:
+                      - generic [ref=e165]: ₺1899.00
+                      - generic [ref=e166]: ₺2399.00
+                      - generic [ref=e167]: Kazancınız ₺500
+                    - generic [ref=e168]: "%21 indirimli fiyat"
+                    - generic [ref=e171]: Stokta
+                    - paragraph [ref=e177]: Stok bilgisi tedarikçiden günlük alınır ve siparişten sonra yeniden teyit edilir; ürün tükenmişse ödemeniz iade edilir.
+                  - generic [ref=e178]:
+                    - paragraph [ref=e179]:
+                      - generic [ref=e180]: "SKU:"
+                      - text: EVP-253
+                    - paragraph [ref=e181]:
+                      - generic [ref=e182]: "Kategori:"
+                      - text: Yoga & Pilates
+                  - generic [ref=e183]:
+                    - paragraph [ref=e184]: Secenekler
+                    - generic [ref=e185]:
+                      - button "Mor-Gri" [ref=e186] [cursor=pointer]
+                      - button "Mavi-Gri" [ref=e187] [cursor=pointer]
+                      - button "Pembe-Gri" [ref=e188] [cursor=pointer]
+                  - generic [ref=e189]:
+                    - heading "Teslimat Seçenekleri" [level=2] [ref=e190]
+                    - generic [ref=e196]:
+                      - generic [ref=e201]:
+                        - paragraph [ref=e202]: Tahmini 29 Ekim Perşembe - 1 Kasım Pazar arası kargoda
+                        - paragraph [ref=e203]: Standart Teslimat
+                      - generic [ref=e210]:
+                        - paragraph [ref=e211]: Ücretsiz Kargo
+                        - paragraph [ref=e212]: 499 TL Üzeri Kargo Bedava
+                      - generic [ref=e217]:
+                        - paragraph [ref=e218]: Tüm Türkiye'ye Teslimat
+                        - paragraph [ref=e219]: Hızlı ve güvenli kargo ile kapınıza kadar
+              - generic [ref=e220]:
+                - generic [ref=e221]:
+                  - button "Açıklama" [ref=e222] [cursor=pointer]
+                  - button "Değerlendirmeler" [ref=e223] [cursor=pointer]
+                  - button "Sorular" [ref=e224] [cursor=pointer]
+                  - button "Özellikler" [ref=e225] [cursor=pointer]
+                  - button "Teslimat Bilgisi" [ref=e226] [cursor=pointer]
+                  - button "İade Politikası" [ref=e227] [cursor=pointer]
+                - list [ref=e230]:
+                  - listitem [ref=e231]: Modern ve şık tasarımıyla dikkat çeken çift renkli denge mobilite pilates bosu ball aleti, hem evde hem de spor salonlarında kullanım için idealdir.
+                  - listitem [ref=e232]: 58 cm çapındaki bu alet, dengenizi geliştirirken kaslarınızı güçlendirmenize yardımcı olur.
+                  - listitem [ref=e233]: Hava ile şişirilen yapısı sayesinde kolayca taşınabilir ve her yerde kullanıma uygundur.
+                  - listitem [ref=e234]: Düz kısmının yere tam basması için fazla şişirilmemesi gerektiğini belirten kullanım talimatları ile güvenli bir deneyim sunar.
+                  - listitem [ref=e235]: Nemli bir bezle kolayca temizlenebilen yüzeyi sayesinde hijyenik kullanım sağlar.
+            - complementary [ref=e236]:
+              - generic [ref=e242]:
+                - paragraph [ref=e243]: "%21 İndirim"
+                - paragraph [ref=e244]: ₺500 tasarruf edin
+              - generic [ref=e245]:
+                - paragraph [ref=e246]: Kampanyalar
+                - generic [ref=e254]:
+                  - paragraph [ref=e255]: 499 TL Üzeri Kargo Bedava
+                  - paragraph [ref=e256]: 499 TL ve üzeri tüm siparişlerinizde kargo ücreti alınmaz! Fırsatı kaçırma, hemen alışverişe başla.
+              - generic [ref=e257]:
+                - generic [ref=e258]:
+                  - img "Evapera" [ref=e260]
+                  - paragraph [ref=e262]: Evapera
+                - generic [ref=e274]:
+                  - paragraph [ref=e275]: 12 ürün
+                  - link "Magazaya Git" [ref=e276] [cursor=pointer]:
+                    - /url: /tr/magaza/evapera
+              - generic [ref=e277]:
+                - generic [ref=e278]:
+                  - button "Adedi Azalt" [disabled] [ref=e279]
+                  - generic [ref=e281]: "1"
+                  - button "Adedi Artir" [ref=e282] [cursor=pointer]
+                - button "Sepete Ekle" [ref=e284] [cursor=pointer]
+                - button "Hemen Al" [ref=e289] [cursor=pointer]
+                - generic [ref=e291]:
+                  - heading "Kuponlar" [level=2] [ref=e292]
+                  - generic [ref=e296]:
+                    - generic [ref=e297]:
+                      - generic [ref=e298]:
+                        - paragraph [ref=e299]: "%15indirim"
+                        - paragraph [ref=e300]: "Alt limit: 2000 TL"
+                      - button "Kodu Al" [ref=e301] [cursor=pointer]
+                    - paragraph [ref=e306]: Geçerlilik 01.05.2027 00:00
+                - generic [ref=e307]:
+                  - paragraph [ref=e308]: Paylas ve Baglan
+                  - generic [ref=e309]:
+                    - button "Facebook" [ref=e310] [cursor=pointer]:
+                      - img "Facebook" [ref=e311]
+                    - button "Twitter" [ref=e312] [cursor=pointer]:
+                      - img "Twitter" [ref=e313]
+                    - button "WhatsApp" [ref=e314] [cursor=pointer]:
+                      - img "WhatsApp" [ref=e315]
+                    - button "E-posta" [ref=e316] [cursor=pointer]
+                    - button "Linki Kopyala" [ref=e320] [cursor=pointer]
+              - generic [ref=e330]:
+                - paragraph [ref=e331]: Kolay İade & Değişim
+                - paragraph [ref=e332]: 14 gün içinde iade hakkı.
+          - generic [ref=e333]:
+            - heading "Benzer Ürünler" [level=2] [ref=e334]
+            - generic [ref=e335]:
+              - link "Yeni Nesil Pilates Topu + Pompa Profesyonel Dayanıklı Fitness Yoga Denge Egzersiz Plates Topu %34 Yeni Nesil Pilates Topu + Pompa Profesyonel Dayanıklı Fitness Yoga Denge Egzersiz Plates Topu (0) Stokta ₺399.00 ₺600.00 Sepete Ekle" [ref=e336] [cursor=pointer]:
+                - /url: /tr/urun/yeni-nesil-pilates-topu-pompa-profesyonel-dayanikli-fitness-yoga-denge-egzersiz-plates-topu
+                - generic [ref=e337]:
+                  - img "Yeni Nesil Pilates Topu + Pompa Profesyonel Dayanıklı Fitness Yoga Denge Egzersiz Plates Topu" [ref=e338]
+                  - generic [ref=e339]: "%34"
+                - generic [ref=e345]:
+                  - heading "Yeni Nesil Pilates Topu + Pompa Profesyonel Dayanıklı Fitness Yoga Denge Egzersiz Plates Topu" [level=3] [ref=e346]
+                  - generic [ref=e347]: (0)
+                  - generic [ref=e360]: Stokta
+                  - generic [ref=e361]:
+                    - generic [ref=e362]:
+                      - generic [ref=e363]: ₺399.00
+                      - generic [ref=e364]: ₺600.00
+                    - button "Sepete Ekle" [ref=e366]:
+                      - img "Cart" [ref=e367]
+              - link "Yeni Nesil Yoga Wheel Kaymaz Yumuşak Yüzey Pilates Fitness Çemberi Esneme Sırt Açma Egzersiz Aleti %33 Yeni Nesil Yoga Wheel Kaymaz Yumuşak Yüzey Pilates Fitness Çemberi Esneme Sırt Açma Egzersiz Aleti (0) Stokta ₺799.00 ₺1200.00 Sepete Ekle" [ref=e368] [cursor=pointer]:
+                - /url: /tr/urun/yeni-nesil-yoga-wheel-kaymaz-yumusak-yuzey-pilates-fitness-cemberi-esneme-sirt-acma-egzersiz-aleti
+                - generic [ref=e369]:
+                  - img "Yeni Nesil Yoga Wheel Kaymaz Yumuşak Yüzey Pilates Fitness Çemberi Esneme Sırt Açma Egzersiz Aleti" [ref=e370]
+                  - generic [ref=e371]: "%33"
+                - generic [ref=e377]:
+                  - heading "Yeni Nesil Yoga Wheel Kaymaz Yumuşak Yüzey Pilates Fitness Çemberi Esneme Sırt Açma Egzersiz Aleti" [level=3] [ref=e378]
+                  - generic [ref=e379]: (0)
+                  - generic [ref=e392]: Stokta
+                  - generic [ref=e393]:
+                    - generic [ref=e394]:
+                      - generic [ref=e395]: ₺799.00
+                      - generic [ref=e396]: ₺1200.00
+                    - button "Sepete Ekle" [ref=e398]:
+                      - img "Cart" [ref=e399]
+              - link "Çiftli Tatlısert Eva Yoga Blok Pİlates Bloğu Eğimli Kenar Kaymaz Yüzey Denge Blokları %38 Çiftli Tatlısert Eva Yoga Blok Pİlates Bloğu Eğimli Kenar Kaymaz Yüzey Denge Blokları (0) Stokta ₺499.00 ₺800.00 Sepete Ekle" [ref=e400] [cursor=pointer]:
+                - /url: /tr/urun/ciftli-tatlisert-eva-yoga-blok-pilates-blogu-egimli-kenar-kaymaz-yuzey-denge-bloklari
+                - generic [ref=e401]:
+                  - img "Çiftli Tatlısert Eva Yoga Blok Pİlates Bloğu Eğimli Kenar Kaymaz Yüzey Denge Blokları" [ref=e402]
+                  - generic [ref=e403]: "%38"
+                - generic [ref=e409]:
+                  - heading "Çiftli Tatlısert Eva Yoga Blok Pİlates Bloğu Eğimli Kenar Kaymaz Yüzey Denge Blokları" [level=3] [ref=e410]
+                  - generic [ref=e411]: (0)
+                  - generic [ref=e424]: Stokta
+                  - generic [ref=e425]:
+                    - generic [ref=e426]:
+                      - generic [ref=e427]: ₺499.00
+                      - generic [ref=e428]: ₺800.00
+                    - button "Sepete Ekle" [ref=e430]:
+                      - img "Cart" [ref=e431]
+        - region [ref=e432]:
+          - generic [ref=e433]:
+            - heading "Sıkça Sorulan Sorular" [level=2] [ref=e434]
+            - generic [ref=e436]:
+              - term [ref=e437]: Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm kim tarafından satılıyor, fiyatı ve stok durumu nedir?
+              - definition [ref=e438]: Modern Uluslararası Standartlarda Çift Renkli Denge Mobilite Pilates Bosu Ball Aleti Topu 58cm, Evapera mağazası tarafından satılmaktadır. Yoga & Pilates kategorisinde listelenir. Güncel satış fiyatı ₺1.899,00; fiyat ve kampanyalar değişebileceği için ürün sayfasındaki değer esastır. Ürün şu anda stokta ve siparişe açıktır.
+      - contentinfo [ref=e439]:
+        - generic [ref=e440]:
+          - generic [ref=e441]:
+            - generic [ref=e442]:
+              - img "Sportoonline" [ref=e443]
+              - paragraph [ref=e444]: Spor Giyim & Ekipman Mağazası
+              - generic [ref=e445]:
+                - generic [ref=e451]:
+                  - generic [ref=e452]: "Adres:"
+                  - paragraph [ref=e453]: 1671 sokak no 151c aksoy karşıyaka izmir
+                - generic [ref=e459]:
+                  - generic [ref=e460]: "E-posta:"
+                  - paragraph [ref=e461]:
+                    - link "sportoonlinecom@gmail.com" [ref=e462] [cursor=pointer]:
+                      - /url: mailto:sportoonlinecom@gmail.com
+                - generic [ref=e467]:
+                  - generic [ref=e468]: "Telefon:"
+                  - paragraph [ref=e469]:
+                    - link "0555 090 70 70" [ref=e470] [cursor=pointer]:
+                      - /url: tel:0555 090 70 70
+            - generic [ref=e471]:
+              - heading "Hızlı Erişim" [level=2] [ref=e472]
+              - list [ref=e473]:
+                - listitem [ref=e474]:
+                  - link "Ana Sayfa" [ref=e475] [cursor=pointer]:
+                    - /url: /tr
+                - listitem [ref=e476]:
+                  - link "Tüm Ürünler" [ref=e477] [cursor=pointer]:
+                    - /url: /tr/urunler
+                - listitem [ref=e478]:
+                  - link "Kategoriler" [ref=e479] [cursor=pointer]:
+                    - /url: /tr/kategoriler
+                - listitem [ref=e480]:
+                  - link "Mağazalar" [ref=e481] [cursor=pointer]:
+                    - /url: /tr/magazalar
+                - listitem [ref=e482]:
+                  - link "Satıcı Ol" [ref=e483] [cursor=pointer]:
+                    - /url: /tr/satici-basvuru
+            - generic [ref=e484]:
+              - heading "Bilgilerimiz" [level=2] [ref=e485]
+              - list [ref=e486]:
+                - listitem [ref=e487]:
+                  - link "Hakkımızda" [ref=e488] [cursor=pointer]:
+                    - /url: /tr/hakkimizda
+                - listitem [ref=e489]:
+                  - link "Kullanım Koşulları" [ref=e490] [cursor=pointer]:
+                    - /url: /tr/kullanim-kosullari
+                - listitem [ref=e491]:
+                  - link "Gizlilik Politikası" [ref=e492] [cursor=pointer]:
+                    - /url: /tr/gizlilik-politikasi
+                - listitem [ref=e493]:
+                  - link "İade ve Değişim Politikası" [ref=e494] [cursor=pointer]:
+                    - /url: /tr/iade-degisim
+                - listitem [ref=e495]:
+                  - link "Kargo Politikası" [ref=e496] [cursor=pointer]:
+                    - /url: /tr/kargo-politikasi
+            - generic [ref=e497]:
+              - heading "Yardım Merkezi" [level=2] [ref=e498]
+              - list [ref=e499]:
+                - listitem [ref=e500]:
+                  - link "İletişim" [ref=e501] [cursor=pointer]:
+                    - /url: /tr/iletisim
+                - listitem [ref=e502]:
+                  - link "Müşteri Hizmetleri" [ref=e503] [cursor=pointer]:
+                    - /url: /tr/destek
+                - listitem [ref=e504]:
+                  - link "Ürün Desteği" [ref=e505] [cursor=pointer]:
+                    - /url: /tr/destek
+                - listitem [ref=e506]:
+                  - link "Sipariş Takip" [ref=e507] [cursor=pointer]:
+                    - /url: /tr/siparislerim
+          - generic [ref=e509]:
+            - generic [ref=e510]:
+              - heading "Sosyal Medya" [level=2] [ref=e511]
+              - generic [ref=e512]:
+                - link "Facebook" [ref=e513] [cursor=pointer]:
+                  - /url: https://facebook.com/sportoonline
+                - link "Instagram" [ref=e516] [cursor=pointer]:
+                  - /url: https://instagram.com/sportoonline
+                - link "LinkedIn" [ref=e520] [cursor=pointer]:
+                  - /url: https://linkedin.com/company/sportoonline
+            - generic [ref=e525]:
+              - generic "iyzico" [ref=e526]:
+                - img "iyzico" [ref=e527]
+              - generic "Moka Pos" [ref=e528]:
+                - img "Moka Pos" [ref=e529]
+              - generic "ZiraatPay" [ref=e530]:
+                - img "ZiraatPay" [ref=e531]
+          - generic [ref=e532]: © 2026 Sportoonline. Tüm hakları saklıdır.
+    - button "0 Ürün ₺0.00" [ref=e533] [cursor=pointer]:
+      - generic [ref=e534]:
+        - generic [ref=e538]: 0 Ürün
+        - generic [ref=e539]: ₺0.00
+    - generic [ref=e540]:
+      - generic [ref=e541]:
+        - heading "Sepetim ( 0 Ürün )" [level=2] [ref=e547]
+        - button "Sepeti kapat" [ref=e548] [cursor=pointer]
+      - paragraph [ref=e558]: Sepetiniz boş.
+      - generic [ref=e559]:
+        - generic [ref=e560]:
+          - generic [ref=e561]: "Ara Toplam :"
+          - generic [ref=e562]: ₺0.00
+        - link "Üye olmadan ödeme yap" [ref=e563] [cursor=pointer]:
+          - /url: /tr/giris?redirect=/odeme
+    - button "Sohbeti aç" [ref=e567] [cursor=pointer]
+    - button "Scroll to top"
+  - region "Notifications (F8)":
+    - list
+  - alert [ref=e575]

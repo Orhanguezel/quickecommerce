@@ -1,0 +1,236 @@
+- generic [ref=f2e1]:
+  - generic [ref=f2e3]:
+    - complementary [ref=f2e4]:
+      - generic [ref=f2e5]:
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - img "quick_ecommerce"
+          - searchbox "Search...." [ref=f2e9]
+        - generic:
+          - generic:
+            - generic:
+              - navigation:
+                - list [ref=f2e10]:
+                  - listitem:
+                    - link "Kontrol Paneli" [ref=f2e11] [cursor=pointer]:
+                      - /url: /tr/admin/dashboard
+                  - listitem:
+                    - paragraph [ref=f2e20]: Yönetim POS
+                    - button [ref=f2e21] [cursor=pointer]:
+                      - paragraph [ref=f2e27]: POS
+                  - listitem:
+                    - paragraph [ref=f2e31]: Siparişler ve İncelemeler
+                    - button [ref=f2e32] [cursor=pointer]:
+                      - paragraph [ref=f2e38]: Siparişler
+                  - listitem:
+                    - paragraph [ref=f2e42]: Ürün Yönetimi
+                    - button [ref=f2e43] [cursor=pointer]:
+                      - paragraph [ref=f2e52]: Ürünler
+                    - link "Kategoriler" [ref=f2e56] [cursor=pointer]:
+                      - /url: /tr/admin/categories
+                    - link "Özellikler" [ref=f2e59] [cursor=pointer]:
+                      - /url: /tr/admin/attribute/list
+                    - link "Birimler" [ref=f2e67] [cursor=pointer]:
+                      - /url: /tr/admin/unit/list
+                    - link "Dinamik Alanlar" [ref=f2e79] [cursor=pointer]:
+                      - /url: /tr/admin/dynamic-fields
+                    - link "Markalar" [ref=f2e91] [cursor=pointer]:
+                      - /url: /tr/admin/brand/list
+                    - link "Etiketler" [ref=f2e96] [cursor=pointer]:
+                      - /url: /tr/admin/tag/list
+                    - button [ref=f2e102] [cursor=pointer]:
+                      - paragraph [ref=f2e108]: Kupon Yönetimi
+                  - listitem:
+                    - paragraph [ref=f2e112]: Satıcılar ve Mağazalar
+                    - button [ref=f2e113] [cursor=pointer]:
+                      - paragraph [ref=f2e120]: Tüm Satıcılar
+                    - button [ref=f2e124] [cursor=pointer]:
+                      - paragraph [ref=f2e131]: Tüm Mağazalar
+                  - listitem:
+                    - paragraph [ref=f2e135]: Promosyon Kontrolü
+                    - button [ref=f2e136] [cursor=pointer]:
+                      - paragraph [ref=f2e141]: Hızlı Satış
+                    - link "Kargo Kampanyaları" [ref=f2e145] [cursor=pointer]:
+                      - /url: /tr/admin/promotional/shipping-campaign/list
+                    - link "Afişler" [ref=f2e152] [cursor=pointer]:
+                      - /url: /tr/admin/promotional/banner/list
+                    - link "Slider" [ref=f2e155] [cursor=pointer]:
+                      - /url: /tr/admin/slider/list
+                  - listitem:
+                    - paragraph [ref=f2e158]: Geri Bildirim Yönetimi
+                    - link "İncelemeler" [ref=f2e159] [cursor=pointer]:
+                      - /url: /tr/admin/feedback-control/review
+                    - link "Sorular" [ref=f2e163] [cursor=pointer]:
+                      - /url: /tr/admin/feedback-control/questions
+                  - listitem:
+                    - paragraph [ref=f2e168]: Blog Yönetimi
+                    - button [ref=f2e169] [cursor=pointer]:
+                      - paragraph [ref=f2e176]: Bloglar
+                  - listitem:
+                    - paragraph [ref=f2e180]: Cüzdan Yönetimi
+                    - link "Cüzdan Listeleri" [ref=f2e181] [cursor=pointer]:
+                      - /url: /tr/admin/wallet/list
+                    - link "İşlem Geçmişi" [ref=f2e186] [cursor=pointer]:
+                      - /url: /tr/admin/wallet/transactions
+                    - link "Cüzdan Ayarları" [ref=f2e192] [cursor=pointer]:
+                      - /url: /tr/admin/wallet/settings
+                  - listitem:
+                    - paragraph [ref=f2e197]: Teslimat Yönetimi
+                    - link "Araç Türleri" [ref=f2e198] [cursor=pointer]:
+                      - /url: /tr/admin/deliveryman/vehicle-types/list
+                    - link "Teslimat Listesi" [ref=f2e204] [cursor=pointer]:
+                      - /url: /tr/admin/deliveryman/list
+                    - link "Çöp" [ref=f2e210] [cursor=pointer]:
+                      - /url: /tr/admin/deliveryman/trash-list
+                    - link "Teslimat Talepleri" [ref=f2e215] [cursor=pointer]:
+                      - /url: /tr/admin/deliveryman/request
+                  - listitem:
+                    - paragraph [ref=f2e218]: Müşteri Yönetimi
+                    - button [ref=f2e219] [cursor=pointer]:
+                      - paragraph [ref=f2e226]: Tüm Müşteriler
+                  - listitem:
+                    - paragraph [ref=f2e230]: Personel ve İzinler
+                    - button [ref=f2e231] [cursor=pointer]:
+                      - paragraph [ref=f2e238]: Personel Rolleri
+                    - button [ref=f2e242] [cursor=pointer]:
+                      - paragraph [ref=f2e250]: Personelim
+                  - listitem:
+                    - paragraph [ref=f2e254]: Finansal Yönetim
+                    - button [ref=f2e255] [cursor=pointer]:
+                      - paragraph [ref=f2e261]: Finansal
+                  - listitem:
+                    - paragraph [ref=f2e265]: Raporlar ve Analitik
+                    - link "Sipariş Raporu" [ref=f2e266] [cursor=pointer]:
+                      - /url: /tr/admin/report-analytics/order
+                    - link "İşlem Raporu" [ref=f2e271] [cursor=pointer]:
+                      - /url: /tr/admin/report-analytics/transaction
+                    - link "Funnel Analitiği" [ref=f2e275] [cursor=pointer]:
+                      - /url: /tr/admin/analytics
+                  - listitem:
+                    - paragraph [ref=f2e280]: İletişim Merkezi
+                    - button [ref=f2e281] [cursor=pointer]:
+                      - paragraph [ref=f2e286]: Sohbet
+                    - button [ref=f2e290] [cursor=pointer]:
+                      - paragraph [ref=f2e295]: Biletler
+                    - link "Bildirimler" [ref=f2e299] [cursor=pointer]:
+                      - /url: /tr/admin/notifications
+                    - link "Duyurular" [ref=f2e304] [cursor=pointer]:
+                      - /url: /tr/admin/store-notices
+                  - listitem:
+                    - paragraph [ref=f2e308]: İşletme Operasyonları
+                    - link "Mağaza Türü" [ref=f2e309] [cursor=pointer]:
+                      - /url: /tr/admin/business-operations/store-type
+                    - link "Alan Kurulumu" [ref=f2e315] [cursor=pointer]:
+                      - /url: /tr/admin/business-operations/area/list
+                    - button [ref=f2e319] [cursor=pointer]:
+                      - paragraph [ref=f2e327]: Abonelik Yönetimi
+                    - link "Komisyon Ayarları" [ref=f2e331] [cursor=pointer]:
+                      - /url: /tr/admin/business-operations/commission/settings
+                  - listitem:
+                    - paragraph [ref=f2e336]: Geçit Yönetimi
+                    - link "Ödeme Geçidi" [ref=f2e337] [cursor=pointer]:
+                      - /url: /tr/admin/payment-gateways/settings
+                    - link "SMS Geçidi Ayarları" [ref=f2e341] [cursor=pointer]:
+                      - /url: /tr/admin/sms-provider/settings
+                  - listitem:
+                    - paragraph [ref=f2e345]: Sistem Yönetimi
+                    - link "Genel Ayarlar" [ref=f2e346] [cursor=pointer]:
+                      - /url: /tr/admin/system-management/general-settings
+                    - button [ref=f2e351] [cursor=pointer]:
+                      - paragraph [ref=f2e357]: Para Birimleri
+                    - link "Sayfa Listeleri" [ref=f2e361] [cursor=pointer]:
+                      - /url: /tr/admin/pages/list
+                    - button [ref=f2e364] [cursor=pointer]:
+                      - paragraph [ref=f2e378]: Görünüm Ayarları
+                    - button [ref=f2e382] [cursor=pointer]:
+                      - paragraph [ref=f2e389]: E-posta Ayarları
+                    - link "Medya" [ref=f2e393] [cursor=pointer]:
+                      - /url: /tr/admin/media-manage
+                    - link "SEO Ayarları" [ref=f2e400] [cursor=pointer]:
+                      - /url: /tr/admin/system-management/seo-settings
+                    - link "Site Haritası Ayarları" [ref=f2e406] [cursor=pointer]:
+                      - /url: /tr/admin/system-management/sitemap-settings
+                    - link "Çerez Ayarları" [ref=f2e413] [cursor=pointer]:
+                      - /url: /tr/admin/system-management/gdpr-cookie-settings
+                    - button [ref=f2e417] [cursor=pointer]:
+                      - paragraph [ref=f2e423]: Üçüncü Taraf
+                    - button [ref=f2e427] [cursor=pointer]:
+                      - paragraph [ref=f2e432]: Bakım Araçları
+                  - listitem:
+                    - paragraph [ref=f2e436]: Sistem Araclari
+                    - link "Scraper Saglik" [ref=f2e437] [cursor=pointer]:
+                      - /url: /tr/admin/scrapers
+                    - link "Terk Edilen Sepetler" [ref=f2e443] [cursor=pointer]:
+                      - /url: /tr/admin/abandoned-carts
+                    - link "Sadakat Puanlari" [ref=f2e449] [cursor=pointer]:
+                      - /url: /tr/admin/loyalty
+                    - link "WhatsApp Business" [ref=f2e454] [cursor=pointer]:
+                      - /url: /tr/admin/system-management/whatsapp
+                    - link "Sadakat Ayarlari" [ref=f2e458] [cursor=pointer]:
+                      - /url: /tr/admin/system-management/loyalty-settings
+                  - listitem:
+                    - button [ref=f2e463] [cursor=pointer]:
+                      - paragraph [ref=f2e468]: Çıkış yap
+    - banner [ref=f2e469]:
+      - generic [ref=f2e470]:
+        - button [ref=f2e472] [cursor=pointer]
+        - generic [ref=f2e474]:
+          - generic [ref=f2e475]:
+            - button "Toggle theme" [ref=f2e476] [cursor=pointer]
+            - link [ref=f2e480] [cursor=pointer]:
+              - /url: https://sportoonline.com
+              - button [ref=f2e481]
+            - button "Turkish" [ref=f2e488] [cursor=pointer]
+          - generic [ref=f2e494]:
+            - generic [ref=f2e495] [cursor=pointer]
+            - generic [ref=f2e498]:
+              - img [aria-hidden] [ref=f2e499] [cursor=pointer]
+              - generic [ref=f2e502]: "20"
+            - button [ref=f2e504] [cursor=pointer]:
+              - img "profile image" [ref=f2e506]
+    - generic [ref=f2e508]:
+      - main [ref=f2e509]:
+        - generic [ref=f2e512]:
+          - heading "WhatsApp Business" [level=1] [ref=f2e513]
+          - navigation "WhatsApp bölümleri" [ref=f2e514]:
+            - link "Yönetim" [ref=f2e515] [cursor=pointer]:
+              - /url: /tr/admin/system-management/whatsapp
+            - link "Kullanım Rehberi" [active] [ref=f2e516] [cursor=pointer]:
+              - /url: /tr/admin/system-management/whatsapp/rehber
+          - region [ref=f2e517]:
+            - heading "Yönetici kullanım rehberi" [level=2] [ref=f2e518]
+            - paragraph [ref=f2e519]: İlk kurulumda aşağıdaki sırayı izleyin. Numara satın alma ve Meta hesabı/şablon onayları Meta tarafında; hesabı bağlama, kontrol ve bildirim ayarları Yönetim sekmesinde tamamlanır.
+            - group [ref=f2e520]:
+              - generic "1. Başlamadan önce hazırlayın" [ref=f2e521] [cursor=pointer]
+              - list [ref=f2e522]:
+                - listitem [ref=f2e523]: Sportoonline için ayrı bir telefon numarası alın. Numaranın SMS veya arama ile doğrulanmasına erişiminiz olsun.
+                - listitem [ref=f2e524]: Meta işletme portföyü, WhatsApp işletme hesabı (WABA) ve WhatsApp Cloud API kullanan uygulamayı hazırlayın. Meta’nın istediği numara kaydı, doğrulama ve varsa hesap/ödeme adımlarını tamamlayın.
+                - listitem [ref=f2e525]: Bu modül yalnız Sportoonline numarasını içeren ayrı WABA kabul eder. OSGB hesabının numarasını, anahtarlarını veya webhook ayarlarını burada kullanmayın.
+                - listitem [ref=f2e526]: Telefon uygulamasında WhatsApp Business hesabının bulunması tek başına Cloud API bağlantısının hazır olduğu anlamına gelmez. Numara bağlantısı Meta tarafında tamamlanmalıdır.
+                - listitem [ref=f2e527]: Kurulumu yapacak yönetici, mesajları takip edecek destek sorumlusu ve test mesajı almaya izin veren pilot alıcıyı belirleyin.
+            - group [ref=f2e528]:
+              - generic "2. Hesap bilgilerini bulun ve bağlayın" [ref=f2e529] [cursor=pointer]
+            - group [ref=f2e530]:
+              - generic "3. Bağlantıyı ve webhook’u doğrulayın" [ref=f2e531] [cursor=pointer]
+            - group [ref=f2e532]:
+              - generic "4. Bildirim şablonlarını hazırlayın" [ref=f2e533] [cursor=pointer]
+            - group [ref=f2e534]:
+              - generic "5. Önce pilot gönderim yapın" [ref=f2e535] [cursor=pointer]
+            - group [ref=f2e536]:
+              - generic "6. Müşterilere açın ve günlük takip yapın" [ref=f2e537] [cursor=pointer]
+            - group [ref=f2e538]:
+              - generic "7. Hata durumları ve gönderimi durdurma" [ref=f2e539] [cursor=pointer]
+            - paragraph [ref=f2e540]:
+              - text: "Rehber: 8 Kasım 2026 · Meta ekran adları değişebilir. Resmî kaynaklar:"
+              - link "Meta uygulamaları" [ref=f2e541] [cursor=pointer]:
+                - /url: https://developers.facebook.com/apps/
+              - text: ","
+              - link "Meta Cloud API rehberi" [ref=f2e542] [cursor=pointer]:
+                - /url: https://www.postman.com/meta/whatsapp-business-platform/documentation/wlk6lh4/whatsapp-cloud-api
+              - text: . Bu rehberdeki panel adımları mevcut Sportoonline uygulamasına göredir.
+      - contentinfo [ref=f2e543]:
+        - paragraph [ref=f2e546]: © 2026 Sportoonline. Tüm hakları saklıdır.
+  - region "Notifications Alt+T"
+  - alert [ref=f2e547]

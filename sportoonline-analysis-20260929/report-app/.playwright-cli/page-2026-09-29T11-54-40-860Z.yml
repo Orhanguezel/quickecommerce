@@ -1,0 +1,467 @@
+- generic [ref=f1e3]:
+  - banner [ref=f1e4]:
+    - generic [ref=f1e5]:
+      - generic [ref=f1e6]:
+        - strong [ref=f1e7]: "Sportoonline: teknik güven, doğru kategori ve satış büyümesi"
+        - status "ChatGPT is working on this report. You can keep exploring; editing and publishing will be available when it finishes." [ref=f1e8]: Creating report…
+      - generic [ref=f1e11]:
+        - button "More" [ref=f1e14] [cursor=pointer]
+        - button "Edit text and layout" [disabled] [ref=f1e18]
+        - button "Ask ChatGPT" [disabled] [ref=f1e21]
+        - button "Publish" [disabled] [ref=f1e27]
+  - region [aria-hidden] [ref=f1e29]:
+    - generic [ref=f1e31]:
+      - heading [level=2] [ref=f1e32]: Theme
+      - generic [ref=f1e33]:
+        - button [ref=f1e35] [cursor=pointer]:
+          - generic [ref=f1e37]: System
+        - button [ref=f1e39] [cursor=pointer]
+    - generic [ref=f1e41]:
+      - button [pressed] [ref=f1e42] [cursor=pointer]:
+        - generic [ref=f1e44]:
+          - strong [ref=f1e45]: Aa
+          - generic [ref=f1e46]: Sans serif
+        - generic [ref=f1e55]: Classic
+      - button [ref=f1e56] [cursor=pointer]:
+        - generic [ref=f1e58]:
+          - strong [ref=f1e59]: Aa
+          - generic [ref=f1e60]: Serif
+        - generic [ref=f1e69]: Neutral
+      - button [ref=f1e70] [cursor=pointer]:
+        - generic [ref=f1e72]:
+          - strong [ref=f1e73]: Aa
+          - generic [ref=f1e74]: Monospace
+        - generic [ref=f1e83]: Dark pixel
+      - button [ref=f1e84] [cursor=pointer]:
+        - generic [ref=f1e86]:
+          - strong [ref=f1e87]: Aa
+          - generic [ref=f1e88]: Monospace
+        - generic [ref=f1e97]: Scientific blue
+      - button [ref=f1e98] [cursor=pointer]:
+        - generic [ref=f1e100]:
+          - strong [ref=f1e101]: Aa
+          - generic [ref=f1e102]: Rounded sans
+        - generic [ref=f1e111]: Sticker pop
+  - main [ref=f1e112]:
+    - article "Sportoonline derin analiz raporu" [ref=f1e113]:
+      - generic [ref=f1e114]:
+        - 'heading "Sportoonline: teknik güven, doğru kategori ve satış büyümesi" [level=1] [ref=f1e115]'
+        - generic [ref=f1e117]:
+          - paragraph [ref=f1e118]:
+            - strong [ref=f1e119]: 29 Eylül 2026 · Sportoonline
+          - paragraph [ref=f1e120]: Rakipler, arama niyeti, marka güveni ve satış planı. Ana analiz ve teknik ekler bu rapora ekleniyor.
+      - generic [ref=f1e121]:
+        - button "1. Ana karar actions" [ref=f1e124] [cursor=pointer]
+        - generic [ref=f1e127]:
+          - heading "1. Ana karar" [level=2] [ref=f1e128]
+          - paragraph [ref=f1e129]:
+            - text: Sportoonline için ilk büyüme odağı
+            - strong [ref=f1e130]: satıcısı, ürün uygunluğu ve teslimat koşulları açık olan uzman spor pazaryeri
+            - text: "olmalı. Her spor kategorisini aynı anda sahiplenmek yerine, mevcut tedarikin gerçekten avantaj ürettiği iki kümede derinleşmek daha sınanabilir:"
+            - strong [ref=f1e131]: profesyonel/ev tipi antrenman ekipmanı ve spor alanı kurulumu
+            - text: ", ardından"
+            - strong [ref=f1e132]: marka-model düzeyinde sporcu beslenmesi ve outdoor aksesuarları
+            - text: . Bu bir strateji hipotezidir; nihai öncelik GSC talebi, komisyon marjı, stok sürekliliği, iade maliyeti ve satıcı teslimat başarısı ile belirlenmelidir.
+          - paragraph [ref=f1e133]: "Google'da tek bir “en üst” yoktur: sorgu, ülke, cihaz ve sonuç türü değişir. Genel “spor malzemeleri” veya “protein tozu” terimlerinde liderlik kısa dönem garanti edilemez. Önce satın alma niyeti belirgin, ürünü gerçekten mevcut olan model/ölçü/kullanım sorgularında görünürlük ve dönüşüm kazanılmalıdır. Teknik indekslenebilirlik, iç bağlantılar, ürün verisi ve güven kanıtı satış planının önkoşullarıdır."
+      - generic [ref=f1e134]:
+        - button "2. Kanıtların güncelliği ve sınırlar actions" [ref=f1e137] [cursor=pointer]
+        - generic [ref=f1e140]:
+          - heading "2. Kanıtların güncelliği ve sınırlar" [level=2] [ref=f1e141]
+          - paragraph [ref=f1e142]:
+            - text: Web arama çıktıları önbellek içerir. Örneğin Fitness & Egzersiz sonucu 100 ürün gösterirken doğrudan aynı gün alınan HTML
+            - strong [ref=f1e143]: 749 ürün
+            - text: "gösterdi. Aynı nedenle arama motorunun eski fiyatı fiyat rekabeti kanıtı sayılmadı. Doğrudan doğrulanan sayfalar:"
+            - link "ana sayfa" [ref=f1e144] [cursor=pointer]:
+              - /url: https://sportoonline.com/tr
+            - text: ","
+            - link "hakkımızda" [ref=f1e145] [cursor=pointer]:
+              - /url: https://sportoonline.com/tr/hakkimizda
+            - text: ","
+            - link "fitness kategorisi" [ref=f1e146] [cursor=pointer]:
+              - /url: https://sportoonline.com/tr/kategori/fitness-egzersiz
+            - text: ","
+            - link "tatami ürünü" [ref=f1e147] [cursor=pointer]:
+              - /url: https://sportoonline.com/tr/urun/tatami-minderi-100x100-cm-26-mm
+            - text: ","
+            - link "SPX ana sayfa" [ref=f1e148] [cursor=pointer]:
+              - /url: https://www.spx.com.tr/
+            - text: ; tamamı HTTP 200.
+          - paragraph [ref=f1e149]: Bu alt araştırmada ödeme yapılmadı, sepet oluşturulmadı; mobil görsel kullanım testi ve hesabın GA4/GSC verileri diğer analiz işlerine bırakıldı. HTML'de görülen 00 sayaç değerleri JavaScript çalışmadan önceki durum olabilir; tek başına kampanya sayacının bozuk olduğunu kanıtlamaz. Arama sonucu örneklerinden indeks kapsamı veya site geneline yönelik yüzde çıkarılmadı.
+      - generic [ref=f1e150]:
+        - button "3. Mevcut marka ve ticari anlatı actions" [ref=f1e153] [cursor=pointer]
+        - generic [ref=f1e156]:
+          - heading "3. Mevcut marka ve ticari anlatı" [level=2] [ref=f1e157]
+          - paragraph [ref=f1e158]:
+            - strong [ref=f1e159]: "Gözlem:"
+            - text: Hakkımızda sayfası çok satıcılı spor pazaryeri olduğunu açıkça söylüyor; 30 yıllık sektör deneyimi iddiası taşıyor. İncelenen metinde bu iddiayı kişiye, şirket tarihçesine veya bağımsız doğrulamaya bağlayan somut hikâye yok. “Tek İletişim Standardı” başlığı müşterinin faydasından çok içeride yapılmış veri temizliğini anlatıyor.
+            - link "Kaynak" [ref=f1e160] [cursor=pointer]:
+              - /url: https://sportoonline.com/tr/hakkimizda
+          - paragraph [ref=f1e161]:
+            - strong [ref=f1e162]: "Gözlem:"
+            - text: Ana sayfada spor beslenmesi, fitness, outdoor ve giyim yanında “Tek Kullanım”, “Tek Kullanımlıklar”, “Kombinasyon” gibi ne satıldığını açık anlatmayan başlıklar var. Öne çıkan ürün kartlarının örneklerinde yorum adedi sıfır. En çok satanlar ve popüler ürünler blokları aynı altı ürünü aynı sırada gösterdi. Bu, veri kaynağının aynı olduğunu kanıtlamaz; davranış verisiyle kontrol gerektirir.
+            - link "Kaynak" [ref=f1e163] [cursor=pointer]:
+              - /url: https://sportoonline.com/tr
+          - paragraph [ref=f1e164]:
+            - strong [ref=f1e165]: "Yorum:"
+            - text: "Marka çok satıcılı olmanın müşteri için neden daha iyi olduğunu henüz yeterince somutlaştırmıyor. Çok ürün bulunması tek başına farklılık yaratmaz; doğru satıcı, doğru ürün ve teslimat güvencesi yaratır. Önerilen vaat: “Spor ekipmanını doğru ölçü, doğru satıcı ve net teslimat bilgisiyle seç.” Tüm satıcılar doğrulanmadan “doğrulanmış satıcı”, yetki belgesi görülmeden “yetkili satıcı” denmemeli."
+          - paragraph [ref=f1e166]: "Marka kanıt paketinin parçaları:"
+          - list [ref=f1e167]:
+            - listitem [ref=f1e168]: Kurucu/uzman adları, gerçek mesleki geçmiş, tarihler ve izinli fotoğraflar; 30 yıl iddiasının kapsamı (kişinin deneyimi mi şirketin yaşı mı?) netleşmeli.
+            - listitem [ref=f1e169]: "Satıcı profili: ticari unvan, uzman olduğu kategoriler, sipariş karşılama standardı, iletişim ve iade süreci. Operasyon verisi yoksa performans puanı gösterilmemeli."
+            - listitem [ref=f1e170]: Siparişe bağlı gerçek yorumlar; “henüz yorum yok” ifadesi, 0.00 puan yerine daha anlaşılır olabilir. Yorum isteme akışı teslimattan sonra gerçek müşterilere kurulmalı.
+            - listitem [ref=f1e171]: Ürün bazında teslimat günü aralığı, sevk eden satıcı ve birden fazla satıcılı sepetin kargo bedeli; müşteri son adımda sürpriz yaşamamalı.
+            - listitem [ref=f1e172]: "Kurumsal e-posta ve hizmet saatleri: güven hipotezi olarak test edilmeli; tek başına sıralama faktörü veya satış artışı garantisi gibi sunulmamalı."
+      - generic [ref=f1e173]:
+        - button "4. Rakip haritası actions" [ref=f1e176] [cursor=pointer]
+        - generic [ref=f1e179]:
+          - heading "4. Rakip haritası" [level=2] [ref=f1e180]
+          - paragraph [ref=f1e181]: Aşağıdaki tablo pazar payı veya sıralama tablosu değildir. Rakipler ürün/niyet örtüşmesine göre seçildi.
+        - generic [ref=f1e182]:
+          - generic [ref=f1e183]:
+            - heading "4. Rakip haritası — karşılaştırma" [level=2] [ref=f1e184]
+            - button "4. Rakip haritası — karşılaştırma actions" [ref=f1e187] [cursor=pointer]
+          - region "4. Rakip haritası table" [ref=f1e189]:
+            - table [ref=f1e190]:
+              - caption [ref=f1e191]: 4. Rakip haritası
+              - rowgroup [ref=f1e192]:
+                - row [ref=f1e193]:
+                  - columnheader [ref=f1e194]:
+                    - button "Rakip ve rol" [ref=f1e195] [cursor=pointer]
+                  - columnheader [ref=f1e196]:
+                    - button "Kaynakta gözlenen yetenek" [ref=f1e197] [cursor=pointer]
+                  - columnheader [ref=f1e198]:
+                    - button "Sportoonline için öğrenme" [ref=f1e199] [cursor=pointer]
+                  - columnheader [ref=f1e200]:
+                    - button "Kaçınılacak yarış" [ref=f1e201] [cursor=pointer]
+              - rowgroup [ref=f1e202]:
+                - row [ref=f1e203]:
+                  - cell "Decathlon — geniş spor perakendesi ve pazaryeri" [ref=f1e204]
+                  - cell "Spor/ekipman navigasyonu; örnek Proforce 24 kg üründe satıcı işareti, tek adet bilgisi, ağırlık adımları, ölçüler, stand ve kullanım talimatları" [ref=f1e205]
+                  - cell "Her ürünün teknik verisini standartlaştır; “set” mi tek adet mi belirsizliğini gider; satıcı/lojistik bilgisi satın alma yanında olsun" [ref=f1e206]
+                  - cell "Katalog genişliği veya “her zaman en ucuz” iddiası" [ref=f1e207]
+                - row [ref=f1e208]:
+                  - cell "Supplementler — beslenme uzmanı" [ref=f1e209]
+                  - cell "Protein alt türleri ve hedef bazlı navigasyon, bilgi bankası, orijinallik iddiası, abonelik indirimi ve ödül programı bağlantıları" [ref=f1e210]
+                  - cell "Çok satıcılı beslenme tekliflerini gramaj/servis/adet standardıyla kıyaslat; kaynak ve izlenebilirlik göster; tekrar siparişi kolaylaştır" [ref=f1e211]
+                  - cell "Aynı genel blog başlıklarını daha çok üretmek" [ref=f1e212]
+                - row [ref=f1e213]:
+                  - cell "Proteinocean — doğrudan marka" [ref=f1e214]
+                  - cell "Protein kategorisinde tür/özellik karşılaştırması ve kendi ürün ailesi" [ref=f1e215]
+                  - cell "Sportoonline'ın avantajı markalar arası uygunluk karşılaştırması olabilir; tek markanın söylemini kopyalamak gerekmez" [ref=f1e216]
+                  - cell "Sağlık/performans vaatlerini denetlemeden kopyalamak" [ref=f1e217]
+                - row [ref=f1e218]:
+                  - cell "SPX — outdoor ve yaşam tarzı" [ref=f1e219]
+                  - cell "Spor/marka/bölüm navigasyonu, blog/TV, mağaza bulucu ve topluluk bağlantısı" [ref=f1e220]
+                  - cell "Outdoor müşterisine yalnız katalog değil, kullanım senaryosu ve ölçülebilir ürün testi sun" [ref=f1e221]
+                  - cell "Genel spor kimliğiyle aynı yaşam tarzı mesajını taklit etmek" [ref=f1e222]
+                - row [ref=f1e223]:
+                  - cell "Doğansport — ekipman uzmanı" [ref=f1e224]
+                  - cell "AVESSA tatami sayfasında 1 m²/adet, EVA, geçmeli yapı ve ölçü açıklaması" [ref=f1e225]
+                  - cell "Kurulum/alan hesabı ve teknik veri satın alma kararına doğrudan yardım eder" [ref=f1e226]
+                  - cell "Kanıtsız güvenlik veya yaralanma önleme iddiası" [ref=f1e227]
+                - row [ref=f1e228]:
+                  - cell "Perla Tatami — kategori/üretim uzmanı" [ref=f1e229]
+                  - cell "Kalınlık, çift taraflılık, kullanım alanları ve WhatsApp temas yolu" [ref=f1e230]
+                  - cell "Kurumsal alıcıya ölçü, adet, teklif ve teknik dosya sun" [ref=f1e231]
+                  - cell "Her B2B ürünü yalnız sepete ekleme ile satmaya çalışmak" [ref=f1e232]
+                - row [ref=f1e233]:
+                  - cell "Korayspor — geniş perakende/model rakibi" [ref=f1e234]
+                  - cell "Liveup örnek üründe parça listesi ve ürün kodu" [ref=f1e235]
+                  - cell "Set içeriğini eksiksiz anlatmak" [ref=f1e236]
+                  - cell "Eski veya eşdeğer olmayan arama fiyatını rakip fiyat kabul etmek" [ref=f1e237]
+        - generic [ref=f1e239]:
+          - paragraph [ref=f1e240]:
+            - text: "Kaynaklar:"
+            - link "Decathlon" [ref=f1e241] [cursor=pointer]:
+              - /url: https://www.decathlon.com.tr/
+            - text: ","
+            - link "Proforce ürün örneği" [ref=f1e242] [cursor=pointer]:
+              - /url: https://www.decathlon.com.tr/p/mp/proforce/dbzen24-ayarlanabilir-dambil-24kg/_/R-p-402ecab9-63cd-40aa-9d2a-559f38565e6a
+            - text: ","
+            - link "Supplementler" [ref=f1e243] [cursor=pointer]:
+              - /url: https://www.supplementler.com/
+            - text: ","
+            - link "Proteinocean protein" [ref=f1e244] [cursor=pointer]:
+              - /url: https://proteinocean.com/protein
+            - text: ","
+            - link "SPX" [ref=f1e245] [cursor=pointer]:
+              - /url: https://www.spx.com.tr/
+            - text: ","
+            - link "Doğansport tatami" [ref=f1e246] [cursor=pointer]:
+              - /url: https://www.dogansport.com/tatami-minderi-cift-tarafli-100x100x26-cm
+            - text: ","
+            - link "Perla tatami" [ref=f1e247] [cursor=pointer]:
+              - /url: https://perlatatami.com/urunler/tatami-yer-minderi-4/
+            - text: ","
+            - link "Korayspor örnek ürün" [ref=f1e248] [cursor=pointer]:
+              - /url: https://www.korayspor.com/liveup-fitness-vucut-gelistirme-urunleri-bar-ve-agirliklar-dokum-plaka-set-24-kg-dokum-plaka-set-24-k/
+            - text: . Erişim/keşif 29 Eylül 2026; son üçü arama/okuma çıktısıdır, checkout stok/fiyat kontrolü değildir.
+          - paragraph [ref=f1e249]:
+            - strong [ref=f1e250]: "Pazaryerleri:"
+            - text: Trendyol/Hepsiburada/Amazon ürün bazında ayrıca izlenmeli; bu çalışmada eşleştirilmiş güncel GTIN örneklemi yapılmadığından fiyat/teslimat üstünlüğü iddia edilmiyor. Üretici, satıcı ve arama rakibi aynı kavram değildir. Sportoonline'da adı görünen bir marka/mağaza, bağımsız yetki belgesi olmadan stratejik partner sayılmamalı.
+      - generic [ref=f1e251]:
+        - button "5. Önceliklendirilebilir niyet kümeleri actions" [ref=f1e254] [cursor=pointer]
+        - generic [ref=f1e257]:
+          - heading "5. Önceliklendirilebilir niyet kümeleri" [level=2] [ref=f1e258]
+          - paragraph [ref=f1e259]:
+            - text: Aşağıdaki ifadeler
+            - strong [ref=f1e260]: araştırılacak sorgu adaylarıdır
+            - text: ", ölçülmüş arama hacmi veya kesin müşteri talebi değildir. Her küme GSC sorguları + satış/marj verisiyle onaylanmalı."
+        - generic [ref=f1e261]:
+          - generic [ref=f1e262]:
+            - heading "5. Önceliklendirilebilir niyet kümeleri — karşılaştırma" [level=2] [ref=f1e263]
+            - button "5. Önceliklendirilebilir niyet kümeleri — karşılaştırma actions" [ref=f1e266] [cursor=pointer]
+          - region "5. Önceliklendirilebilir niyet kümeleri table" [ref=f1e268]:
+            - table [ref=f1e269]:
+              - caption [ref=f1e270]: 5. Önceliklendirilebilir niyet kümeleri
+              - rowgroup [ref=f1e271]:
+                - row [ref=f1e272]:
+                  - columnheader [ref=f1e273]:
+                    - button "Küme" [ref=f1e274] [cursor=pointer]
+                  - columnheader [ref=f1e275]:
+                    - button "Satın alma niyetli adaylar" [ref=f1e276] [cursor=pointer]
+                  - columnheader [ref=f1e277]:
+                    - button "Karar destek içeriği" [ref=f1e278] [cursor=pointer]
+                  - columnheader [ref=f1e279]:
+                    - button "Ürün sayfasında gereken kanıt" [ref=f1e280] [cursor=pointer]
+                  - columnheader [ref=f1e281]:
+                    - button "İş modeli" [ref=f1e282] [cursor=pointer]
+              - rowgroup [ref=f1e283]:
+                - row [ref=f1e284]:
+                  - cell "Tatami ve zemin" [ref=f1e285]
+                  - cell "tatami minder 26 mm 100x100, 10 adet tatami, spor salonu zemin minderi" [ref=f1e286]
+                  - cell "13/26/40 mm farkları; alan hesabı; kenar parçası ihtiyacı" [ref=f1e287]
+                  - cell "Gerçek malzeme, kalınlık toleransı, parça ölçüsü, paket alanı, üretici raporu varsa rapor" [ref=f1e288]
+                  - cell "Tekli/çoklu paket; B2B teklif" [ref=f1e289]
+                - row [ref=f1e290]:
+                  - cell "Evde güç antrenmanı" [ref=f1e291]
+                  - cell "24 kg ayarlanabilir dambıl, katlanır squat rack, ev tipi bench" [ref=f1e292]
+                  - cell "Tek/çift dambıl farkı; alan ölçüsü; uygun zemin; depolama" [ref=f1e293]
+                  - cell "Tek adet/set, net ağırlık, mekanizma, ölçüler, taşıma kapasitesinin kaynağı" [ref=f1e294]
+                  - cell "Ürün + uyumlu mat/stand" [ref=f1e295]
+                - row [ref=f1e296]:
+                  - cell "Okul/tesis" [ref=f1e297]
+                  - cell "yüksekliği ayarlı basketbol potası, anaokulu hareket parkuru" [ref=f1e298]
+                  - cell "Mekân ölçümü; kurulum/tutunma gereksinimi; paket listesi" [ref=f1e299]
+                  - cell "Montaj şartları, nakliye kapsamı, garanti, teknik çizim" [ref=f1e300]
+                  - cell "Teklif; satış görüşmesi; kurulum" [ref=f1e301]
+                - row [ref=f1e302]:
+                  - cell "Cross training" [ref=f1e303]
+                  - cell "plyo box ölçüleri, halter drop pad, kızak halısı" [ref=f1e304]
+                  - cell "Zemin/ekipman uyumu ve kullanım alanı" [ref=f1e305]
+                  - cell "Boyut/ağırlık/malzeme; gerçek kullanım video ve fotoğrafı" [ref=f1e306]
+                  - cell "Salon paketi" [ref=f1e307]
+                - row [ref=f1e308]:
+                  - cell "Enerji jeli" [ref=f1e309]
+                  - cell "Applied enerji jeli 60 gr, kafeinli enerji jeli 20 adet" [ref=f1e310]
+                  - cell "İçerik etiketini karşılaştırma; paket/adet farkları" [ref=f1e311]
+                  - cell "Adet, birim fiyat, son kullanma bilgisi, etiket fotoğrafı" [ref=f1e312]
+                  - cell "Çoklu paket; tekrar sipariş" [ref=f1e313]
+                - row [ref=f1e314]:
+                  - cell "Protein" [ref=f1e315]
+                  - cell "marka + model + gramaj + aroma" [ref=f1e316]
+                  - cell "Servis maliyeti ve etiket okuma; tür farkları" [ref=f1e317]
+                  - cell "GTIN, ithalatçı/üretici, servis sayısı, alerjen, izlenebilirlik" [ref=f1e318]
+                  - cell "Marka/model SEO; tekrar sipariş" [ref=f1e319]
+                - row [ref=f1e320]:
+                  - cell "Outdoor aksesuarı" [ref=f1e321]
+                  - cell "Sigg Helia 0.6 l, merino yürüyüş çorabı" [ref=f1e322]
+                  - cell "Hacim/ağırlık/sızdırmazlık ve bakım karşılaştırması" [ref=f1e323]
+                  - cell "Model kodu, garanti kaynağı, test koşulları, bakım" [ref=f1e324]
+                  - cell "Uyumlu küçük sepet" [ref=f1e325]
+                - row [ref=f1e326]:
+                  - cell "Raket sporları" [ref=f1e327]
+                  - cell "Yonex model + gram + grip, badminton kordajı 0.70" [ref=f1e328]
+                  - cell "Raket ağırlığı/grip/kordaj seçimi" [ref=f1e329]
+                  - cell "Model yılı, ölçü, malzeme, adet/metre" [ref=f1e330]
+                  - cell "Uyumlu aksesuar" [ref=f1e331]
+        - paragraph [ref=f1e334]:
+          - text: "Katalog dayanakları:"
+          - link "Spor aletleri" [ref=f1e335] [cursor=pointer]:
+            - /url: https://sportoonline.com/tr/kategori/spor-aletleri
+          - text: ","
+          - link "fitness ikinci sayfa" [ref=f1e336] [cursor=pointer]:
+            - /url: https://sportoonline.com/tr/kategori/fitness-egzersiz?page=2
+          - text: ","
+          - link "fitness üçüncü sayfa" [ref=f1e337] [cursor=pointer]:
+            - /url: https://sportoonline.com/tr/kategori/fitness-egzersiz?page=3
+          - text: ","
+          - link "takım/bireysel sporlar" [ref=f1e338] [cursor=pointer]:
+            - /url: https://sportoonline.com/tr/kategori/takim-bireysel-sporlar
+          - text: ","
+          - link "spor beslenmesi" [ref=f1e339] [cursor=pointer]:
+            - /url: https://sportoonline.com/tr/kategori/spor-beslenmesi
+          - text: . Sayfalardaki listelemeler tedarik potansiyelini gösterir; satış hızı veya kârlılık kanıtı değildir.
+      - generic [ref=f1e340]:
+        - button "6. Katalog mimarisi ve örnek düzeltme actions" [ref=f1e343] [cursor=pointer]
+        - generic [ref=f1e346]:
+          - heading "6. Katalog mimarisi ve örnek düzeltme" [level=2] [ref=f1e347]
+          - paragraph [ref=f1e348]:
+            - strong [ref=f1e349]: "Gözlem:"
+            - text: Fitness ana kategorisinin ilk sayfasında 26 mm tatami, tenis şortu ve basketbol potası birlikte bulunuyor; üst kategori geniş olabileceği için bu tek başına yanlış eşleme değildir. Ancak ilk ekrandaki keşfi ağırlaştırabilir. Başlangıç metni kategori adına eklenen genel bir cümleden ibaret. Alt kategoriler mevcut; bunların ana menüden ulaşılabilirliği ve kendi talepleri incelenmeli.
+            - link "Fitness sayfası" [ref=f1e350] [cursor=pointer]:
+              - /url: https://sportoonline.com/tr/kategori/fitness-egzersiz
+          - paragraph [ref=f1e351]:
+            - strong [ref=f1e352]: "Öneri:"
+            - text: "Verimli alt kategorileri ilk ekranda amaç bazlı girişlerle sun: evde spor, spor alanı zemini, salon ekipmanı, yoga/pilates. Her alt kategoride filtreler ürün sınıfına özgü olsun. Tatamide kalınlık/ölçü/adet; dambılda ağırlık aralığı/set içeriği; beslenmede gramaj/aroma/adet/etiket özellikleri. Rastgele tüm filtre kombinasyonları için indekslenebilir sayfa üretme. Talep ve özgün değer taşıyan seçili sayfaları iç bağlantıyla güçlendir. Google e-ticaret dokümanı kategori → alt kategori → ürün bağlantılarını ve önemli sayfalara bağlantı verilmesini öneriyor."
+            - link "Google navigasyon rehberi" [ref=f1e353] [cursor=pointer]:
+              - /url: https://developers.google.com/search/docs/specialty/ecommerce/help-google-understand-your-ecommerce-site-structure
+          - paragraph [ref=f1e354]:
+            - strong [ref=f1e355]: "Tatami örneği:"
+            - text: Canlı sayfada fiyat 440 TL; satıcı Ceysport, 805 ürün; yorum sayısı sıfır. Başlıkta ölçü/kalınlık var. Açıklama kısa ve polyester branda ifadesi taşıyor; EVA tatami varsayarak yeniden yazılamaz. Satıcıdan ürünün gerçek yapısı doğrulanmalı.
+            - link "Ürün" [ref=f1e356] [cursor=pointer]:
+              - /url: https://sportoonline.com/tr/urun/tatami-minderi-100x100-cm-26-mm
+          - paragraph [ref=f1e357]: "Bu sayfa için önerilen teslim:"
+          - list [ref=f1e358]:
+            - listitem [ref=f1e359]: Malzeme ve üretici/modeli doğrula; fotoğraf ile ürünün aynı olduğuna bak.
+            - listitem [ref=f1e360]: "Parça alanını göster: 100 × 100 cm gerçekten kullanım ölçüsüyse 1 m²; geçme payı varsa net alanı ayrıca belirt."
+            - listitem [ref=f1e361]: "Alan hesaplayıcısı: uzunluk × genişlik üzerinden yaklaşık adet; kesim ve kenar payını açık varsayım olarak göster. Son sayı teknik kurulum önerisi değil teklif girdisi olsun."
+            - listitem [ref=f1e362]: Adet/m² fiyatı, çoklu paket fiyatı ve nakliye toplamını tek yerde göster; farklı malzemeleri aynı ürün diye birleştirme.
+            - listitem [ref=f1e363]: “Renk seçimi stoktan mı üretimden mi?”, “kenarlar dahil mi?”, “paket ağırlığı?” sorularını gerçek satıcı verisiyle cevapla.
+            - listitem [ref=f1e364]: Benzer ürünlerde tatami kalınlıkları/paketlerini öncele; ilgisiz pota önerisinin önüne kullanım ilişkisini koy.
+            - listitem [ref=f1e365]: Yüzey sertifikası veya test raporu yalnız gerçekten elde varsa sun; “yaralanmayı önler” gibi garanti verme.
+      - generic [ref=f1e366]:
+        - button "7. Google görünürlüğü ve GEO actions" [ref=f1e369] [cursor=pointer]
+        - generic [ref=f1e372]:
+          - heading "7. Google görünürlüğü ve GEO" [level=2] [ref=f1e373]
+          - heading "7.1 Üç ayrı görünürlük işi" [level=3] [ref=f1e374]
+          - list [ref=f1e375]:
+            - listitem [ref=f1e376]:
+              - strong [ref=f1e377]: "Klasik organik:"
+              - text: "Kategori ve ürün niyetini eşleştir; ürünlerin kanonik, erişilebilir ve açıklaması yararlı olsun. GSC üzerinden marka dışı sorgu/URL çiftlerini izle. Öncelik kuralı: gösterim alan, ürünü stoklu, iş marjı pozitif, sayfa iyileştirilebilir URL."
+            - listitem [ref=f1e378]:
+              - strong [ref=f1e379]: "Ürün yüzeyleri:"
+              - text: Merchant Center ücretsiz listelemeler uygun ürünler için ek kanal olabilir. Fiyat/stok, görsel, kargo ve iade verisi tutarlı olmalı. Sportoonline'ın Merchant hesabı/uygunluğu bu araştırmada doğrulanmadı. Çok satıcılı hesap yapısı ayrıca kontrol edilmeli. Ücretsiz görünürlük gösterim garantisi değildir.
+              - link "Google ücretsiz listelemeler" [ref=f1e380] [cursor=pointer]:
+                - /url: https://support.google.com/merchants/answer/13889434?hl=en-A
+            - listitem [ref=f1e381]:
+              - strong [ref=f1e382]: "AI yanıtlarında kaynaklık:"
+              - text: Google AI özelliklerinde ayrıca özel bir işaretleme zorunluluğu olmadığını belirtiyor. GEO'yu özel dosya ekleyerek kesin önerilme vaadi olarak ele almamak gerekir. Kullanıcıya açık, kaynaklı ürün verisi; ölçü tabloları; özgün testler; tarih ve uzman adı; okunabilir içerik normal SEO'nun üzerinde çalışır.
+              - link "Google AI özellikleri" [ref=f1e383] [cursor=pointer]:
+                - /url: https://developers.google.com/search/docs/appearance/ai-features
+          - heading "7.2 Sportoonline'ın üretebileceği özgün bilgi" [level=3] [ref=f1e384]
+          - list [ref=f1e385]:
+            - listitem [ref=f1e386]: "“20 m² oda için tatami sipariş listesi”: ölçü varsayımları, gerçek paketler, kesim payı, teklif isteği."
+            - listitem [ref=f1e387]: "“Tek adet 24 kg ayarlanabilir dambıl ile çift setin farkı”: gerçek ürün fotoğrafları ve standart teknik tablo."
+            - listitem [ref=f1e388]: "“Spor salonu açılış ekipman kontrol listesi”: ekipman/zemin/ölçü/kurulum kapsamı; kullanıcının kendi bütçesiyle listeyi değiştirmesi."
+            - listitem [ref=f1e389]: "“Aynı model farklı satıcıda”: aynı GTIN ve varyant için toplam fiyat/teslimat/iade koşulları; verinin güncellendiği zaman."
+            - listitem [ref=f1e390]: "“Enerji jeli kutusu kaç adet ve birim fiyatı ne?”: aritmetik karşılaştırma; kişiye sağlık tavsiyesi veya performans garantisi yok."
+          - paragraph [ref=f1e391]: Bu içerikler birincil tedarikçi verisi ve gerçek inceleme gerektirir. Genel “en iyi 10 ürün” metnini yüzlerce kez üretmek değer sunmaz. AI görünürlüğü için 15–20 Türkçe soru seti hazırlanabilir; motor/sürüm/tarih/kullanılan soru, marka anılması ve kaynak URL kaydedilir. Ücretli API yasağı nedeniyle burada çalıştırılmadı. Ölçülmeyen görünürlük yüzdesi veya sağlayıcı puanı raporlanmamalı.
+      - generic [ref=f1e392]:
+        - button "8. Satışı artırma deneyleri actions" [ref=f1e395] [cursor=pointer]
+        - heading "8. Satışı artırma deneyleri" [level=2] [ref=f1e399]
+        - generic [ref=f1e400]:
+          - generic [ref=f1e401]:
+            - heading "8. Satışı artırma deneyleri — karşılaştırma" [level=2] [ref=f1e402]
+            - button "8. Satışı artırma deneyleri — karşılaştırma actions" [ref=f1e405] [cursor=pointer]
+          - region "8. Satışı artırma deneyleri table" [ref=f1e407]:
+            - table [ref=f1e408]:
+              - caption [ref=f1e409]: 8. Satışı artırma deneyleri
+              - rowgroup [ref=f1e410]:
+                - row [ref=f1e411]:
+                  - columnheader [ref=f1e412]:
+                    - button "Deney" [ref=f1e413] [cursor=pointer]
+                  - columnheader [ref=f1e414]:
+                    - button "Hipotez" [ref=f1e415] [cursor=pointer]
+                  - columnheader [ref=f1e416]:
+                    - button "Uygulama" [ref=f1e417] [cursor=pointer]
+                  - columnheader [ref=f1e418]:
+                    - button "Başarı metriği" [ref=f1e419] [cursor=pointer]
+                  - columnheader [ref=f1e420]:
+                    - button "Koruyucu metrik" [ref=f1e421] [cursor=pointer]
+              - rowgroup [ref=f1e422]:
+                - row [ref=f1e423]:
+                  - cell "İlk 30 ürün teknik veri paketi" [ref=f1e424]
+                  - cell "Belirsizlik azalınca sepete ekleme artar" [ref=f1e425]
+                  - cell "Ölçü, set içeriği, satıcı, teslimat, toplam fiyat" [ref=f1e426]
+                  - cell "Ürün görüntüleme → sepete ekleme" [ref=f1e427]
+                  - cell "Yanlış ürün iadesi, destek talebi" [ref=f1e428]
+                - row [ref=f1e429]:
+                  - cell "Kategori girişlerini kullanım amacına göre düzenleme" [ref=f1e430]
+                  - cell "Doğru ürüne daha hızlı ulaşılır" [ref=f1e431]
+                  - cell "En fazla 4–6 ana kullanım girişi" [ref=f1e432]
+                  - cell "Kategori → ürün tıklaması; sıfır sonuç araması" [ref=f1e433]
+                  - cell "Çıkış ve mobil hız" [ref=f1e434]
+                - row [ref=f1e435]:
+                  - cell "Aynı satıcıdan uyumlu paket" [ref=f1e436]
+                  - cell "Ayrı kargo maliyeti büyümeden sepet artar" [ref=f1e437]
+                  - cell "Dambıl+zemin; mat+uyumlu aksesuar" [ref=f1e438]
+                  - cell "Katkı marjı/sipariş" [ref=f1e439]
+                  - cell "Kargo sübvansiyonu, iade" [ref=f1e440]
+                - row [ref=f1e441]:
+                  - cell "B2B teklif akışı" [ref=f1e442]
+                  - cell "Yüksek bedelli karmaşık üründe danışma ihtiyacı karşılanır" [ref=f1e443]
+                  - cell "Ölçü/adet/il/kurulum formu" [ref=f1e444]
+                  - cell "Nitelikli teklif → kazanılan sipariş" [ref=f1e445]
+                  - cell "Teklife cevap süresi" [ref=f1e446]
+                - row [ref=f1e447]:
+                  - cell "Gerçek yorum toplama" [ref=f1e448]
+                  - cell "İlk alım güveni artar" [ref=f1e449]
+                  - cell "Teslimat sonrası izinli müşteri akışı" [ref=f1e450]
+                  - cell "Yorumlu ürün oranı, dönüşüm" [ref=f1e451]
+                  - cell "Şikâyet ve ileti reddi" [ref=f1e452]
+                - row [ref=f1e453]:
+                  - cell "Tekrar sipariş" [ref=f1e454]
+                  - cell "Tüketilen ürünü tekrar bulma zahmeti azalır" [ref=f1e455]
+                  - cell "Sipariş geçmişinden aynı varyant; stok yoksa açık bilgi" [ref=f1e456]
+                  - cell "60/90 gün tekrar müşteri oranı" [ref=f1e457]
+                  - cell "İade, iptal, ileti şikâyeti" [ref=f1e458]
+                - row [ref=f1e459]:
+                  - cell "Teslimat/kargo açıklığı" [ref=f1e460]
+                  - cell "Ödeme aşaması terkleri azalır" [ref=f1e461]
+                  - cell "Satıcı bazlı sepet, tek/çoklu kargo toplamı" [ref=f1e462]
+                  - cell "Checkout → purchase" [ref=f1e463]
+                  - cell "Kargo kaybı, destek" [ref=f1e464]
+        - generic [ref=f1e466]:
+          - paragraph [ref=f1e467]: A/B testi yeterli trafik olduğunda uygulanmalı. Düşük trafikte çok sayıda eşzamanlı test açılmamalı; tek bir hipotez, tanımlı dönem ve yeterli olay sayısı aranmalı. Önce-sonra artış mevsimsellik ve kampanyadan ayrıştırılamıyorsa nedensel başarı ilan edilmemeli.
+          - paragraph [ref=f1e468]:
+            - text: "Gelir denklemi:"
+            - strong [ref=f1e469]: nitelikli oturum × satın alma oranı × ortalama sipariş tutarı
+            - text: . Örnek olarak her birindeki %10 göreli artış 1,1³ = 1,331, yani %33,1 gelir artışı eder; bu tamamen matematiksel senaryo, Sportoonline tahmini değildir. Pazaryerinde yönetilecek asıl sonuç yalnız GMV değil
+            - strong [ref=f1e470]: komisyon/gelir − ödeme gideri − platformun karşıladığı kargo/indirim − iade/destek değişken maliyetleri
+            - text: olmalı. Maliyet ve komisyon verisi olmadan daha yüksek sepetin daha kârlı olduğu söylenemez.
+      - generic [ref=f1e471]:
+        - button "9. Rakip izleme tablosu nasıl kurulmalı? actions" [ref=f1e474] [cursor=pointer]
+        - generic [ref=f1e477]:
+          - heading "9. Rakip izleme tablosu nasıl kurulmalı?" [level=2] [ref=f1e478]
+          - paragraph [ref=f1e479]: "Haftada bir 20–30 ticari açıdan önemli SKU seçilmeli. Alanlar: ürün ID, GTIN, marka/model, gramaj/ölçü, varyant, paket adedi, satıcı, fiyat, kargo, kuponun uygulanabilir şartı, teslimat aralığı, stok, erişim tarihi, kaynak URL. Aynı GTIN olsa bile adet/renk/beden eşleştirmesi kontrol edilmeli. Kuponlu fiyat yalnız müşterinin gerçekten kullanabildiği koşulda hesaplanmalı. Kargo bilinmiyorsa toplam fiyat “bilinmiyor” kalmalı."
+          - paragraph [ref=f1e480]: Rakip endeksi = Sportoonline teslim edilmiş toplam / rakibin eşleştirilmiş teslim edilmiş toplam × 100. Bu endeks yalnız aynı üründe anlamlıdır; farklı whey gramajları, tekli/çift dambıl veya farklı tatami malzemeleri birlikte kıyaslanmamalı. Ürün ucuz ama stok güvenilmezse fiyat avantajı satış fırsatına dönüşmeyebilir.
+      - generic [ref=f1e481]:
+        - button "10. 30 / 60 / 90 gün planı actions" [ref=f1e484] [cursor=pointer]
+        - generic [ref=f1e487]:
+          - heading "10. 30 / 60 / 90 gün planı" [level=2] [ref=f1e488]
+          - heading "İlk 30 gün — ölçüm ve güven" [level=3] [ref=f1e489]
+          - list [ref=f1e490]:
+            - listitem [ref=f1e491]: GSC/GA4/sipariş olaylarını aynı ürün kimliğiyle eşleştir; iptal/iade ve net gelir tanımlarını sabitle.
+            - listitem [ref=f1e492]: İlk 30 SKU ve 3 kategori, stok+marj+arama kanıtıyla seçilsin. Kanıt yoksa tatami/evde antrenman kümeleri pilot kabul edilsin, “en kârlı” denmesin.
+            - listitem [ref=f1e493]: İlk ürünlerin teknik verileri satıcıdan teyit edilsin; eski fiyat/yanlış model/yanlış görsel için kayıt açılıp sorumlusu atanmalı.
+            - listitem [ref=f1e494]: Kargo ve satıcı şeffaflığı, gerçek yorum dili, marka deneyimi kanıtı iyileştirilsin.
+            - listitem [ref=f1e495]: Merchant uygunluk/ürün reddi raporu alınsın; ücretsiz listeleme açığı gerçekten varsa giderilsin.
+            - listitem [ref=f1e496]: "Kabul: seçili SKU'larda zorunlu veri alanları tamam; fiyat/stok/variant tutarlı; purchase tekrarlanmıyor; sıralama değil ölçüm ve yayın kalitesi kabul kapısı."
+          - heading "31–60 gün — kategori derinliği" [level=3] [ref=f1e497]
+          - list [ref=f1e498]:
+            - listitem [ref=f1e499]: 3 odak kategori + 6 karar destek içeriği + 30 zenginleştirilmiş ürün, bağlantılarıyla tamamlanmalı.
+            - listitem [ref=f1e500]: Tatami alan hesabı ve salon ekipmanı teklif akışı gerçek satıcı operasyonuyla pilotlansın.
+            - listitem [ref=f1e501]: 20 eşdeğer SKU için haftalık rakip kaydı başlasın.
+            - listitem [ref=f1e502]: Tek dönüşüm deneyi çalışsın; trafik yetersizse kullanıcı oturumu incelemesi ve kontrollü önce-sonra ölçümü yapılsın.
+            - listitem [ref=f1e503]: "Kabul: içerik ile ürün arasında gerçek bağlantı; tekliflere cevap verecek kişi ve süre belli; ölçüm cihaz/kanal bazında ayrılmış."
+          - heading "61–90 gün — çalışan kümeyi büyütme" [level=3] [ref=f1e504]
+          - list [ref=f1e505]:
+            - listitem [ref=f1e506]: İlk kümelerin marka dışı gösterim/tıklama, sepete ekleme, net satış ve katkı marjı birlikte değerlendirilsin.
+            - listitem [ref=f1e507]: Yalnız tedariki ve ticari çıktısı yeterli küme genişletilsin. Sonuç vermeyen genel içerik üretimi durdurulsun.
+            - listitem [ref=f1e508]: Satıcı hizmet standartları, sipariş sonrası gerçek yorum ve tekrar alım kolaylığı yaygınlaştırılsın.
+            - listitem [ref=f1e509]: Kanıtlı ilk müşteri/salon kurulum vakası yayımlansın; müşteri izni ve somut fotoğraf/ölçü bilgisi bulunsun.
+            - listitem [ref=f1e510]: "Kabul: en az bir kümeye yönelik sürdürülebilir stok, teknik veri kalitesi, olumlu katkı ve açıklanabilir dönüşüm gelişimi. İlk sayfa veya belirli ciro garantisi kabul ölçütü yapılamaz."
+      - generic [ref=f1e511]:
+        - button "11. Karar vermeden önce eksik bilgiler actions" [ref=f1e514] [cursor=pointer]
+        - generic [ref=f1e517]:
+          - heading "11. Karar vermeden önce eksik bilgiler" [level=2] [ref=f1e518]
+          - list [ref=f1e519]:
+            - listitem [ref=f1e520]: Kategori/SKU/satıcı bazında son 90/180 gün net satış, komisyon, iptal, iade, kargo maliyeti.
+            - listitem [ref=f1e521]: GSC marka/marka dışı sorgular, URL, cihaz, ülke; pozisyon değişiminin gösterim ve sorgu karışımıyla ilişkisi.
+            - listitem [ref=f1e522]: GA4 ürün olaylarının kapsama ve satın alma mutabakatı; ödeme adımı hatalarının dağılımı.
+            - listitem [ref=f1e523]: Satıcı stok güncelleme sıklığı, fiili sevk süresi ve yanlış ürün/iptal oranı.
+            - listitem [ref=f1e524]: Google Merchant Center hesap yapısı, ürün uygunluğu ve reddedilme nedenleri.
+            - listitem [ref=f1e525]: Fiziksel müşteri kabul eden mağaza/teslim noktası var mı? Sırf adres var diye yerel mağaza iddiası kurulamaz.
+            - listitem [ref=f1e526]: “30 yıllık deneyim” için kişi/şirket/tarihçe kanıtı ve müşteriye aktarılacak gerçek uzmanlık.
+          - paragraph [ref=f1e527]: Bu veriler olmadan gelir hedefi, SEO yatırım geri dönüş süresi ve “hangi kategori en kârlı” sonucu kesinleştirilemez. Buradaki plan, mevcut katalog ve doğrulanmış web örneklerinden üretilmiş, ölçülerek daraltılması gereken bir başlangıç portföyüdür.

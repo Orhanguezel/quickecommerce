@@ -1,0 +1,14 @@
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e7]:
+    - main [ref=f1e8]:
+      - generic [ref=f1e13]:
+        - generic [ref=f1e14]:
+          - heading "Merhaba," [level=1] [ref=f1e15]
+          - paragraph [ref=f1e16]: Kişiselleştirilmiş panele hoş geldiniz.
+        - combobox [ref=f1e18] [cursor=pointer]:
+          - generic [ref=f1e19]: Mağaza Türü Seç
+    - contentinfo [ref=f1e76]:
+      - generic [ref=f1e78]:
+        - paragraph
+  - region "Notifications Alt+T"
+  - alert [ref=f1e79]

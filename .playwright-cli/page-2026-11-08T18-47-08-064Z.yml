@@ -1,0 +1,42 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e7]:
+    - main [ref=e8]:
+      - generic [ref=e11]:
+        - generic [ref=e12]:
+          - generic [ref=e13]:
+            - heading "Scraper Sağlık Paneli" [level=1] [ref=e14]
+            - paragraph [ref=e15]: Tedarikçi kaynakların anlık durumu — her 30 saniyede yenilenir
+          - generic [ref=e16]: Yenileniyor...
+        - generic [ref=e44]:
+          - generic [ref=e46]:
+            - generic [ref=e47]:
+              - heading "Kaynak Listesi0 / 0" [level=2] [ref=e49]:
+                - text: Kaynak Listesi
+                - generic [ref=e50]: 0 / 0
+              - generic [ref=e51]:
+                - textbox "Kaynak veya platform ara..." [ref=e56]
+                - combobox [ref=e57]:
+                  - option "Tüm durumlar" [selected]
+                  - option "Kritik"
+                  - option "Uyarı"
+                  - option "Sağlıklı"
+                  - option "Pasif"
+            - table [ref=e59]:
+              - rowgroup [ref=e60]:
+                - row [ref=e61]:
+                  - columnheader "Kaynak" [ref=e62] [cursor=pointer]
+                  - columnheader "Platform" [ref=e67] [cursor=pointer]
+                  - columnheader "Mapping" [ref=e72] [cursor=pointer]
+                  - columnheader "Stokta" [ref=e77]
+                  - columnheader "Tükendi" [ref=e78] [cursor=pointer]
+                  - columnheader "JSON Yaşı" [ref=e83] [cursor=pointer]
+                  - columnheader "Durum" [ref=e88] [cursor=pointer]
+              - rowgroup [ref=e92]:
+                - row [ref=e93]:
+                  - cell "Yükleniyor..." [ref=e94]
+          - heading "Açık Alarmlar" [level=2] [ref=e104]
+    - contentinfo [ref=e112]:
+      - generic [ref=e114]:
+        - paragraph
+  - region "Notifications Alt+T"
+  - alert [ref=e115]

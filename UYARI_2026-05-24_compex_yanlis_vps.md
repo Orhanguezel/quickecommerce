@@ -24,7 +24,7 @@ Scraper, guezelwebdesign VPS'inde calistirilmamasi gereken yere konuldu. Bu VPS'
 - konigsmassage.de
 - gzltemizlik.com
 - kaman-social
-- ekosistem-sosyal-medya (sozial.wirubu.de — ilk paying tenant)
+- tanitio (sozial.wirubu.de — ilk paying tenant)
 
 Hepsi 2 CPU / 8 GB RAM'i paylasiyor. Stealthy Chromium scraping bu VPS'in kapasitesini yer, canli musterileri etkiler.
 

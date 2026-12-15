@@ -1,0 +1,4 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e4]:
+    - generic [ref=e6] [cursor=pointer]
+  - region "Notifications Alt+T"
