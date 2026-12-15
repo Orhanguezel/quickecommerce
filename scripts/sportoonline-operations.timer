@@ -1,0 +1,10 @@
+[Unit]
+Description=Sportoonline operasyon olaylarını her dakika kontrol et
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

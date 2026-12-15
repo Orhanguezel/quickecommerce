@@ -1,0 +1,16 @@
+[Unit]
+Description=Sportoonline operasyon bildirimleri
+After=mysql.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/sportoonline-operations/notifications.py poll
+LoadCredential=telegram-route:/etc/sportoonline-operations/telegram-route
+StateDirectory=sportoonline-operations
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=4min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
