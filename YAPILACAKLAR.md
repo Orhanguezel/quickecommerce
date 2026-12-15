@@ -304,7 +304,7 @@ Sporcu besinleri ve ml/gr içerikli ürünler için weight filter — scraper up
 
 - **Brief:** [`docs/notes/gzl-teknoloji-sosyal-medya-paneli.md`](docs/notes/gzl-teknoloji-sosyal-medya-paneli.md)
 - **Antigravity briefi:** [`ANTIGRAVITY.md`](ANTIGRAVITY.md) → Gorev 1
-- **Baglam:** Ekosistem-sosyal-medya SaaS'in ilk paying tenant'i (sozial.wirubu.de) 2026-05-23'te canli oldu. Artik SaaS sportoonline magazasinda satilik bir urun/hizmet olarak listelenebilir.
+- **Baglam:** Tanitio SaaS'in ilk paying tenant'i (sozial.wirubu.de) 2026-05-23'te canli oldu. Artik SaaS sportoonline magazasinda satilik bir urun/hizmet olarak listelenebilir.
 
 ### Claude Code (Orhan adina urun ekleyici rolu) — TAMAM
 - [X] **2026-05-24:** DB'ye **product #15365** eklendi.

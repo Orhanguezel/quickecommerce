@@ -330,3 +330,9 @@ Hızlı fix CANLIDA: `customer-web-nextjs` ProductCard + product-detail onError 
 - proteinavm retry: 🔄 devam ediyor (~5sa)
 - Maraton full catalog scrape: 📋 ayrı haftalık cron planlanacak
 - Powertec CF bypass: 📋 araştırılacak (whitelist veya farklı IP stratejisi)
+
+## Derleme çıktıları ve disk kullanımı
+
+Sportoonline VPS’de 10 Aralık 2026 ölçümünde kök disk %87. Quickecommerce tarafında 5 release ve üç ek Next dizini görüldü. Yönetim ve mağaza yayınlarında ayrı etkin sürüm ve geri dönüş eşleşmelerini doğrula.
+
+Bu çalışma alanı için envanter ve ölçüm bilgileri üst dizindeki `DERLEME-VE-DISK.md` dosyasındadır.
