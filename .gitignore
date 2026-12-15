@@ -177,7 +177,7 @@ backend-laravel/.phpunit.cache/
 backend-laravel/.sync-conflict*
 
 # PHPUnit / coverage
-/.phpunit.result.cache
+.phpunit.result.cache
 /coverage/
 .phpunit.cache/
 
@@ -214,6 +214,7 @@ public/storage
 Thumbs.db
 
 # Debug / local tooling
+.playwright-cli/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -249,9 +250,12 @@ ios/Runner.xcworkspace/
 *.xcuserstate
 
 # Android / Gradle
-android/.gradle/
-android/local.properties
-android/**/GeneratedPluginRegistrant.java
+# Ortada "/" olan kalip .gitignore'un dizinine sabitlenir; "android/.gradle/"
+# customer-app-and-web-flutter/android/.gradle'i yakalamiyordu. "**/" sart.
+**/android/.gradle/
+**/android/app/.cxx/
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
 
 # Web (Flutter)
 web/flutter_service_worker.js
