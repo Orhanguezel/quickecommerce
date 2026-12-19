@@ -69,6 +69,7 @@ class CustomerAccountCenterSecurityAndHubTest extends TestCase
             $table->string('slug')->nullable();
             $table->tinyInteger('status')->default(1);
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('customer_addresses', function (Blueprint $table) {
@@ -77,6 +78,7 @@ class CustomerAccountCenterSecurityAndHubTest extends TestCase
             $table->string('title')->nullable();
             $table->boolean('is_default')->default(false);
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('tickets', function (Blueprint $table) {
@@ -85,6 +87,7 @@ class CustomerAccountCenterSecurityAndHubTest extends TestCase
             $table->string('title')->nullable();
             $table->tinyInteger('status')->default(1);
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('order_masters', function (Blueprint $table) {
@@ -124,6 +127,7 @@ class CustomerAccountCenterSecurityAndHubTest extends TestCase
             $table->decimal('withdrawn', 12, 2)->default(0);
             $table->tinyInteger('status')->default(1);
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('wallet_transactions', function (Blueprint $table) {
@@ -138,6 +142,7 @@ class CustomerAccountCenterSecurityAndHubTest extends TestCase
             $table->text('transaction_details')->nullable();
             $table->tinyInteger('status')->default(0);
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('wishlists', function (Blueprint $table) {
@@ -157,6 +162,13 @@ class CustomerAccountCenterSecurityAndHubTest extends TestCase
             $table->text('admin_note')->nullable();
             $table->text('internal_note')->nullable();
             $table->json('missing_docs_list')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('chats', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->string('user_type')->nullable();
             $table->timestamps();
         });
     }
@@ -333,14 +345,18 @@ class CustomerAccountCenterSecurityAndHubTest extends TestCase
         ]);
         DB::table('order_refunds')->insert(['order_id' => $orderA, 'status' => 'pending']);
 
-        // Wallet for A
-        Wallet::create([
-            'owner_id' => $customerA->id,
-            'owner_type' => 'App\\Models\\Customer',
-            'balance' => 275.50,
-            'earnings' => 275.50,
-            'withdrawn' => 0,
-        ]);
+        // Wallet for A (CustomerObserver creates the initial wallet on Customer::create)
+        Wallet::updateOrCreate(
+            [
+                'owner_id' => $customerA->id,
+                'owner_type' => Customer::class,
+            ],
+            [
+                'balance' => 275.50,
+                'earnings' => 275.50,
+                'withdrawn' => 0,
+            ]
+        );
 
         // Pending seller application for Ece's email -> MUST NOT grant seller panel access & MUST hide internal_note
         $sellerUser = User::create([
