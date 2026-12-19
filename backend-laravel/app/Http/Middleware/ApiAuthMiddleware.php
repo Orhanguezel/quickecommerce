@@ -38,6 +38,10 @@ class ApiAuthMiddleware
                 $req_url === 'api/v1/customer/verify-token' ||
                 $req_url === 'api/v1/customer/reset-password' ||
                 $req_url === 'api/v1/seller/registration' ||
+                $req_url === 'api/v1/seller/onboarding/options' ||
+                $req_url === 'api/v1/seller/onboarding/status' ||
+                $req_url === 'api/v1/seller/onboarding/documents' ||
+                $req_url === 'api/v1/seller/onboarding/resubmit' ||
                 $req_url === 'api/v1/seller/forget-password' ||
                 $req_url === 'api/v1/seller/verify-token' ||
                 $req_url === 'api/v1/seller/reset-password' ||
