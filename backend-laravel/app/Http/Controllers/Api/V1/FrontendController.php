@@ -2218,19 +2218,34 @@ class FrontendController extends Controller
                 })
                 ->groupBy('products.category_id');
 
-            $categories = ProductCategory::leftJoin('translations', function ($join) use ($language) {
+            $categoryStatsMap = $categoryStats->get()->keyBy('category_id');
+
+            $categories = ProductCategory::with([
+                'translations' => function ($q) use ($language) {
+                    $q->where('language', $language);
+                },
+            ])->leftJoin('translations', function ($join) use ($language) {
                 $join->on('product_category.id', '=', 'translations.translatable_id')
                     ->where('translations.translatable_type', '=', ProductCategory::class)
                     ->where('translations.language', '=', $language)
                     ->where('translations.key', '=', 'category_name');
-            })->leftJoinSub($categoryStats, 'category_stats', function ($join) {
-                $join->on('category_stats.category_id', '=', 'product_category.id');
-            })->select(
-                'product_category.*',
-                DB::raw('COALESCE(translations.value, product_category.category_name) as category_name'),
-                DB::raw('COALESCE(category_stats.products_count, 0) as products_count'),
-                DB::raw('category_stats.representative_product_image as representative_product_image')
-            );
+            });
+
+            if ($sortField === 'products_count') {
+                $categories->leftJoinSub($categoryStats, 'category_stats', function ($join) {
+                    $join->on('category_stats.category_id', '=', 'product_category.id');
+                })->select(
+                    'product_category.*',
+                    DB::raw('COALESCE(translations.value, product_category.category_name) as category_name'),
+                    DB::raw('COALESCE(category_stats.products_count, 0) as products_count'),
+                    DB::raw('category_stats.representative_product_image as representative_product_image')
+                );
+            } else {
+                $categories->select(
+                    'product_category.*',
+                    DB::raw('COALESCE(translations.value, product_category.category_name) as category_name')
+                );
+            }
 
             if ($type) {
                 $types = array_filter(array_map('trim', explode(',', $type)));
@@ -2249,17 +2264,39 @@ class FrontendController extends Controller
                 });
             }
 
+            $attachStats = function (iterable $models) use ($categoryStatsMap): array {
+                $mediaIds = [];
+                foreach ($models as $model) {
+                    $stat = $categoryStatsMap->get($model->id);
+                    $model->setAttribute('products_count', (int) ($stat->products_count ?? 0));
+                    $model->setAttribute('representative_product_image', $stat->representative_product_image ?? null);
+                    foreach ([$model->category_thumb, $model->category_banner, $model->representative_product_image] as $mediaId) {
+                        if (!empty($mediaId)) {
+                            $mediaIds[] = $mediaId;
+                        }
+                    }
+                }
+                return $mediaIds;
+            };
+
             // Apply sorting and pagination
             if ($all) {
                 $categories = $categories
                     ->where('product_category.status', 1)
                     ->orderBy($sortField, $sort)
                     ->paginate($per_page);
-                $payload = [
-                    'message' => __('messages.data_found'),
-                    'data' => ProductCategoryPublicResource::collection($categories)->resolve($request),
-                    'meta' => (new PaginationResource($categories))->resolve($request)
-                ];
+
+                $mediaIds = $attachStats($categories->items());
+                com_preload_attachments($mediaIds);
+                try {
+                    $payload = [
+                        'message' => __('messages.data_found'),
+                        'data' => ProductCategoryPublicResource::collection($categories)->resolve($request),
+                        'meta' => (new PaginationResource($categories))->resolve($request)
+                    ];
+                } finally {
+                    com_clear_attachment_cache();
+                }
 
                 if ($request->isMethod('GET')) {
                     Cache::put($cacheKey, $payload, now()->addMinutes(30));
@@ -2278,7 +2315,12 @@ class FrontendController extends Controller
 
             // Optionally filter to only categories that have products directly
             if ($hasProducts) {
-                $categories->having('products_count', '>', 0);
+                $activeIds = $categoryStatsMap->keys()->all();
+                if (empty($activeIds)) {
+                    $categories->whereRaw('1 = 0');
+                } else {
+                    $categories->whereIn('product_category.id', $activeIds);
+                }
             }
 
             $categories = $categories
@@ -2286,11 +2328,48 @@ class FrontendController extends Controller
                 ->orderBy($sortField, $sort)
                 ->paginate($per_page);
 
-            $payload = [
-                'message' => __('messages.data_found'),
-                'data' => ProductCategoryResource::collection($categories)->resolve($request),
-                'meta' => (new PaginationResource($categories))->resolve($request)
-            ];
+            $rootItems = $categories->items();
+            $mediaIds = $attachStats($rootItems);
+
+            if (!empty($rootItems)) {
+                $descendants = ProductCategory::whereNotNull('parent_id')
+                    ->with([
+                        'translations' => function ($q) use ($language) {
+                            $q->where('language', $language);
+                        },
+                    ])
+                    ->orderBy('id')
+                    ->get();
+
+                $mediaIds = array_merge($mediaIds, $attachStats($descendants));
+                $byParent = $descendants->groupBy('parent_id');
+
+                $hydrateChildren = function ($node, array $visited) use (&$hydrateChildren, $byParent): void {
+                    $visited[$node->id] = true;
+                    $children = $byParent->get($node->id, collect())
+                        ->filter(fn ($child) => !isset($visited[$child->id]))
+                        ->values();
+                    foreach ($children as $child) {
+                        $hydrateChildren($child, $visited);
+                    }
+                    $node->setRelation('childrenRecursive', $children);
+                };
+
+                foreach ($rootItems as $root) {
+                    $hydrateChildren($root, []);
+                }
+            }
+
+            com_preload_attachments($mediaIds);
+            try {
+                $payload = [
+                    'message' => __('messages.data_found'),
+                    'data' => ProductCategoryResource::collection($categories)->resolve($request),
+                    'meta' => (new PaginationResource($categories))->resolve($request)
+                ];
+            } finally {
+                com_clear_attachment_cache();
+            }
 
             if ($request->isMethod('GET')) {
                 Cache::put($cacheKey, $payload, now()->addMinutes(30));

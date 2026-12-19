@@ -690,6 +690,52 @@ function com_option_get_id_wise_url($id, $size = null)
     return $return_val['img_url'] ?? '';
 }
 
+function &com_attachment_preload_store(): array
+{
+    static $store = [];
+    return $store;
+}
+
+function com_preload_attachments(array $ids): void
+{
+    $store = &com_attachment_preload_store();
+    if (count($store) > 2000) {
+        $store = [];
+    }
+
+    $missing = [];
+    foreach ($ids as $id) {
+        if ($id === null || $id === '') {
+            continue;
+        }
+        if (is_string($id) && (str_starts_with($id, 'http://') || str_starts_with($id, 'https://'))) {
+            continue;
+        }
+        if (!is_numeric($id)) {
+            continue;
+        }
+        $key = (string) (int) $id;
+        if (!array_key_exists($key, $store)) {
+            $missing[$key] = (int) $id;
+        }
+    }
+
+    if (empty($missing)) {
+        return;
+    }
+
+    $found = Media::whereIn('id', array_values($missing))->get()->keyBy(fn ($m) => (string) $m->id);
+    foreach ($missing as $key => $_) {
+        $store[$key] = $found->get($key);
+    }
+}
+
+function com_clear_attachment_cache(): void
+{
+    $store = &com_attachment_preload_store();
+    $store = [];
+}
+
 function com_get_attachment_by_id($id, $size = null, $default = false)
 {
     // Support external URLs - if it starts with http:// or https://, return URL info directly
@@ -701,7 +747,13 @@ function com_get_attachment_by_id($id, $size = null, $default = false)
         ];
     }
 
-    $image_details = Media::find($id);
+    $store = &com_attachment_preload_store();
+    $cacheKey = is_numeric($id) ? (string) (int) $id : null;
+    if ($cacheKey !== null && array_key_exists($cacheKey, $store)) {
+        $image_details = $store[$cacheKey];
+    } else {
+        $image_details = Media::find($id);
+    }
     $return_val = [];
     $image_url = '';
 

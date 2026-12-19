@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { fetchAPI } from "@/lib/api-server";
 import { API_ENDPOINTS } from "@/endpoints/api-endpoints";
@@ -15,13 +16,15 @@ interface CmsPagePayload {
   content?: string | null;
 }
 
-async function getPageContent(slug: string, locale: string): Promise<CmsPagePayload | null> {
-  try {
-    return await fetchAPI<CmsPagePayload>(`${API_ENDPOINTS.PAGES}/${slug}`, {}, locale);
-  } catch {
-    return null;
+const getPageContent = cache(
+  async (slug: string, locale: string): Promise<CmsPagePayload | null> => {
+    try {
+      return await fetchAPI<CmsPagePayload>(`${API_ENDPOINTS.PAGES}/${slug}`, {}, locale);
+    } catch {
+      return null;
+    }
   }
-}
+);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
