@@ -264,54 +264,52 @@ export function Footer({
             </div>
           )}
 
-          {/* Help Center */}
-          {helpCenter.length > 0 && (
-            <div>
-              <h2 className="mb-4 text-base font-bold">
-                {t("footer.help_center")}
-              </h2>
-              <ul className="space-y-2.5">
-                {helpCenter.map((item, i) => (
-                  <li key={i}>
-                    <Link
-                      href={getLinkUrl(item)}
-                      className="text-sm text-gray-200 transition-colors hover:text-white"
-                    >
-                      {getLinkTitle(item)}
-                    </Link>
-                  </li>
-                ))}
-                <li>
-                  <button
-                    type="button"
-                    onClick={openCookiePreferences}
-                    className="inline-flex items-center gap-1.5 text-sm text-gray-200 transition-colors hover:text-white"
+          {/* Help Center, Cookie Preferences & Official ETBIS Verification */}
+          <div>
+            <h2 className="mb-4 text-base font-bold">
+              {t("footer.help_center")}
+            </h2>
+            <ul className="space-y-2.5">
+              {helpCenter.map((item, i) => (
+                <li key={i}>
+                  <Link
+                    href={getLinkUrl(item)}
+                    className="text-sm text-gray-200 transition-colors hover:text-white"
                   >
-                    <Cookie className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Çerez Tercihleri</span>
-                  </button>
+                    {getLinkTitle(item)}
+                  </Link>
                 </li>
-              </ul>
-
-              {/* Official ETBIS Site Verification Link (QR discontinued by Ministry of Trade on 02.09.2025) */}
-              <div className="mt-5 rounded-lg border border-gray-700/80 bg-white/5 p-3">
-                <a
-                  href="https://etbis.ticaret.gov.tr/tr/SiteSorgulama"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
+              ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={openCookiePreferences}
+                  className="inline-flex items-center gap-1.5 text-sm text-gray-200 transition-colors hover:text-white"
                 >
-                  <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>ETBİS Resmî Site Sorgulama</span>
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                </a>
-                <p className="mt-1 text-[11px] leading-relaxed text-gray-300">
-                  Ticaret Bakanlığı Elektronik Ticaret Bilgi Sistemi üzerinden
-                  sportoonline.com kaydını doğrulayabilirsiniz.
-                </p>
-              </div>
+                  <Cookie className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Çerez Tercihleri</span>
+                </button>
+              </li>
+            </ul>
+
+            {/* Official ETBIS Site Verification Link (QR discontinued by Ministry of Trade on 02.09.2025) */}
+            <div className="mt-5 rounded-lg border border-gray-700/80 bg-white/5 p-3">
+              <a
+                href="https://etbis.ticaret.gov.tr/tr/SiteSorgulama"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
+              >
+                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>ETBİS Resmî Site Sorgulama</span>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </a>
+              <p className="mt-1 text-[11px] leading-relaxed text-gray-300">
+                Ticaret Bakanlığı Elektronik Ticaret Bilgi Sistemi üzerinden
+                sportoonline.com kaydını doğrulayabilirsiniz.
+              </p>
             </div>
-          )}
+          </div>
         </div>
 
         {/* Divider */}
