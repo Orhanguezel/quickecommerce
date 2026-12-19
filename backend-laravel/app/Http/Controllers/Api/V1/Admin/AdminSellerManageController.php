@@ -14,6 +14,9 @@ use App\Jobs\SendDynamicEmailJob;
 use App\Models\EmailTemplate;
 use App\Models\Media;
 use App\Models\SellerApplication;
+use App\Models\SellerApplicationDocument;
+use App\Services\Seller\SellerOnboardingService;
+use Illuminate\Support\Facades\Storage;
 use App\Models\User;
 use App\Models\Store;
 use App\Services\IyzicoService;
@@ -362,18 +365,39 @@ class AdminSellerManageController extends Controller
 
     // ─── Seller Applications ───
 
+    public function sellerApplicationMetrics(Request $request)
+    {
+        $days = (int) $request->query('days', 90);
+        $metrics = app(SellerOnboardingService::class)->computeFunnelMetrics($days);
+
+        return response()->json([
+            'status' => true,
+            'metrics' => $metrics,
+        ]);
+    }
+
     public function listSellerApplications(Request $request)
     {
-        $query = SellerApplication::with('user');
+        $query = SellerApplication::with(['user', 'documents']);
 
         if (isset($request->status) && $request->status !== '') {
-            $query->where('status', $request->status);
+            $query->where('status', (int) $request->status);
+        }
+
+        if ($request->filled('company_type')) {
+            $query->where('company_type', $request->company_type);
+        }
+
+        if ($request->filled('seller_role')) {
+            $query->where('seller_role', $request->seller_role);
         }
 
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('company_name', 'like', "%{$search}%")
+                    ->orWhere('brand_name', 'like', "%{$search}%")
+                    ->orWhere('tracking_code', 'like', "%{$search}%")
                     ->orWhere('sector', 'like', "%{$search}%")
                     ->orWhere('tax_number', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($uq) use ($search) {
@@ -394,7 +418,7 @@ class AdminSellerManageController extends Controller
 
     public function getSellerApplicationById(Request $request)
     {
-        $application = SellerApplication::with('user')->find($request->id);
+        $application = SellerApplication::with(['user', 'documents', 'events.actor'])->find($request->id);
 
         if (!$application) {
             return response()->json([
@@ -404,6 +428,310 @@ class AdminSellerManageController extends Controller
 
         return response()->json([
             'application' => new SellerApplicationResource($application),
+        ]);
+    }
+
+    public function markApplicationUnderReview(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id' => 'required|exists:seller_applications,id',
+            'internal_note' => 'nullable|string|max:1500',
+        ]);
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 422);
+        }
+
+        $application = SellerApplication::findOrFail($request->id);
+        if (!in_array((int) $application->status, [
+            SellerApplication::STATUS_PENDING,
+            SellerApplication::STATUS_RESUBMITTED,
+        ], true)) {
+            return response()->json([
+                'message' => 'Yalnızca beklemede veya yeniden incelemede olan başvurular incelemeye alınabilir.',
+            ], 422);
+        }
+
+        $prev = (int) $application->status;
+        $updates = [
+            'status' => SellerApplication::STATUS_UNDER_REVIEW,
+            'reviewed_by' => auth('sanctum')->id(),
+        ];
+        if ($request->filled('internal_note')) {
+            $updates['internal_note'] = trim((string) $request->internal_note);
+        }
+        $application->update($updates);
+
+        app(SellerOnboardingService::class)->recordEvent(
+            $application,
+            'under_review',
+            $prev,
+            SellerApplication::STATUS_UNDER_REVIEW,
+            'Başvuru operasyon ekibi tarafından incelemeye alındı.',
+            auth('sanctum')->id(),
+            'admin',
+            false
+        );
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Başvuru incelemeye alındı.',
+            'application' => new SellerApplicationResource($application->fresh(['user', 'documents', 'events.actor'])),
+        ]);
+    }
+
+    public function requestMissingDocuments(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id' => 'required|exists:seller_applications,id',
+            'admin_note' => 'required|string|max:1500',
+            'missing_docs_list' => 'nullable|array|max:15',
+            'missing_docs_list.*' => 'string|max:120',
+        ]);
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 422);
+        }
+
+        $application = SellerApplication::with('user')->findOrFail($request->id);
+        if (!$application->canBeReviewed()) {
+            return response()->json([
+                'message' => 'Bu durumdaki başvurudan eksik belge talep edilemez.',
+            ], 422);
+        }
+
+        $prev = (int) $application->status;
+        $missingDocs = array_values(array_unique(array_filter(array_map('strval', (array) $request->input('missing_docs_list', [])))));
+
+        $application->update([
+            'status' => SellerApplication::STATUS_MISSING_DOCS,
+            'admin_note' => trim((string) $request->admin_note),
+            'missing_docs_list' => $missingDocs,
+            'reviewed_by' => auth('sanctum')->id(),
+            'reviewed_at' => now(),
+        ]);
+
+        app(SellerOnboardingService::class)->recordEvent(
+            $application,
+            'missing_docs_requested',
+            $prev,
+            SellerApplication::STATUS_MISSING_DOCS,
+            trim((string) $request->admin_note),
+            auth('sanctum')->id(),
+            'admin',
+            false,
+            ['missing_docs_list' => $missingDocs]
+        );
+
+        try {
+            if ($application->user?->email) {
+                $siteTitle = com_option_get('com_site_title') ?: 'SportoOnline';
+                $subject = "{$siteTitle} Satıcı Başvurunuzda Eksik Belge / Bilgi Talebi ({$application->tracking_code})";
+                $body = sprintf(
+                    "Merhaba %s,
+
+%s takip kodlu satıcı başvurunuzun değerlendirilmesi için eksik belge/bilgi talep edilmiştir:
+
+%s
+
+Takip kodunuz (%s) ve e-posta adresiniz ile satici-basvuru sayfasındaki Başvuru Takip ekranından eksikleri tamamlayabilirsiniz.",
+                    $application->user->full_name ?: $application->user->first_name,
+                    $application->tracking_code,
+                    trim((string) $request->admin_note),
+                    $application->tracking_code
+                );
+                dispatch(new SendDynamicEmailJob($application->user->email, $subject, nl2br(e($body))));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Missing docs notification email failed', ['application_id' => $application->id, 'error' => $e->getMessage()]);
+        }
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Eksik belge / bilgi talebi kaydedildi.',
+            'application' => new SellerApplicationResource($application->fresh(['user', 'documents', 'events.actor'])),
+        ]);
+    }
+
+    public function suspendSellerApplication(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id' => 'required|exists:seller_applications,id',
+            'admin_note' => 'required|string|max:1500',
+        ]);
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 422);
+        }
+
+        $application = SellerApplication::with('user')->findOrFail($request->id);
+        if ((int) $application->status !== SellerApplication::STATUS_APPROVED) {
+            return response()->json([
+                'message' => 'Yalnızca onaylı satıcı başvuruları askıya alınabilir.',
+            ], 422);
+        }
+
+        $prev = (int) $application->status;
+        DB::transaction(function () use ($application, $request) {
+            $application->update([
+                'status' => SellerApplication::STATUS_SUSPENDED,
+                'admin_note' => trim((string) $request->admin_note),
+                'reviewed_by' => auth('sanctum')->id(),
+                'reviewed_at' => now(),
+            ]);
+            if ($application->user) {
+                $application->user->update(['status' => 2]);
+            }
+        });
+
+        app(SellerOnboardingService::class)->recordEvent(
+            $application,
+            'suspended',
+            $prev,
+            SellerApplication::STATUS_SUSPENDED,
+            trim((string) $request->admin_note),
+            auth('sanctum')->id(),
+            'admin',
+            false
+        );
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Satıcı başvurusu askıya alındı.',
+            'application' => new SellerApplicationResource($application->fresh(['user', 'documents', 'events.actor'])),
+        ]);
+    }
+
+    public function updateApplicationInternalNote(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id' => 'required|exists:seller_applications,id',
+            'internal_note' => 'nullable|string|max:3000',
+        ]);
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 422);
+        }
+
+        $application = SellerApplication::findOrFail($request->id);
+        $note = trim((string) ($request->internal_note ?? ''));
+        $application->update(['internal_note' => $note !== '' ? $note : null]);
+
+        app(SellerOnboardingService::class)->recordEvent(
+            $application,
+            'internal_note_added',
+            (int) $application->status,
+            (int) $application->status,
+            $note !== '' ? $note : 'İç not temizlendi.',
+            auth('sanctum')->id(),
+            'admin',
+            true
+        );
+
+        return response()->json([
+            'status' => true,
+            'message' => 'İç not güncellendi.',
+            'application' => new SellerApplicationResource($application->fresh(['user', 'documents', 'events.actor'])),
+        ]);
+    }
+
+    public function updateApplicationCategories(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id' => 'required|exists:seller_applications,id',
+            'allowed_category_ids' => 'required|array',
+            'allowed_category_ids.*' => 'integer|min:1',
+        ]);
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 422);
+        }
+
+        $application = SellerApplication::findOrFail($request->id);
+        $ids = array_values(array_unique(array_map('intval', $request->input('allowed_category_ids', []))));
+        $application->update(['allowed_category_ids' => $ids]);
+
+        app(SellerOnboardingService::class)->recordEvent(
+            $application,
+            'categories_updated',
+            (int) $application->status,
+            (int) $application->status,
+            'İzin verilen satış kategorileri güncellendi.',
+            auth('sanctum')->id(),
+            'admin',
+            true,
+            ['allowed_category_ids' => $ids]
+        );
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Kategori satış izinleri güncellendi.',
+            'application' => new SellerApplicationResource($application->fresh(['user', 'documents', 'events.actor'])),
+        ]);
+    }
+
+    public function reviewApplicationDocument(Request $request, int $docId)
+    {
+        $validator = Validator::make($request->all(), [
+            'status' => 'required|in:approved,rejected,pending',
+            'review_note' => 'nullable|string|max:500',
+        ]);
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 422);
+        }
+
+        $document = SellerApplicationDocument::with('application')->find($docId);
+        if (!$document || !$document->application) {
+            return response()->json(['message' => __('messages.data_not_found')], 404);
+        }
+
+        $document->update([
+            'status' => $request->status,
+            'review_note' => $request->filled('review_note') ? trim((string) $request->review_note) : null,
+            'reviewed_by' => auth('sanctum')->id(),
+            'reviewed_at' => now(),
+        ]);
+
+        app(SellerOnboardingService::class)->recordEvent(
+            $document->application,
+            'document_reviewed',
+            (int) $document->application->status,
+            (int) $document->application->status,
+            sprintf(
+                '%s inceleme sonucu: %s%s',
+                $document->docTypeLabel(),
+                $request->status,
+                $document->review_note ? ' (' . $document->review_note . ')' : ''
+            ),
+            auth('sanctum')->id(),
+            'admin',
+            false,
+            ['document_id' => $document->id, 'doc_type' => $document->doc_type, 'doc_status' => $request->status]
+        );
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Belge inceleme durumu güncellendi.',
+            'document' => [
+                'id' => $document->id,
+                'doc_type' => $document->doc_type,
+                'status' => $document->status,
+                'review_note' => $document->review_note,
+                'reviewed_at' => $document->reviewed_at,
+            ],
+        ]);
+    }
+
+    public function downloadApplicationDocument(int $docId)
+    {
+        $document = SellerApplicationDocument::find($docId);
+        if (!$document) {
+            return response()->json(['message' => __('messages.data_not_found')], 404);
+        }
+
+        $disk = Storage::disk($document->disk ?: 'local');
+        if (!$disk->exists($document->stored_path)) {
+            return response()->json(['message' => 'Belge dosyası sunucuda bulunamadı.'], 404);
+        }
+
+        return $disk->download($document->stored_path, $document->original_name, [
+            'Content-Type' => $document->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -420,7 +748,7 @@ class AdminSellerManageController extends Controller
 
         $application = SellerApplication::findOrFail($request->id);
 
-        if ($application->status !== SellerApplication::STATUS_PENDING) {
+        if (!$application->canBeReviewed() && (int) $application->status !== SellerApplication::STATUS_SUSPENDED) {
             return response()->json([
                 'message' => 'Bu başvuru zaten işlem görmüş.',
             ], 422);
@@ -440,6 +768,13 @@ class AdminSellerManageController extends Controller
         // 'duplicate subMerchantExternalId' hatasi verir. Mevcut key'i koru.
         $subMerchantKey = null;
         if ($marketplaceActive) {
+            if (empty($application->bank_iban)) {
+                return response()->json([
+                    'status' => false,
+                    'status_code' => 422,
+                    'message' => 'iyzico alt üye işyeri kaydı için satıcının IBAN bilgisi eksiktir. Önce eksik bilgi talep edin.',
+                ], 422);
+            }
             if (!empty($application->iyzico_sub_merchant_key)) {
                 $subMerchantKey = $application->iyzico_sub_merchant_key;
                 Log::info('SellerApprove: iyzico sub-merchant zaten kayitli, yeniden olusturulmadi.', [
@@ -461,13 +796,20 @@ class AdminSellerManageController extends Controller
             }
         }
 
+        $previousStatus = (int) $application->status;
         DB::transaction(function () use ($application, $request, $marketplaceActive, $subMerchantKey) {
-            $application->update([
+            $updateData = [
                 'status' => SellerApplication::STATUS_APPROVED,
                 'admin_note' => $request->admin_note,
                 'reviewed_by' => auth('sanctum')->id(),
                 'reviewed_at' => now(),
-            ]);
+            ];
+            if ($request->has('allowed_category_ids') && is_array($request->allowed_category_ids)) {
+                $updateData['allowed_category_ids'] = array_values(array_unique(array_map('intval', $request->allowed_category_ids)));
+            } elseif (empty($application->allowed_category_ids) && !empty($application->category_ids)) {
+                $updateData['allowed_category_ids'] = $application->category_ids;
+            }
+            $application->update($updateData);
 
             $application->user->update(['status' => 1]);
 
@@ -480,6 +822,17 @@ class AdminSellerManageController extends Controller
                 $this->syncIyzicoStoreMap($application, $subMerchantKey);
             }
         });
+
+        app(SellerOnboardingService::class)->recordEvent(
+            $application,
+            'approved',
+            $previousStatus,
+            SellerApplication::STATUS_APPROVED,
+            $request->filled('admin_note') ? trim((string) $request->admin_note) : 'Satıcı başvurusu onaylandı ve hesap aktif edildi.',
+            auth('sanctum')->id(),
+            'admin',
+            false
+        );
 
         $this->sendApprovalEmail($application);
 
@@ -608,18 +961,30 @@ class AdminSellerManageController extends Controller
 
         $application = SellerApplication::findOrFail($request->id);
 
-        if ($application->status !== SellerApplication::STATUS_PENDING) {
+        if (!$application->canBeReviewed()) {
             return response()->json([
                 'message' => 'Bu başvuru zaten işlem görmüş.',
             ], 422);
         }
 
+        $previousStatus = (int) $application->status;
         $application->update([
             'status' => SellerApplication::STATUS_REJECTED,
             'admin_note' => $request->admin_note,
             'reviewed_by' => auth('sanctum')->id(),
             'reviewed_at' => now(),
         ]);
+
+        app(SellerOnboardingService::class)->recordEvent(
+            $application,
+            'rejected',
+            $previousStatus,
+            SellerApplication::STATUS_REJECTED,
+            trim((string) $request->admin_note),
+            auth('sanctum')->id(),
+            'admin',
+            false
+        );
 
         // Suspend the seller user
         $application->user->update(['status' => 2]);

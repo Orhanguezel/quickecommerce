@@ -3,6 +3,7 @@ import SellerApplicationTable from "@/components/blocks/admin-section/seller/Sel
 import { AppSelect } from "@/components/blocks/common";
 import { Button, Card, CardContent, Input } from "@/components/ui";
 import { Routes } from "@/config/routes";
+import { useSellerApplicationMetricsQuery } from "@/modules/admin-section/seller/seller-application.action";
 import { ClipboardList } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -12,12 +13,17 @@ const SellerApplications = () => {
   const t = useTranslations();
   const statusOptions = [
     { label: "Beklemede", value: "0" },
+    { label: "İncelemede", value: "3" },
+    { label: "Eksik Belge", value: "4" },
+    { label: "Yeniden İnceleme", value: "5" },
     { label: "Onaylandı", value: "1" },
     { label: "Reddedildi", value: "2" },
+    { label: "Askıda", value: "6" },
   ];
   const [searchQuery, setSearchQuery] = useState("");
   const [searchValue, setSearchValue] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const { metrics } = useSellerApplicationMetricsQuery(90);
 
   const handleSearchInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
@@ -48,7 +54,7 @@ const SellerApplications = () => {
   }, [searchQuery]);
 
   return (
-    <>
+    <div className="space-y-4">
       <Card>
         <CardContent className="flex flex-col lg:flex-row items-center justify-between p-2 lg:p-4">
           <div className="mb-4 lg:mb-0">
@@ -68,7 +74,7 @@ const SellerApplications = () => {
               <div className="flex items-center">
                 <Input
                   type="text"
-                  placeholder="Şirket adı, isim veya e-posta ara..."
+                  placeholder="Takip kodu, şirket, isim veya e-posta..."
                   value={searchQuery}
                   onKeyDown={handleKeyDown}
                   onChange={handleSearchInputChange}
@@ -92,12 +98,50 @@ const SellerApplications = () => {
         </CardContent>
       </Card>
 
+      {metrics && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          <MetricCard
+            label={`Başvuru (${metrics.period_days}g)`}
+            value={String(metrics.total_applications)}
+          />
+          <MetricCard
+            label="Onay Oranı"
+            value={`%${metrics.approval_rate_pct}`}
+          />
+          <MetricCard
+            label="Ort. İnceleme"
+            value={metrics.avg_review_hours !== null ? `${metrics.avg_review_hours} sa` : "-"}
+          />
+          <MetricCard
+            label="Mağaza Kuran"
+            value={String(metrics.funnel.store_created)}
+          />
+          <MetricCard
+            label="İlk Ürün Listeleyen"
+            value={String(metrics.funnel.first_product_listed)}
+          />
+          <MetricCard
+            label="İlk Satış Yapan"
+            value={String(metrics.funnel.first_sale_completed)}
+          />
+        </div>
+      )}
+
       <SellerApplicationTable
         searchValue={searchValue}
         status={statusFilter}
       />
-    </>
+    </div>
   );
 };
+
+const MetricCard = ({ label, value }: { label: string; value: string }) => (
+  <Card>
+    <CardContent className="p-3">
+      <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
+      <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white">{value}</p>
+    </CardContent>
+  </Card>
+);
 
 export default SellerApplications;

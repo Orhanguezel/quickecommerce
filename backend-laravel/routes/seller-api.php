@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\Seller\SellerStoreOrderController;
 use App\Http\Controllers\Api\V1\Seller\SellerStoreOrderRefundManageController;
 use App\Http\Controllers\Api\V1\Seller\SellerSupportTicketManageController;
 use App\Http\Controllers\Api\V1\StaffController;
+use App\Http\Controllers\Api\V1\SellerOnboardingController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,6 +40,10 @@ Route::group(['namespace' => 'Api\V1'], function () {
         Route::post('verify-email', [SellerManageController::class, 'verifyEmail']);
         Route::post('resend-verification-email', [SellerManageController::class, 'resendVerificationEmail']);
         Route::post('registration', [UserController::class, 'registerSeller']);
+        Route::get('onboarding/options', [SellerOnboardingController::class, 'options']);
+        Route::post('onboarding/status', [SellerOnboardingController::class, 'checkStatus'])->middleware('throttle:20,1');
+        Route::post('onboarding/documents', [SellerOnboardingController::class, 'uploadDocument'])->middleware('throttle:20,1');
+        Route::post('onboarding/resubmit', [SellerOnboardingController::class, 'resubmit'])->middleware('throttle:10,1');
         // password reset
         Route::post('forget-password', [SellerManageController::class, 'forgetPassword']);
         Route::post('verify-token', [SellerManageController::class, 'verifyToken']);

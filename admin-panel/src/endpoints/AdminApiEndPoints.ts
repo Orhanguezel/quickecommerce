@@ -506,6 +506,13 @@ export const API_ENDPOINTS = {
   ADMIN_SELLER_APPLICATION_APPROVE: "v1/admin/seller/applications/approve",
   ADMIN_SELLER_APPLICATION_REJECT: "v1/admin/seller/applications/reject",
   ADMIN_SELLER_APPLICATION_RETRY_SUBMERCHANT: "v1/admin/seller/applications/retry-submerchant",
+  ADMIN_SELLER_APPLICATION_METRICS: "v1/admin/seller/applications/metrics",
+  ADMIN_SELLER_APPLICATION_UNDER_REVIEW: "v1/admin/seller/applications/under-review",
+  ADMIN_SELLER_APPLICATION_REQUEST_DOCS: "v1/admin/seller/applications/request-documents",
+  ADMIN_SELLER_APPLICATION_SUSPEND: "v1/admin/seller/applications/suspend",
+  ADMIN_SELLER_APPLICATION_INTERNAL_NOTE: "v1/admin/seller/applications/internal-note",
+  ADMIN_SELLER_APPLICATION_CATEGORIES: "v1/admin/seller/applications/categories",
+  ADMIN_SELLER_APPLICATION_DOCUMENTS: "v1/admin/seller/applications/documents",
 
   ADMIN_MEDIA_MANAGE_LIST: "v1/admin/media-manage",
   ADMIN_MEDIA_MANAGE_REMOVE: "v1/admin/media-manage/delete",

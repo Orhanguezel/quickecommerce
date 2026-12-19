@@ -242,23 +242,19 @@ const SellerApplicationTable = ({
       if (col.dataIndex === "status") {
         return {
           ...col,
-          render: (status: number) => (
-            <Badge
-              className={`capitalize ${
-                status === 0
-                  ? "bg-yellow-50 border border-yellow-500 text-yellow-600"
-                  : status === 1
-                  ? "bg-green-50 border border-green-500 text-green-500"
-                  : "bg-red-50 border border-red-500 text-red-500"
-              }`}
-            >
-              {status === 0
-                ? "Beklemede"
-                : status === 1
-                ? "Onaylandı"
-                : "Reddedildi"}
-            </Badge>
-          ),
+          render: (status: number) => {
+            const styleMap: Record<number, { cls: string; label: string }> = {
+              0: { cls: "bg-yellow-50 border border-yellow-500 text-yellow-700", label: "Beklemede" },
+              1: { cls: "bg-green-50 border border-green-500 text-green-600", label: "Onaylandı" },
+              2: { cls: "bg-red-50 border border-red-500 text-red-600", label: "Reddedildi" },
+              3: { cls: "bg-blue-50 border border-blue-500 text-blue-700", label: "İncelemede" },
+              4: { cls: "bg-orange-50 border border-orange-500 text-orange-700", label: "Eksik Belge" },
+              5: { cls: "bg-indigo-50 border border-indigo-500 text-indigo-700", label: "Yeniden İnceleme" },
+              6: { cls: "bg-slate-100 border border-slate-400 text-slate-700", label: "Askıda" },
+            };
+            const meta = styleMap[status] ?? { cls: "bg-red-50 border border-red-500 text-red-600", label: "Reddedildi" };
+            return <Badge className={meta.cls}>{meta.label}</Badge>;
+          },
         };
       }
       if (col.dataIndex === "actions") {

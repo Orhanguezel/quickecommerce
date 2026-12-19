@@ -159,6 +159,10 @@ export const API_ENDPOINTS = {
 
   // Seller
   SELLER_REGISTER: "/seller/registration",
+  SELLER_ONBOARDING_OPTIONS: "/seller/onboarding/options",
+  SELLER_ONBOARDING_STATUS: "/seller/onboarding/status",
+  SELLER_ONBOARDING_DOCUMENTS: "/seller/onboarding/documents",
+  SELLER_ONBOARDING_RESUBMIT: "/seller/onboarding/resubmit",
 
   // Notifications
   NOTIFICATIONS: "/customer/notifications",

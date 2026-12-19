@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { fetchAPI } from "@/lib/api-server";
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: data?.meta_title || t("become_seller_title") || "Satıcı Ol - Sportoonline",
-    description: data?.meta_description || t("become_seller_description") || "Sportoonline'da satıcı olun ve spor ürünlerinizi milyonlarca müşteriye ulaştırın",
+    description: data?.meta_description || t("become_seller_description") || "SportoOnline spor pazaryerinde mağazanızı açın; kategori, ödeme ve lojistik standartlarımızı inceleyip başvurunuzu adım adım tamamlayın.",
     alternates: {
       canonical: `/${locale}/satici-basvuru`,
       languages: { tr: `/tr/satici-basvuru`, en: `/en/satici-basvuru` },
@@ -47,7 +48,8 @@ export default async function BecomeSellerPage({ params }: Props) {
   const authT = await getTranslations({ locale, namespace: "auth" });
 
   return (
-    <BecomeSellerClient
+    <Suspense>
+      <BecomeSellerClient
       content={data?.content ?? null}
       translations={{
         home: commonT("home"),
@@ -85,5 +87,6 @@ export default async function BecomeSellerPage({ params }: Props) {
         social_error: authT("social_error"),
       }}
     />
+    </Suspense>
   );
 }

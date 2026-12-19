@@ -304,10 +304,18 @@ Route::group(['namespace' => 'Api\V1', 'middleware' => ['auth:sanctum']], functi
 
             // Seller Applications
             Route::get('applications', [AdminSellerManageController::class, 'listSellerApplications']);
-            Route::get('applications/{id}', [AdminSellerManageController::class, 'getSellerApplicationById']);
+            Route::get('applications/metrics', [AdminSellerManageController::class, 'sellerApplicationMetrics']);
+            Route::get('applications/documents/{docId}/download', [AdminSellerManageController::class, 'downloadApplicationDocument']);
+            Route::patch('applications/documents/{docId}/review', [AdminSellerManageController::class, 'reviewApplicationDocument']);
+            Route::patch('applications/under-review', [AdminSellerManageController::class, 'markApplicationUnderReview']);
+            Route::patch('applications/request-documents', [AdminSellerManageController::class, 'requestMissingDocuments']);
+            Route::patch('applications/suspend', [AdminSellerManageController::class, 'suspendSellerApplication']);
+            Route::patch('applications/internal-note', [AdminSellerManageController::class, 'updateApplicationInternalNote']);
+            Route::patch('applications/categories', [AdminSellerManageController::class, 'updateApplicationCategories']);
             Route::patch('applications/approve', [AdminSellerManageController::class, 'approveSellerApplication']);
             Route::patch('applications/reject', [AdminSellerManageController::class, 'rejectSellerApplication']);
             Route::post('applications/retry-submerchant', [AdminSellerManageController::class, 'retrySellerSubMerchant']);
+            Route::get('applications/{id}', [AdminSellerManageController::class, 'getSellerApplicationById']);
         });
         // Department manage
         Route::group(['prefix' => 'department/'], function () {

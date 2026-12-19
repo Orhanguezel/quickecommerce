@@ -13,6 +13,7 @@ use App\Models\Customer;
 use App\Models\DeliveryMan;
 use App\Models\EmailTemplate;
 use App\Models\SellerApplication;
+use App\Services\Seller\SellerOnboardingService;
 use App\Models\StoreSeller;
 use App\Models\User;
 use App\Repositories\UserRepository;
@@ -621,27 +622,52 @@ class UserController extends Controller
             'password' => 'required|confirmed|min:8',
         ];
 
+        $onboardingService = app(SellerOnboardingService::class);
+        $deferBankInfo = filter_var($request->input('defer_bank_info', false), FILTER_VALIDATE_BOOLEAN);
+        $companyType = (string) $request->input(
+            'company_type',
+            $request->input('business_type') === 'individual' ? 'bireysel' : 'limited'
+        );
+        $derivedBusinessType = $companyType === 'bireysel' ? 'individual' : 'company';
+
         // Application fields required only for public registration
         if (!$isAdminCreating) {
+            $bankRule = $deferBankInfo ? 'nullable|string|max:255' : 'required|string|max:255';
+            $ibanRule = $deferBankInfo ? 'nullable|string|max:50' : 'required|string|max:50';
+
             $rules = array_merge($rules, [
                 'business_type' => 'nullable|in:individual,company',
-                'company_name' => 'required_if:business_type,company|nullable|string|max:255',
+                'company_type' => 'nullable|in:bireysel,sahis,limited,anonim,diger',
+                'seller_role' => 'nullable|in:uretici,distributor,marka_sahibi,perakendeci',
+                'company_name' => $derivedBusinessType === 'company' ? 'required|string|max:255' : 'nullable|string|max:255',
                 'sector' => 'required|string|max:255',
+                'category_ids' => 'nullable|array|max:20',
+                'category_ids.*' => 'integer|min:1',
+                'brands_summary' => 'nullable|string|max:500',
+                'estimated_sku_count' => 'nullable|string|max:32',
+                'sales_channels' => 'nullable|array|max:10',
+                'sales_channels.*' => 'string|max:64',
                 'tax_number' => 'required|string|max:50',
                 'tax_office' => 'nullable|string|max:255',
                 'brand_name' => 'nullable|string|max:255',
                 'mersis_number' => 'nullable|string|max:50',
                 'website_url' => 'nullable|url|max:255',
+                'utm_source' => 'nullable|string|max:120',
+                'utm_medium' => 'nullable|string|max:120',
+                'utm_campaign' => 'nullable|string|max:120',
+                'referral_code' => 'nullable|string|max:64',
                 'application_details.address.city' => 'required|string|max:255',
                 'application_details.address.district' => 'required|string|max:255',
                 'application_details.address.address_line1' => 'required|string',
-                'application_details.bank.bank_name' => 'required|string|max:255',
-                'application_details.bank.account_holder' => 'required|string|max:255',
-                'application_details.bank.iban' => 'required|string|max:50',
-                // KVKK / Aydınlatma / Üye Sözleşmesi onayları — 3'ü de zorunlu accepted
-                'consent_kvkk' => 'required|accepted',
+                'application_details.bank.bank_name' => $bankRule,
+                'application_details.bank.account_holder' => $bankRule,
+                'application_details.bank.iban' => $ibanRule,
+                // KVKK ayrıştırma: Aydınlatma Metni ve Üye Sözleşmesi zorunlu;
+                // açık rıza (consent_kvkk) ve ticari ileti (consent_marketing) isteğe bağlıdır.
                 'consent_disclosure' => 'required|accepted',
                 'consent_membership' => 'required|accepted',
+                'consent_kvkk' => 'nullable|boolean',
+                'consent_marketing' => 'nullable|boolean',
             ]);
         }
 
@@ -649,6 +675,25 @@ class UserController extends Controller
 
         if ($validator->fails()) {
             return response()->json($validator->errors(), 422);
+        }
+
+        $normalizedTaxNumber = (string) $request->input('tax_number', '');
+        $normalizedIban = null;
+        if (!$isAdminCreating) {
+            $taxCheck = $onboardingService->validateTaxOrIdentityNumber($normalizedTaxNumber, $companyType);
+            if (!$taxCheck['valid']) {
+                return response()->json(['tax_number' => [$taxCheck['message']]], 422);
+            }
+            $normalizedTaxNumber = $taxCheck['normalized'];
+
+            $rawIban = (string) $request->input('application_details.bank.iban', '');
+            if (trim($rawIban) !== '') {
+                $ibanCheck = $onboardingService->validateTurkishIban($rawIban);
+                if (!$ibanCheck['valid']) {
+                    return response()->json(['application_details.bank.iban' => [$ibanCheck['message']]], 422);
+                }
+                $normalizedIban = $ibanCheck['normalized'];
+            }
         }
 
         try {
@@ -683,19 +728,29 @@ class UserController extends Controller
             $user->store_seller_id = $seller->id;
             $user->save();
 
+            $createdApplication = null;
             // Save seller application details for public registration
             if (!$isAdminCreating) {
                 $address = $request->input('application_details.address', []);
                 $bank = $request->input('application_details.bank', []);
+                $now = now();
+                $trackingCode = $onboardingService->generateTrackingCode();
 
-                SellerApplication::create([
+                $createdApplication = SellerApplication::create([
+                    'tracking_code' => $trackingCode,
                     'user_id' => $user->id,
-                    'business_type' => $request->input('business_type', 'company'),
-                    'company_name' => $request->company_name,
+                    'business_type' => $request->input('business_type', $derivedBusinessType),
+                    'company_type' => $companyType,
+                    'seller_role' => $request->input('seller_role'),
+                    'company_name' => $request->company_name ?: trim(($request->first_name ?? '') . ' ' . ($request->last_name ?? '')),
                     'brand_name' => $request->brand_name,
+                    'brands_summary' => $request->input('brands_summary'),
+                    'estimated_sku_count' => $request->input('estimated_sku_count'),
+                    'sales_channels' => $request->input('sales_channels', []),
                     'sector' => $request->sector,
+                    'category_ids' => array_values(array_unique(array_map('intval', (array) $request->input('category_ids', [])))),
                     'tax_office' => $request->tax_office,
-                    'tax_number' => $request->tax_number,
+                    'tax_number' => $normalizedTaxNumber,
                     'mersis_number' => $request->mersis_number,
                     'website_url' => $request->website_url,
                     'address_country' => $address['country'] ?? 'Türkiye',
@@ -704,16 +759,37 @@ class UserController extends Controller
                     'address_postal_code' => $address['postal_code'] ?? null,
                     'address_line1' => $address['address_line1'] ?? '',
                     'address_line2' => $address['address_line2'] ?? null,
-                    'bank_name' => $bank['bank_name'] ?? '',
-                    'bank_account_holder' => $bank['account_holder'] ?? '',
-                    'bank_iban' => $bank['iban'] ?? '',
+                    'bank_name' => $bank['bank_name'] ?? null,
+                    'bank_account_holder' => $bank['account_holder'] ?? null,
+                    'bank_iban' => $normalizedIban,
                     'bank_account_number' => $bank['account_number'] ?? null,
                     'bank_branch_code' => $bank['branch_code'] ?? null,
                     'bank_swift_code' => $bank['swift_code'] ?? null,
                     'note' => $request->input('application_details.note'),
+                    'utm_source' => $request->input('utm_source'),
+                    'utm_medium' => $request->input('utm_medium'),
+                    'utm_campaign' => $request->input('utm_campaign'),
+                    'referral_code' => $request->input('referral_code'),
                     'status' => SellerApplication::STATUS_PENDING,
-                    'consent_at' => now(),
+                    'consent_at' => $now,
+                    'consent_disclosure_at' => $now,
+                    'consent_membership_at' => $now,
+                    'consent_kvkk_at' => $request->boolean('consent_kvkk') ? $now : null,
+                    'consent_marketing_at' => $request->boolean('consent_marketing') ? $now : null,
+                    'consent_ip' => $request->ip(),
                 ]);
+
+                $onboardingService->recordEvent(
+                    $createdApplication,
+                    'submitted',
+                    null,
+                    SellerApplication::STATUS_PENDING,
+                    'Satıcı başvurusu alındı.',
+                    $user->id,
+                    'applicant',
+                    false,
+                    ['company_type' => $companyType, 'bank_deferred' => $deferBankInfo]
+                );
             }
 
             // Send email notifications in background
@@ -790,8 +866,10 @@ class UserController extends Controller
             return response()->json([
                 "status" => true,
                 "status_code" => 200,
-                "message" => "Başvurunuz başarıyla alındı. Admin onayından sonra e-posta ile bilgilendirileceksiniz.",
+                "message" => "Başvurunuz başarıyla alındı. Takip kodunuz ile durumunuzu izleyebilirsiniz.",
                 "application_status" => "pending",
+                "application_id" => $createdApplication?->id,
+                "tracking_code" => $createdApplication?->tracking_code,
             ]);
 
         } catch (\Illuminate\Validation\ValidationException $e) {
