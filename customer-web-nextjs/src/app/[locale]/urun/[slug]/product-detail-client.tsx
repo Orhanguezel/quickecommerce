@@ -1223,11 +1223,13 @@ export function ProductDetailClient({
           )}
 
           {activeTab === "installments" && (
-            <ProductInstallmentsTab
-              productSlug={product.slug}
-              price={displayPrice}
-              currencySymbol={t.currency || "₺"}
-            />
+            displayPrice != null && displayPrice > 0 ? (
+              <ProductInstallmentsTab productSlug={product.slug} price={displayPrice} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Taksit seçeneklerini görmek için fiyatı olan bir ürün seçeneği belirleyin.
+              </p>
+            )
           )}
 
           {activeTab === "specs" && product.specifications?.length > 0 && (

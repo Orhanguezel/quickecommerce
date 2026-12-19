@@ -39,11 +39,23 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
             $table->string('category_name');
             $table->string('category_slug')->unique();
             $table->tinyInteger('status')->default(1);
-            $table->boolean('installment_allowed')->nullable();
-            $table->unsignedTinyInteger('max_installment')->nullable();
-            $table->string('installment_note', 255)->nullable();
             $table->timestamps();
         });
+
+        // Product's global scope checks store eligibility, including subscription limits.
+        Schema::create('stores', function (Blueprint $table) {
+            $table->id();
+            $table->string('subscription_type')->default('commission');
+            $table->softDeletes();
+        });
+        Schema::create('store_subscriptions', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('store_id');
+            $table->boolean('status');
+            $table->date('expire_date');
+            $table->unsignedInteger('order_limit');
+        });
+        DB::table('stores')->insert([['id' => 1], ['id' => 2], ['id' => 3]]);
 
         Schema::create('products', function (Blueprint $table) {
             $table->id();
@@ -51,8 +63,6 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
             $table->unsignedBigInteger('category_id')->nullable();
             $table->string('name');
             $table->string('slug')->unique();
-            $table->boolean('installment_allowed')->nullable();
-            $table->unsignedTinyInteger('max_installment')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });
@@ -64,6 +74,7 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
             $table->decimal('special_price', 12, 2)->nullable();
             $table->tinyInteger('status')->default(1);
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('order_masters', function (Blueprint $table) {
@@ -73,12 +84,6 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
             $table->string('payment_status')->nullable();
             $table->decimal('order_amount', 12, 2)->default(0);
             $table->decimal('paid_amount', 12, 2)->default(0);
-            $table->unsignedTinyInteger('installment_count')->default(1);
-            $table->decimal('installment_fee_amount', 12, 2)->default(0);
-            $table->string('card_family', 64)->nullable();
-            $table->string('card_association', 64)->nullable();
-            $table->string('bin_number', 16)->nullable();
-            $table->json('enabled_installments_json')->nullable();
             $table->timestamps();
         });
 
@@ -95,6 +100,36 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
             $table->unsignedBigInteger('product_id');
             $table->timestamps();
         });
+
+        $this->applyInstallmentMigration();
+    }
+
+    private function applyInstallmentMigration(): void
+    {
+        $migration = require database_path('migrations/2026_12_19_190000_add_installment_rules_to_catalog_and_orders.php');
+        $migration->up();
+    }
+
+    public function test_migration_seeds_only_unset_rules_and_preserves_audited_orders_on_replay(): void
+    {
+        DB::table('product_category')->insert([
+            ['category_name' => 'A', 'category_slug' => 'spor-beslenmesi', 'installment_allowed' => null],
+            ['category_name' => 'B', 'category_slug' => 'market', 'installment_allowed' => true],
+            ['category_name' => 'C', 'category_slug' => 'other', 'installment_allowed' => null],
+        ]);
+        DB::table('order_masters')->insert(['id' => 6, 'installment_count' => 3, 'installment_fee_amount' => 20]);
+
+        $this->applyInstallmentMigration();
+        $this->applyInstallmentMigration();
+
+        $rows = DB::table('product_category')->get()->keyBy('category_slug');
+        $this->assertSame(0, $rows['spor-beslenmesi']->installment_allowed);
+        $this->assertSame(1, $rows['spor-beslenmesi']->max_installment);
+        $this->assertSame(1, $rows['market']->installment_allowed);
+        $this->assertNull($rows['other']->installment_allowed);
+        $order = DB::table('order_masters')->find(6);
+        $this->assertSame(3, $order->installment_count);
+        $this->assertSame(20.0, (float) $order->installment_fee_amount);
     }
 
     public function test_bddk_restricted_root_category_propagates_to_descendants_and_cannot_be_bypassed(): void
@@ -295,6 +330,46 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
         $this->assertSame([1], $orderRule['enabled_installments']);
     }
 
+    public function test_http_and_order_recheck_keep_single_payment_if_a_line_cannot_be_resolved(): void
+    {
+        $this->app->instance(IyzicoService::class, Mockery::mock(IyzicoService::class));
+        DB::table('products')->insert(['id' => 501, 'name' => 'Test', 'slug' => 'test-product']);
+
+        $this->getJson('/api/v1/products/test-product/installments')->assertUnprocessable();
+        $this->getJson('/api/v1/products/unknown/installments')->assertNotFound();
+        $this->getJson('/api/v1/admin/installments/categories')->assertUnauthorized();
+        $this->postJson('/api/v1/checkout/installment-eligibility', ['product_ids' => []])
+            ->assertUnprocessable();
+        $this->postJson('/api/v1/checkout/installment-eligibility', ['product_ids' => [501, 501]])
+            ->assertOk()->assertJsonPath('eligible', true);
+        $this->postJson('/api/v1/checkout/installment-eligibility', [
+            'product_ids' => [501, 999],
+            'total_amount' => 40,
+        ])->assertOk()->assertJsonPath('eligible', false)->assertJsonPath('enabled_installments', [1]);
+
+        DB::table('order_masters')->insert(['id' => 701]);
+        DB::table('orders')->insert(['id' => 801, 'order_master_id' => 701]);
+        DB::table('order_details')->insert([
+            ['order_id' => 801, 'product_id' => 501],
+            ['order_id' => 801, 'product_id' => 999],
+        ]);
+        $orderRule = app(InstallmentEligibilityService::class)->resolveForOrderMaster(OrderMaster::findOrFail(701));
+        $this->assertSame([1], $orderRule['enabled_installments']);
+    }
+
+    public function test_installment_routes_require_catalog_and_report_permissions(): void
+    {
+        $routes = app('router')->getRoutes();
+        $category = 'permission:' . \App\Enums\PermissionKey::ADMIN_PRODUCT_CATEGORY_LIST->value;
+        $product = 'permission:' . \App\Enums\PermissionKey::ADMIN_PRODUCTS_MANAGE->value;
+        $report = 'permission:' . \App\Enums\PermissionKey::ADMIN_ORDERS_ALL->value;
+        $this->assertContains($category, $routes->match(Request::create('/api/v1/admin/installments/categories/1', 'PUT'))->middleware());
+        $this->assertContains($product, $routes->match(Request::create('/api/v1/admin/installments/products/1', 'PUT'))->middleware());
+        $reportMiddleware = $routes->match(Request::create('/api/v1/admin/installments/categories'))->middleware();
+        $this->assertContains($category, $reportMiddleware);
+        $this->assertContains($report, $reportMiddleware);
+    }
+
     public function test_cycle_safe_ancestor_lookup_does_not_infinite_loop(): void
     {
         DB::table('product_category')->insert([
@@ -437,7 +512,7 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
         $pdpData = $pdpResp->getData(true);
         $this->assertTrue($pdpData['eligible']);
         $this->assertSame(6, $pdpData['max_installment']);
-        $this->assertSame(950.0, $pdpData['iyzico']['price']);
+        $this->assertSame(950.0, (float) $pdpData['iyzico']['price']);
 
         $checkoutResp = $publicController->checkoutEligibility(
             Request::create('/api/v1/checkout/installment-eligibility', 'POST', [

@@ -154,7 +154,7 @@ class InstallmentEligibilityService
     /**
      * Çok ürünlü / çok satıcılı sepet için en sıkı taksit kesişimini hesaplar.
      *
-     * @param  iterable<int, Product>  $products
+     * @param  iterable<int, Product|null>  $products
      * @return array{
      *   allowed: bool,
      *   max_installment: int,
@@ -172,7 +172,14 @@ class InstallmentEligibilityService
 
         foreach ($products as $product) {
             if (! $product instanceof Product) {
-                continue;
+                // A missing or no-longer-visible product must not relax a mixed basket's limit.
+                return [
+                    'allowed' => false,
+                    'max_installment' => 1,
+                    'enabled_installments' => [1],
+                    'restricted_items' => $restricted,
+                    'summary_message' => 'Tüm ürünlerin taksit uygunluğu doğrulanamadığı için yalnızca tek çekim yapılabilir.',
+                ];
             }
             $count++;
             $rule = $this->resolveForProduct($product);
@@ -223,9 +230,7 @@ class InstallmentEligibilityService
         $products = [];
         foreach ($orderMaster->orders as $order) {
             foreach ($order->orderDetail as $detail) {
-                if ($detail->product) {
-                    $products[] = $detail->product;
-                }
+                $products[] = $detail->product;
             }
         }
 

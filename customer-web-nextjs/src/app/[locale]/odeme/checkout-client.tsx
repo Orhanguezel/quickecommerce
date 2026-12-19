@@ -86,6 +86,7 @@ interface CheckoutInstallmentEligibilityResponse {
   }>;
   summary_message: string;
   iyzico?: {
+    provider_available: boolean;
     provider_supports_installments: boolean;
     notice: string | null;
   } | null;
@@ -1171,9 +1172,11 @@ export function CheckoutClient({ translations: t }: Props) {
                       <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                       <div className="space-y-0.5">
                         <p className="font-medium">
-                          {iyzicoInstallmentSummary && !iyzicoInstallmentSummary.provider_supports_installments
-                            ? "iyzico güvenli ödeme ekranında şu an tek çekim seçeneği aktiftir."
-                            : installmentEligibility.summary_message}
+                          {!iyzicoInstallmentSummary?.provider_available
+                            ? "Kartınıza uygun ödeme seçenekleri şu anda doğrulanamıyor."
+                            : iyzicoInstallmentSummary.provider_supports_installments
+                              ? installmentEligibility.summary_message
+                              : "iyzico güvenli ödeme ekranında şu an tek çekim seçeneği aktiftir."}
                         </p>
                         <p className="text-emerald-800/80 dark:text-emerald-300/80">
                           {iyzicoInstallmentSummary?.notice ??

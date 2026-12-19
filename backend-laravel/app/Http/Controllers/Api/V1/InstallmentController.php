@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\Payment\InstallmentEligibilityService;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +33,10 @@ class InstallmentController extends Controller
         $price = is_numeric($requestedPrice) && (float) $requestedPrice > 0
             ? (float) $requestedPrice
             : $this->resolveDefaultProductPrice($product);
+
+        if ($price === null || ! is_finite($price) || $price < 0.01) {
+            return response()->json(['message' => 'Ürün fiyatı doğrulanamadı.'], 422);
+        }
 
         $bin = $request->query('bin');
         $eligibility = $this->eligibilityService->resolveForProduct($product);
@@ -70,8 +73,10 @@ class InstallmentController extends Controller
         ]);
 
         $ids = array_values(array_unique(array_map('intval', $validated['product_ids'])));
-        $products = Product::whereIn('id', $ids)->whereNull('deleted_at')->get();
-        $eligibility = $this->eligibilityService->resolveForProducts($products);
+        $products = Product::whereIn('id', $ids)->whereNull('deleted_at')->get()->keyBy('id');
+        $eligibility = $this->eligibilityService->resolveForProducts(
+            array_map(fn (int $id) => $products->get($id), $ids)
+        );
 
         $matrix = null;
         if (isset($validated['total_amount']) && (float) $validated['total_amount'] > 0) {
@@ -92,7 +97,7 @@ class InstallmentController extends Controller
         ]);
     }
 
-    private function resolveDefaultProductPrice(Product $product): float
+    private function resolveDefaultProductPrice(Product $product): ?float
     {
         $best = null;
         foreach ($product->variants ?? [] as $variant) {
@@ -107,6 +112,6 @@ class InstallmentController extends Controller
             }
         }
 
-        return $best ?? 100.0;
+        return $best;
     }
 }

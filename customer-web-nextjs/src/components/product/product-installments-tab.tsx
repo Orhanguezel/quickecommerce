@@ -209,14 +209,16 @@ export function ProductInstallmentsTab({
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
-                Şu anda iyzico tarafından yalnız tek çekim seçeneği dönmektedir
+                {iyzico.provider_available
+                  ? "iyzico şu anda yalnızca tek çekim sunuyor."
+                  : "Taksit seçenekleri şu anda doğrulanamıyor."}
               </p>
               <p className="text-xs text-muted-foreground">
                 {iyzico.notice ??
                   "Üye işyeri veya seçilen kart için canlı taksit tablosu aktif olduğunda banka/kart ailesi bazında taksit tutarları burada otomatik olarak listelenir."}
               </p>
               <p className="pt-1 text-xs font-medium text-foreground">
-                Tek çekim tutarı: {formatAmount(effectivePrice, currencySymbol)}
+                {iyzico.provider_available ? "Tek çekim tutarı" : "Ürün fiyatı"}: {formatAmount(effectivePrice, currencySymbol)}
               </p>
             </div>
           </div>

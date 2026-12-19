@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PermissionKey;
 use App\Http\Controllers\Api\V1\Admin\AdminDeliverymanManageController;
 use App\Http\Controllers\Api\V1\Admin\AdminPaymentApprovalController;
 use App\Http\Controllers\Api\V1\Admin\AdminScraperDashboardController;
@@ -292,9 +293,12 @@ Route::group(['prefix' => 'v1/admin', 'middleware' => ['auth:sanctum', ApiAuthMi
     });
 
     Route::group(['prefix' => 'installments'], function () {
-        Route::get('/categories', [\App\Http\Controllers\Api\V1\Admin\AdminInstallmentController::class, 'index']);
-        Route::put('/categories/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminInstallmentController::class, 'updateCategoryRule']);
-        Route::put('/products/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminInstallmentController::class, 'updateProductRule']);
+        Route::get('/categories', [\App\Http\Controllers\Api\V1\Admin\AdminInstallmentController::class, 'index'])
+            ->middleware(['permission:' . PermissionKey::ADMIN_PRODUCT_CATEGORY_LIST->value, 'permission:' . PermissionKey::ADMIN_ORDERS_ALL->value]);
+        Route::put('/categories/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminInstallmentController::class, 'updateCategoryRule'])
+            ->middleware('permission:' . PermissionKey::ADMIN_PRODUCT_CATEGORY_LIST->value);
+        Route::put('/products/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminInstallmentController::class, 'updateProductRule'])
+            ->middleware('permission:' . PermissionKey::ADMIN_PRODUCTS_MANAGE->value);
     });
 
 });
