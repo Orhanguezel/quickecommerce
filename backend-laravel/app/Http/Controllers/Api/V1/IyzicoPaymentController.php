@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Exceptions\IyzicoConnectionException;
 use App\Models\OrderMaster;
 use App\Services\CheckoutStockVerifier;
 use App\Services\IyzicoService;
@@ -9,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use App\Models\FunnelEvent;
 use Modules\PaymentGateways\app\Models\PaymentGateway;
 
 class IyzicoPaymentController extends Controller
@@ -48,9 +50,8 @@ class IyzicoPaymentController extends Controller
         }
 
         // Checkout-oncesi canli stok HARD GUARD: para cekilmeden once, siparis
-        // satirlarini tedarikci kaynaginda kontrol et. KESIN tukenmis varsa odeme
-        // URL'i URETME (frontend pre-check atlansa/bypass edilse bile). Belirsiz
-        // probe engellemez (fail-open) — 30 dk'lik PostOrderStockCheckJob yakalar.
+        // satirlarini tedarikci kaynaginda kontrol et. Tukenmis veya stok sinyali
+        // dogrulanamayan urun varsa odeme URL'i URETME.
         $stockLines = [];
         foreach ($orderMaster->orders as $order) {
             foreach ($order->orderDetail as $detail) {
@@ -65,6 +66,7 @@ class IyzicoPaymentController extends Controller
             try {
                 $stockResult = $this->stockVerifier->verify($stockLines);
                 if (!($stockResult['ok'] ?? true)) {
+                    $this->trackCheckoutFailure($orderMaster, 'stock_out', $request);
                     return response()->json([
                         'success' => false,
                         'code' => 'stock_out',
@@ -73,8 +75,13 @@ class IyzicoPaymentController extends Controller
                     ], 409);
                 }
             } catch (\Throwable $e) {
-                // Probe altyapisi cokerse satisi engelleme (fail-open).
-                Log::warning('Checkout stock guard failed-open', ['order_master_id' => $orderMaster->id, 'error' => $e->getMessage()]);
+                Log::error('Checkout stock guard failed-closed', ['order_master_id' => $orderMaster->id, 'error' => $e->getMessage()]);
+                $this->trackCheckoutFailure($orderMaster, 'stock_verification_unavailable', $request);
+                return response()->json([
+                    'success' => false,
+                    'code' => 'stock_verification_unavailable',
+                    'message' => 'Stok şu anda doğrulanamıyor. Lütfen kısa süre sonra tekrar deneyin.',
+                ], 503);
             }
         }
 
@@ -184,6 +191,9 @@ class IyzicoPaymentController extends Controller
                     'has_secret_key' => $hasSecretKey,
                     'has_sub_merchant_key' => $hasSubMerchantKey,
                 ]);
+                $this->trackCheckoutFailure($orderMaster, 'iyzico_session_rejected', $request, [
+                    'provider_error_code' => $session->getErrorCode(),
+                ]);
 
                 return response()->json([
                     'success' => false,
@@ -206,6 +216,18 @@ class IyzicoPaymentController extends Controller
                     'order_master_id' => $orderMaster->id,
                 ],
             ]);
+        } catch (IyzicoConnectionException $e) {
+            Log::error('Iyzico checkout connection unavailable', [
+                'order_master_id' => $orderMaster->id,
+                'customer_id' => $customer->id,
+            ]);
+            $this->trackCheckoutFailure($orderMaster, 'iyzico_connection_unavailable', $request);
+
+            return response()->json([
+                'success' => false,
+                'code' => 'iyzico_connection_unavailable',
+                'message' => $e->getMessage(),
+            ], 503);
         } catch (\RuntimeException $e) {
             Log::warning('Iyzico checkout session validation failed', [
                 'order_master_id' => $orderMaster->id ?? null,
@@ -217,6 +239,7 @@ class IyzicoPaymentController extends Controller
                 'has_sub_merchant_key' => $hasSubMerchantKey,
                 'message' => $e->getMessage(),
             ]);
+            $this->trackCheckoutFailure($orderMaster, 'checkout_validation_failed', $request);
 
             return response()->json([
                 'success' => false,
@@ -233,11 +256,34 @@ class IyzicoPaymentController extends Controller
                 'has_sub_merchant_key' => $hasSubMerchantKey,
                 'message' => $e->getMessage(),
             ]);
+            $this->trackCheckoutFailure($orderMaster, 'checkout_exception', $request);
 
             return response()->json([
                 'success' => false,
                 'message' => __('messages.iyzico_session_create_failed'),
             ], 500);
+        }
+    }
+
+    private function trackCheckoutFailure(OrderMaster $orderMaster, string $code, Request $request, array $meta = []): void
+    {
+        try {
+            FunnelEvent::create([
+                'event' => 'payment_failed',
+                'subject' => $orderMaster->visitor_id ?: $orderMaster->session_id ?: 'order:' . $orderMaster->id,
+                'visitor_id' => $orderMaster->visitor_id,
+                'session_id' => $orderMaster->session_id,
+                'customer_id' => $orderMaster->customer_id,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'referer' => $request->headers->get('referer'),
+                'order_id' => $orderMaster->id,
+                'amount' => $orderMaster->order_amount,
+                'meta' => ['failure_code' => $code] + $meta,
+                'occurred_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Checkout failure analytics could not be recorded', ['order_id' => $orderMaster->id, 'code' => $code]);
         }
     }
 
@@ -572,8 +618,11 @@ class IyzicoPaymentController extends Controller
                     $orderMaster->iyzico_payment_items_json = json_encode($transactionIds);
                 }
 
-                $orderMaster->save();
-                $orderMaster->orders()->update(['payment_status' => 'paid']);
+                \Illuminate\Support\Facades\DB::transaction(function () use ($orderMaster) {
+                    $orderMaster->save();
+                    $orderMaster->orders()->update(['payment_status' => 'paid']);
+                    app(\App\Services\Whatsapp\WhatsappEventService::class)->payment($orderMaster);
+                });
 
                 // 2026-06-05: Post-order stok teyit jobu — 30 dk sonra canli
                 // scraper ile dogrula. Bool-only kaynaklar (provitanya, proteinmax)
@@ -622,6 +671,26 @@ class IyzicoPaymentController extends Controller
                     'error_code' => (string) $result->getErrorCode(),
                 ], 422)
                 : redirect()->to($cancelWithReason);
+        } catch (IyzicoConnectionException $e) {
+            // An empty/unparseable transport response says nothing about the
+            // card result. Keep the order pending so a later reconciliation
+            // can verify it; never turn uncertainty into a failed payment.
+            Log::warning('Iyzico callback verification deferred', [
+                'order_master_id' => $orderMasterId,
+                'message' => $e->getMessage(),
+            ]);
+
+            $pendingUrl = $successUrl
+                . (str_contains($successUrl, '?') ? '&' : '?')
+                . 'verification=pending';
+
+            return $request->expectsJson()
+                ? response()->json([
+                    'success' => false,
+                    'code' => 'payment_verification_pending',
+                    'message' => 'Ödemeniz alındı; banka sonucu doğrulanıyor. Sipariş durumunuz kısa süre içinde güncellenecek.',
+                ], 202)
+                : redirect()->to($pendingUrl);
         } catch (\Throwable $e) {
             Log::error('Iyzico callback exception', [
                 'order_master_id' => $orderMasterId,

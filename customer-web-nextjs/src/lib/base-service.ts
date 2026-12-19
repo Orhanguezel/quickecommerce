@@ -2,7 +2,7 @@
 
 import { AUTH_TOKEN_KEY, AUTH_USER } from "@/lib/constants";
 import { getApiBaseUrl } from "@/lib/api-url";
-import { type ApiResponse, type SearchParamOptions } from "@/types";
+import { type ApiResponse } from "@/types";
 import axios, {
   AxiosRequestConfig,
   type AxiosRequestHeaders,
@@ -63,11 +63,15 @@ export const useBaseService = <DataType, InputType = unknown>(
           !originalRequest.url?.endsWith("/customer/refresh-token")
         ) {
           originalRequest._retry = true;
+          const orderPath = pathname.match(/^\/[a-z]{2}(\/siparis\/[1-9][0-9]*|\/siparislerim)$/)?.[1];
+          const loginUrl = orderPath
+            ? `/${locale}/giris?redirect=${encodeURIComponent(orderPath + window.location.search + window.location.hash)}`
+            : `/${locale}/giris`;
 
           const oldToken = Cookies.get(AUTH_TOKEN_KEY) || "";
 
           if (!oldToken) {
-            router.push(`/${locale}/giris`);
+            router.push(loginUrl);
             return Promise.reject(error);
           }
 
@@ -118,11 +122,23 @@ export const useBaseService = <DataType, InputType = unknown>(
             notifySubscribers("");
             Cookies.remove(AUTH_TOKEN_KEY);
             Cookies.remove(AUTH_USER);
-            router.push(`/${locale}/giris`);
+            router.push(loginUrl);
             return Promise.reject(error);
           } finally {
             isRefreshing = false;
           }
+        }
+
+        // E-posta dogrulanmadan hesap paneli endpoint'leri 403 doner
+        // (backend: CheckEmailVerificationOption). Kullaniciyi dogrulama
+        // ekranina al; oradan cikamadan panele donmesin.
+        if (
+          error.response?.status === 403 &&
+          error.response?.data?.code === "email_not_verified" &&
+          !pathname?.includes("/eposta-dogrula")
+        ) {
+          router.push(`/${locale}/eposta-dogrula`);
+          return Promise.reject(error);
         }
 
         return Promise.reject(error);

@@ -19,6 +19,9 @@ class Order extends Model
         'delivery_option',
         'delivery_type',
         'delivery_time',
+        'promised_ship_at',
+        'shipped_at',
+        'sla_breached_at',
         'order_amount',
         'order_amount_store_value',
         'order_amount_admin_commission',
@@ -44,6 +47,20 @@ class Order extends Model
         'payment_status',
         'status',
     ];
+
+    protected $casts = [
+        'promised_ship_at' => 'datetime',
+        'shipped_at' => 'datetime',
+        'sla_breached_at' => 'datetime',
+    ];
+
+    public function hasCheckoutDiscount(): bool
+    {
+        return (float) $this->coupon_discount_amount_admin > 0
+            || (float) $this->flash_discount_amount_admin > 0
+            || (float) $this->orderMaster?->coupon_discount_amount_admin > 0
+            || (float) $this->orderMaster?->flash_discount_amount_admin > 0;
+    }
 
     public function orderMaster()
     {

@@ -1,4 +1,6 @@
 "use client";
+import { useQuery } from "@tanstack/react-query";
+import { WhatsappCheckoutConsent } from "@/components/whatsapp/preferences";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/routing";
@@ -22,6 +24,7 @@ import { useWalletInfoQuery } from "@/modules/wallet/wallet.service";
 import { useProfileQuery } from "@/modules/profile/profile.service";
 import { useBaseService } from "@/lib/base-service";
 import { useSiteInfoQuery } from "@/modules/site/site.action";
+import { getCartSessionId } from "@/hooks/use-cart-snapshot-sync";
 import type {
   CustomerAddress,
   PlaceOrderInput,
@@ -30,6 +33,15 @@ import type {
 } from "@/modules/checkout/checkout.type";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,8 +53,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import Image from "next/image";
-import { trackBeginCheckout, trackPurchase, trackAddPaymentInfo } from "@/lib/gtm";
-import { trackFunnelEvent } from "@/lib/funnel-tracker";
+import { trackBeginCheckout, trackAddPaymentInfo, trackAddShippingInfo } from "@/lib/gtm";
+import { getFunnelAttributionContext, trackFunnelEvent } from "@/lib/funnel-tracker";
 import {
   MapPin,
   Plus,
@@ -54,6 +66,9 @@ import {
   Check,
   Tag,
   XCircle,
+  ShieldCheck,
+  RotateCcw,
+  Truck,
 } from "lucide-react";
 
 const gatewayIconMap: Record<string, typeof CreditCard> = {
@@ -64,6 +79,40 @@ const gatewayIconMap: Record<string, typeof CreditCard> = {
   ziraatpay: CreditCard,
   wallet: Wallet,
 };
+
+type ApiError = {
+  response?: {
+    data?: {
+      message?: string | Record<string, string[]>;
+      error?: string;
+      errors?: Record<string, string[]>;
+    };
+  };
+};
+
+function addressApiError(error: unknown): string {
+  const data = (error as ApiError)?.response?.data;
+  const message = data?.message;
+
+  if (message && typeof message === "object") {
+    const errors = Object.values(message).flat().filter(Boolean);
+    if (errors.length) return errors.join(" ");
+  }
+
+  return (typeof message === "string" && message)
+    || data?.error
+    || "Adres kaydedilemedi. Lütfen işaretli alanları kontrol edip tekrar deneyin.";
+}
+
+function orderApiError(error: unknown, fallback: string): string {
+  const data = (error as ApiError)?.response?.data;
+  const fieldError = data?.errors && Object.values(data.errors).flat().find(Boolean);
+
+  if (fieldError) return fieldError;
+  return typeof data?.message === "string" && data.message
+    ? data.message
+    : fallback;
+}
 
 const SUPPORTED_CHECKOUT_GATEWAYS = new Set([
   "cash_on_delivery",
@@ -96,6 +145,18 @@ export function CheckoutClient({ translations: t }: Props) {
     null
   );
   const [showAddressForm, setShowAddressForm] = useState(false);
+  /**
+   * Odeme durdurulunca gosterilen uyari.
+   *
+   * Native `alert()` KULLANILMIYOR: tarayicinin kendi kutusu, adresi ve
+   * "su siteden mesaj var" basligini TARAYICI DILINDE gosteriyor (Almanca
+   * Chrome'da "Auf sportoonline.com wird Folgendes angezeigt"), sayfa
+   * temasindan kopuk duruyor ve odeme adiminda dolandiricilik uyarisi gibi
+   * algilaniyor. Ustelik metin bicimlendirilemiyor.
+   */
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
+
+  const showNotice = (title: string, message: string) => setNotice({ title, message });
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{
@@ -103,6 +164,7 @@ export function CheckoutClient({ translations: t }: Props) {
     discount: number;
     title: string;
   } | null>(null);
+  const [whatsappConsent, setWhatsappConsent] = useState({enabled:false,phone:""});
   const [orderNotes, setOrderNotes] = useState("");
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [addressSearchError, setAddressSearchError] = useState<string | null>(null);
@@ -138,6 +200,9 @@ export function CheckoutClient({ translations: t }: Props) {
     usePaymentGatewaysQuery();
   const { data: walletData } = useWalletInfoQuery();
   const { getAxiosInstance } = useBaseService("/product");
+
+  const whatsappApi = getAxiosInstance();
+  const whatsappAvailability = useQuery({queryKey:["whatsapp-checkout-availability"], enabled:!!profile, queryFn:async()=>(await whatsappApi.get<{available:boolean}>("/customer/profile/whatsapp-preferences")).data});
 
   const checkoutPaymentGateways = useMemo(
     () =>
@@ -203,6 +268,7 @@ export function CheckoutClient({ translations: t }: Props) {
 
   // GA4: begin_checkout (once per page load)
   const checkoutTrackedRef = useRef(false);
+  const checkoutSubmitLockRef = useRef(false);
   useEffect(() => {
     if (items.length === 0 || checkoutTrackedRef.current) return;
     checkoutTrackedRef.current = true;
@@ -228,6 +294,28 @@ export function CheckoutClient({ translations: t }: Props) {
       },
     });
   }, [items.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shippingInfoSentRef = useRef(false);
+  useEffect(() => {
+    const hasShippingAddress = selectedAddress
+      ? !selectedAddressMissingLocation
+      : showAddressForm && isAddressFormComplete;
+    if (!hasShippingAddress || shippingInfoSentRef.current || items.length === 0) return;
+    shippingInfoSentRef.current = true;
+    const analyticsItems = items.map((item) => ({
+      item_id: String(item.product_id),
+      item_name: item.name,
+      item_variant: item.variant_label,
+      price: item.price,
+      quantity: item.quantity,
+    }));
+    trackAddShippingInfo(analyticsItems, total, selectedCurrencyCode || 'TRY', 'home_delivery');
+    trackFunnelEvent({
+      event: "shipping_selected",
+      amount: shippingAmount,
+      meta: { shipping_tier: "home_delivery", city: selectedAddress?.city_name || addressForm.city_name },
+    });
+  }, [selectedAddressId, selectedAddressMissingLocation, showAddressForm, isAddressFormComplete]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const paymentInfoSentRef = useRef(false);
   useEffect(() => {
@@ -317,6 +405,7 @@ export function CheckoutClient({ translations: t }: Props) {
       },
       {
         onSuccess: (data) => {
+          setAddressSearchError(null);
           setShowAddressForm(false);
           setAddressForm({
             type: "home",
@@ -334,6 +423,15 @@ export function CheckoutClient({ translations: t }: Props) {
           // Auto-select the newly created address
           const newId = data?.data?.id ?? data?.id;
           if (newId) setSelectedAddressId(newId);
+        },
+        onError: (error) => {
+          const message = addressApiError(error);
+          setAddressSearchError(message);
+          trackFunnelEvent({
+            event: "payment_failed",
+            block_type: "address_validation",
+            meta: { message },
+          });
         },
       }
     );
@@ -389,6 +487,18 @@ export function CheckoutClient({ translations: t }: Props) {
       return;
     }
 
+    const overLimitItem = items.find((item) => item.quantity > item.max_cart_qty);
+    if (overLimitItem) {
+      showNotice(
+        "Stok sınırı aşıldı",
+        `${overLimitItem.name} için en fazla ${overLimitItem.max_cart_qty} adet sipariş verilebilir. Lütfen sepetten adedi düşürün.`
+      );
+      return;
+    }
+
+    if (checkoutSubmitLockRef.current) return;
+    checkoutSubmitLockRef.current = true;
+
     const needsResolve = items.filter((i) => !i.variant_id || !i.store_id);
     let resolvedItems = [...items];
 
@@ -419,8 +529,65 @@ export function CheckoutClient({ translations: t }: Props) {
     // Final validation after resolution
     const stillMissing = resolvedItems.filter((i) => !i.variant_id || !i.store_id);
     if (stillMissing.length > 0) {
-      alert(
-        `Sepetinizdeki bazı ürünler güncellenemedi: ${stillMissing.map((i) => i.name).join(", ")}\n\nLütfen bu ürünleri sepetten kaldırıp tekrar ekleyin.`
+      checkoutSubmitLockRef.current = false;
+      showNotice(
+        "Sepetiniz güncellenemedi",
+        `Şu ürünler için güncel bilgi alınamadı: ${stillMissing
+          .map((i) => i.name)
+          .join(", ")}. Lütfen bu ürünleri sepetten kaldırıp tekrar ekleyin.`
+      );
+      return;
+    }
+
+    // Checkout-oncesi canli stok kontrolu: tukenmis veya tedarikci kaynaginda
+    // dogrulanamayan urun varsa siparis OLUSTURMA.
+    try {
+      const stockCheck = await verifyStockMutation.mutateAsync(
+        resolvedItems.map((i) => ({
+          product_id: i.product_id,
+          variant_id: i.variant_id ?? null,
+          name: i.name,
+        }))
+      );
+      if (stockCheck && !stockCheck.ok && stockCheck.out_of_stock.length > 0) {
+        const names = stockCheck.out_of_stock
+          .map((o) => o.name)
+          .filter(Boolean)
+          .join(", ");
+        const verificationSignals = new Set([
+          "no_signal",
+          "pool_error",
+          "verification_unavailable",
+          "verification_uncertain",
+          "source_url_missing",
+          "scraper_failure",
+          "exception",
+        ]);
+        const onlyVerificationProblem = stockCheck.out_of_stock.every((item) =>
+          verificationSignals.has(item.signal) || item.signal.startsWith("http_")
+        );
+        if (onlyVerificationProblem) {
+          showNotice(
+            "Stok bilgisi doğrulanamadı",
+            `${names} için tedarikçi stoğu şu anda teyit edilemedi. ` +
+              "Kartınızdan herhangi bir çekim yapılmadı. Birkaç dakika sonra tekrar deneyin."
+          );
+        } else {
+          showNotice(
+            "Ürün tedarikçide tükenmiş",
+            `${names} şu anda temin edilemiyor. Kartınızdan herhangi bir çekim ` +
+              "yapılmadı. Ürünü sepetinizden çıkarıp siparişinizi tamamlayabilirsiniz."
+          );
+        }
+        checkoutSubmitLockRef.current = false;
+        return;
+      }
+    } catch {
+      checkoutSubmitLockRef.current = false;
+      showNotice(
+        "Stok kontrolü yapılamadı",
+        "Stok doğrulama servisine şu anda ulaşılamıyor. Kartınızdan herhangi bir " +
+          "çekim yapılmadı; lütfen birkaç dakika sonra tekrar deneyin."
       );
       return;
     }
@@ -476,35 +643,26 @@ export function CheckoutClient({ translations: t }: Props) {
       currency_code: selectedCurrencyCode || "TRY",
       payment_gateway: paymentMethod,
       order_notes: orderNotes || undefined,
+      ...(whatsappAvailability.data?.available ? {whatsapp_updates:whatsappConsent.enabled,whatsapp_phone:whatsappConsent.enabled ? whatsappConsent.phone : undefined} : {}),
       order_amount: total,
       coupon_code: appliedCoupon?.code,
       coupon_title: appliedCoupon?.title,
       coupon_discount_amount_admin: appliedCoupon?.discount,
       packages,
+      attribution: {
+        ...getFunnelAttributionContext(),
+        cart_session_id: getCartSessionId() ?? undefined,
+      },
     };
 
     placeOrderMutation.mutate(orderData, {
       onSuccess: (data) => {
         const orderId = data.order_master?.id ?? data.orders?.[0]?.order_id;
         if (!orderId) {
+          checkoutSubmitLockRef.current = false;
           return;
         }
 
-        // GA4: purchase (fires once before cart is cleared)
-        trackPurchase(
-          String(orderId),
-          items.map((i) => ({
-            item_id: String(i.product_id),
-            item_name: i.name,
-            item_variant: i.variant_label,
-            price: i.price,
-            quantity: i.quantity,
-          })),
-          total,
-          selectedCurrencyCode || 'TRY',
-          shippingAmount,
-          appliedCoupon?.code,
-        );
         trackFunnelEvent({
           event: "order_created",
           order_id: Number(orderId),
@@ -523,12 +681,16 @@ export function CheckoutClient({ translations: t }: Props) {
             onSuccess: (session) => {
               const checkoutUrl = session?.data?.checkout_url;
               if (!checkoutUrl) {
+                checkoutSubmitLockRef.current = false;
                 return;
               }
 
               setIsRedirecting(true);
               clearCart();
               window.location.href = checkoutUrl;
+            },
+            onError: () => {
+              checkoutSubmitLockRef.current = false;
             },
           });
           return;
@@ -539,12 +701,16 @@ export function CheckoutClient({ translations: t }: Props) {
             onSuccess: (session) => {
               const iframeUrl = (session?.data as any)?.iframe_url;
               if (!iframeUrl) {
+                checkoutSubmitLockRef.current = false;
                 return;
               }
 
               setIsRedirecting(true);
               clearCart();
               window.location.href = iframeUrl;
+            },
+            onError: () => {
+              checkoutSubmitLockRef.current = false;
             },
           });
           return;
@@ -553,11 +719,32 @@ export function CheckoutClient({ translations: t }: Props) {
         clearCart();
         router.push(`/${locale}/siparis-basarili?order=${orderId}`);
       },
+      onError: () => {
+        checkoutSubmitLockRef.current = false;
+      },
     });
   };
 
   return (
     <div className="container mx-auto px-4 py-8">
+      {/* Odeme durduruldu uyarisi — native alert() yerine site temasinda */}
+      <AlertDialog
+        open={notice !== null}
+        onOpenChange={(open) => !open && setNotice(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{notice?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{notice?.message}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setNotice(null)}>
+              Tamam
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Breadcrumb */}
       <nav className="mb-6 text-sm text-muted-foreground">
         <Link href={ROUTES.HOME} className="hover:text-foreground">
@@ -575,8 +762,7 @@ export function CheckoutClient({ translations: t }: Props) {
 
       {placeOrderMutation.isError && (
         <div className="mb-6 rounded-md bg-destructive/10 p-4 text-sm text-destructive">
-          {(placeOrderMutation.error as any)?.response?.data?.message ||
-            t.error}
+          {orderApiError(placeOrderMutation.error, t.error)}
         </div>
       )}
       {createIyzicoSessionMutation.isError && (
@@ -720,6 +906,8 @@ export function CheckoutClient({ translations: t }: Props) {
                     <Label>{t.address_email}</Label>
                     <Input
                       type="email"
+                      inputMode="email"
+                      autoComplete="email"
                       value={addressForm.email}
                       onChange={(e) =>
                         setAddressForm({ ...addressForm, email: e.target.value })
@@ -730,6 +918,8 @@ export function CheckoutClient({ translations: t }: Props) {
                     <Label>{t.address_phone}</Label>
                     <Input
                       type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
                       value={addressForm.contact_number}
                       onChange={(e) =>
                         setAddressForm({
@@ -837,6 +1027,9 @@ export function CheckoutClient({ translations: t }: Props) {
                     <Label>{t.address_postal}</Label>
                     <Input
                       value={addressForm.postal_code}
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      maxLength={32}
                       onChange={(e) =>
                         setAddressForm({
                           ...addressForm,
@@ -1068,6 +1261,8 @@ export function CheckoutClient({ translations: t }: Props) {
                 </div>
               </div>
 
+              {whatsappAvailability.data?.available && <WhatsappCheckoutConsent enabled={whatsappConsent.enabled} phone={whatsappConsent.phone} onChange={(enabled,phone)=>setWhatsappConsent({enabled,phone})} />}
+
               <Button
                 className="mt-6 w-full"
                 size="lg"
@@ -1077,6 +1272,7 @@ export function CheckoutClient({ translations: t }: Props) {
                   createIyzicoSessionMutation.isPending ||
                   createPaytrSessionMutation.isPending ||
                   !paymentMethod ||
+                  (whatsappConsent.enabled && !whatsappConsent.phone.trim()) ||
                   (!selectedAddressId && paymentMethod !== "takeaway") ||
                   selectedAddressMissingLocation ||
                   (paymentMethod === "wallet" && (walletData?.wallets?.total_balance ?? 0) < total)
@@ -1093,6 +1289,24 @@ export function CheckoutClient({ translations: t }: Props) {
                   t.place_order
                 )}
               </Button>
+
+              <div className="mt-4 grid gap-2 text-xs text-muted-foreground">
+                <p className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                  Ödeme bilgileriniz güvenli ödeme kuruluşu üzerinden işlenir.
+                </p>
+                <p className="flex items-center gap-2">
+                  <Truck className="h-4 w-4 shrink-0 text-primary" />
+                  Kargo ücreti ve sipariş toplamı ödeme öncesinde yukarıda gösterilir.
+                </p>
+                <p className="flex items-center gap-2">
+                  <RotateCcw className="h-4 w-4 shrink-0 text-primary" />
+                  İade ve değişim koşullarını inceleyebilirsiniz.
+                  <Link href="/iade-degisim" className="font-medium text-primary underline">
+                    Koşullar
+                  </Link>
+                </p>
+              </div>
             </div>
           </div>
         </div>

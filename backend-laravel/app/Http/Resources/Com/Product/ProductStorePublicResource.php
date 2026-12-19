@@ -34,10 +34,9 @@ class ProductStorePublicResource extends JsonResource
             // Urun detay sayfasi bu iki alani hic kullanmiyordu ama degerler
             // her urun sayfasinin HTML kaynagina dusuyordu; Tanitio SEO
             // katalogu bunu "Acik e-posta adresi 2 (spam botlari toplar)"
-            // olarak raporladi ve saticinin sahsi adresi (engineserplus@...)
-            // ile vergi numarasi herkese acik hale geliyordu. Saticinin
-            // iletisim bilgisi magaza sayfasinda kendi endpoint'inden
-            // sunulmaya devam ediyor.
+            // olarak raporladi ve saticinin sahsi adresi ile vergi
+            // numarasi herkese acik hale geliyordu. Satici iletisimi
+            // magaza sayfasinda kendi endpoint'inden sunulmaya devam ediyor.
             "logo" => ImageModifier::generateImageUrl($this->logo),
             "banner" => ImageModifier::generateImageUrl($this->banner),
             "address" => $this->address,

@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderActivity;
 use App\Models\OrderDeliveryHistory;
 use App\Models\ReturnShipment;
+use App\Services\Loyalty\LoyaltyService;
 use App\Services\Order\OrderManageNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +26,8 @@ use Modules\Wallet\app\Models\WalletTransaction;
 class GdeliverWebhookController extends Controller
 {
     public function __construct(
-        private OrderManageNotificationService $notificationService
+        private OrderManageNotificationService $notificationService,
+        private LoyaltyService $loyaltyService
     ) {}
 
     /**
@@ -106,7 +108,10 @@ class GdeliverWebhookController extends Controller
             'full_payload'         => $payload,
         ];
         $updateData['raw_response'] = $rawResponse;
-        $cargoShipment->update($updateData);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($cargoShipment, $updateData) {
+            $cargoShipment->update($updateData);
+            app(\App\Services\Whatsapp\WhatsappEventService::class)->shipment($cargoShipment);
+        });
 
         Log::channel('geliver_webhook')->info('CargoShipment updated', [
             'cargo_shipment_id' => $cargoShipment->id,
@@ -324,7 +329,22 @@ class GdeliverWebhookController extends Controller
      */
     private function handleDelivered(Order $order, CargoShipment $cargoShipment): void
     {
-        DB::transaction(function () use ($order) {
+        $processed = DB::transaction(function () use (&$order) {
+            // Admin/kurye ayni anda teslimata basmis olabilir. Siparis satiri
+            // tum finansal yan etkiler bitene kadar kilitli kalir; kilidi alan
+            // ikinci yol guncel durumu gorup hicbir sey yazmadan cikar.
+            $lockedOrder = Order::with(['orderMaster.customer', 'store', 'deliveryman', 'orderAddress'])
+                ->lockForUpdate()
+                ->find($order->id);
+
+            if (! $lockedOrder
+                || $lockedOrder->status === 'delivered'
+                || $lockedOrder->delivery_completed_at !== null) {
+                return false;
+            }
+
+            $order = $lockedOrder;
+
             $deliveryHistory = OrderDeliveryHistory::where('order_id', $order->id)
                 ->where('status', 'accepted')
                 ->whereNotIn('order_id', function ($query) {
@@ -404,7 +424,27 @@ class GdeliverWebhookController extends Controller
                 'activity_value' => 'delivered',
                 'reference'      => 'geliver_webhook',
             ]);
-        });
+
+            return true;
+        }, 5);
+
+        if (! $processed) {
+            Log::channel('geliver_webhook')->info('Delivery already finalized; duplicate webhook skipped', [
+                'order_id' => $order->id,
+                'shipment_id' => $cargoShipment->id,
+            ]);
+            return;
+        }
+
+        // Sadakat puani (transaction disinda; puan yazilamamasi teslimati bozmasin)
+        try {
+            $this->loyaltyService->awardForDeliveredOrder($order);
+        } catch (\Throwable $e) {
+            Log::channel('geliver_webhook')->error('Sadakat puani yazilamadi', [
+                'order_id' => $order->id,
+                'error'    => $e->getMessage(),
+            ]);
+        }
 
         // Bildirimler (transaction dışında)
         try {

@@ -4,15 +4,203 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
-## 🔐 Admin Google girişi — TAMAMLANDI (2026-08-22)
+## Yönetim paneli
 
-- [X] Admin giriş ekranına Google ile giriş eklendi.
-- [X] Yalnız `sportoonlinecom@gmail.com` ve `engineserplus@gmail.com` whitelist'e alındı.
-- [X] İki Google kimliği mevcut `admin@sportoonline.com` sistem adminine eşlendi.
-- [X] Engin Eser'in seller ve customer hesapları değiştirilmeden korundu.
-- [X] Tek kullanımlık OAuth state + 60 saniyelik exchange code ile token'ın URL'ye yazılması engellendi.
-- [X] Whitelist unit testi, admin-panel lint ve production build tamamlandı.
-- [X] PR: <https://github.com/Orhanguezel/quickecommerce/pull/7>
+- [X] 2026-12-07 — Sol menü kaydırma çubuğu Chrome'da 2 pikselden 14 piksele çıkarıldı. Koyu mavi kanal ve açık mavi tutamaç canlı panelde göründü ve fareyle tutup yukarı çekme doğrulandı. Hikâye #3 geri okundu. [PR #70](https://github.com/Orhanguezel/quickecommerce/pull/70).
+
+## Asistan bağlantıları
+
+- [~] 2026-12-07 — Engin Eser'in ücretsiz ChatGPT oturumundan 19.42 civarında Sportoonline'a MCP çağrısı gelmedi. ChatGPT ve Claude istemci kaydı ile OAuth onay yönlendirmesi canlıda geçti. Panel rehberine plan koşulları ve Claude bağlantı adımları eklendi. Engin'in yeni sağlayıcı bağlantısında OAuth onayı ve ilk gerçek sohbet çağrısı bekleniyor. Hikâye #4 geri okundu. [PR #71](https://github.com/Orhanguezel/quickecommerce/pull/71).
+
+- [X] 2026-12-07 — Sportoonline Büyüme Günlüğü canlıda. Görevler, Hikâye ve bağlı görev sonuçları masaüstü ile mobil panelde doğrulandı. Hedefli Laravel migration'ı 46. grupta uygulandı. Engin Eser'e özel Yazılımcı notu aracı sunucuda hazır. Genel MCP yazma kapalı ve Engin'in mevcut 16 okuma kapsamı etkin. Yeni yazma kapsamının ChatGPT OAuth onayı bekleniyor. Canlı Hikâye #1 geri okundu. [PR #69](https://github.com/Orhanguezel/quickecommerce/pull/69).
+
+- [X] 2026-12-07 — Panelde 16 işlem alanını ve bağlantı bazındaki okuma durumunu gösteren yetki matrisi canlıda. Yazma kapalı. Gelecekte her yazma işlemi kendi aracı olarak kaydedilir ve mevcut panel yetkisi, mağaza sınırı ve OAuth onayıyla çalışır. Beş MCP testi, 1440 ve 390 piksel tarayıcı kontrolleri, canlı OAuth şeması ve Engin Eser'in 16 okuma kapsamı doğrulandı. [PR #68](https://github.com/Orhanguezel/quickecommerce/pull/68).
+
+- [X] 2026-12-03 — Paneldeki ChatGPT kurulum rehberine beş adım, dört referans görseli, Sportoonline form değerleri ve 10 KB altı PNG simgesi eklendi. Görseller yetkili rehber yanıtında sunuluyor. Masaüstü ve 390 px mobil panelde görseller, sunucu adresini kopyalama ve simge indirme doğrulandı. [PR #67](https://github.com/Orhanguezel/quickecommerce/pull/67).
+
+- [X] 2026-12-03 — ChatGPT ve Claude kurulum rehberi yönetici paneline taşındı. Eski halka açık adres panele yönleniyor ve ekran görüntüsü yalnız yetkili rehber yanıtında bulunuyor. Bağlantı kartındaki 16 okuma kapsamı onay kutularıyla düzenlenebiliyor. Kaldırılan kapsam hemen kapanıyor ve ilk kez eklenen kapsam bağlantı sahibinin OAuth onayını bekliyor. 49 PHPUnit testi geçti ve mevcut canlı MCP bağlantısı doğrulandı. [PR #66](https://github.com/Orhanguezel/quickecommerce/pull/66).
+
+- [X] 2026-12-03 — Yönetici MCP bağlantı onayı 3 kapsamdan 16 okuma kapsamına genişletildi. Canlı şemada 55 yeni yönetim sorgusu ve her iki etkin yöneticinin kapsam uygunluğu doğrulandı. Önceki bağlantılar genişletilmiş kapsam için yeniden onay verir. [PR #65](https://github.com/Orhanguezel/quickecommerce/pull/65).
+
+- [X] 2026-12-03 — Laravel/PHP MCP sunucusu, ChatGPT ve Claude OAuth kayıt/onay akışı, mağaza kapsamlı ürün, stok ve sipariş özeti araçları ve panelde bağlantı testi/iptali canlıya alındı. Herkese açık Türkçe rehber yayımlandı. İki sağlayıcı için canlı istemci kaydı ve onay sayfasına yönlendirme, ana uygulamadaki üç veri sorgusu ve yerel OAuth uçtan uca testi doğrulandı. [PR #64](https://github.com/Orhanguezel/quickecommerce/pull/64).
+
+## Terk edilen sepetler
+
+- [X] 2026-12-03 — Mağazadan çıkışta gösterilen %5 teklif kaldırıldı ve ortak AYRILMA5 kodu ödeme adımında kapatıldı. Üçüncü geri kazanım e-postası, uygun müşteriye 7 gün geçerli ve tek kullanımlık %5 kodu sunuyor. Panelde sipariş numarası, ödeme durumu ve detay bağlantısı görünüyor. Önceki 152 geri kazanım işaretinin 44'ü ödenmiş ve geçerli bir siparişle doğrulandı. Mağaza ve panel sürümleri canlıda, masaüstü ve 390 px mobil tarayıcı kontrolleri geçti. 52 PHPUnit testi geçti. Son kontrolde gönderime uygun sepet bulunmadı. [PR #56](https://github.com/Orhanguezel/quickecommerce/pull/56).
+
+## WhatsApp yapay zekâ asistanı
+
+- [X] 2026-12-03 — Ürün araması doğrulanmış ürün verisini sağlıyor ve WhatsApp mesajını OpenAI yazıyor. “Beni admine bağlama” ifadesi temsilci isteği olarak işlenmiyor. Önceki yanlış aktarım kaydı ürünü tekrar aramayı engellemiyor. Ekrandaki cümle canlı modelde Mecitefendi Biberiye Şampuanı bağlantısını döndürdü. [PR #61](https://github.com/Orhanguezel/quickecommerce/pull/61).
+
+- [X] 2026-12-03 — “Tekrar bakar mısın?” gibi devam mesajları aynı sohbetin son ürün sorusunu yeniden arıyor. Katalog öncesi ürün soruları da kullanılabiliyor. Otomatik destek yanıtı ürün aramasını durdurmuyor, temsilci isteği ve personelin devralması geçerli. Ekrandaki canlı konuşma kaydıyla yapılan kontrolde Mecitefendi Biberiye Şampuanı bağlantısı döndü. 49 PHPUnit testi geçti. [PR #60](https://github.com/Orhanguezel/quickecommerce/pull/60).
+
+- [X] 2026-12-03 — WhatsApp asistanı canlı mağaza aramasıyla satıştaki ürünleri, doğrudan ürün bağlantılarını ve sorulduğunda katalog fiyatını model çağrısı yapmadan gönderiyor. Aynı konuşmadaki kısa devam sorusu stoğu yeniden kontrol ediyor. Canlı biberiye şampuanı sorgusu ürünü ve 249,00 TL katalog fiyatını buldu. Ürün bağlantısı HTTP 200 ve 48 PHPUnit testi başarılı. [PR #59](https://github.com/Orhanguezel/quickecommerce/pull/59).
+
+- [X] 2026-12-03 — Otomatik WhatsApp yanıtlarından tekrar eden temsilci bağlantısı kaldırıldı. Asistan başlığı ve mesaj içindeki satır sonları düzeltildi. Temsilci isteğinde destek bağlantısı çalışıyor. Meta gönderim isteği örneği ve 45 PHPUnit testi geçti. Canlı WhatsApp bağlantısı ve yanıt işçileri doğrulandı. [PR #58](https://github.com/Orhanguezel/quickecommerce/pull/58).
+
+- [X] 2026-12-03 — WhatsApp Business başlığı otomatik yanıt durumunu gösteriyor. Yapay Zekâ sekmesinde ortak model, yanıt ayarları, talimatlar ve destek hattı görünüyor. Düzenleme bağlantıları Sohbet Merkezi’nin ilgili sekmelerini açıyor. Canlı ayarlar OpenAI ve `gpt-6-luna` olarak doğrulandı. Masaüstü ve 390 px mobil tarayıcı kontrolleri ile yetki kontrolü geçti. [PR #57](https://github.com/Orhanguezel/quickecommerce/pull/57).
+
+- [X] 2026-12-03 — Kayıtlı WhatsApp Business hattında yeni yazılı müşteri mesajları için mağaza asistanı açıldı. Asistan mevcut talimatları, 10 aktif bilgi bankası kaydını ve ilgili WhatsApp konuşmasını kullanır. Temsilciye aktarım ve personel önceliği doğrulandı. Canlı OpenAI yanıtı ile 45 PHPUnit testi geçti. Son kontrolde etkinleştirmeden sonra yeni canlı müşteri mesajı yoktu. [PR #55](https://github.com/Orhanguezel/quickecommerce/pull/55).
+
+## Ana sayfa WhatsApp Business düğmesi
+
+- [X] 2026-12-03 — Ana sayfanın sağ altına, kayıtlı WhatsApp Business hattı +90 232 332 06 90’ı açan düğme eklendi. Masaüstü ve 390 px mobil tarayıcıda bağlantı ile çerez ve kupon çubuğu boşlukları doğrulandı. [PR #54](https://github.com/Orhanguezel/quickecommerce/pull/54).
+
+## Sohbet Merkezi ve WhatsApp desteği
+
+- [X] 2026-12-03 — 48 yapay zekâ konuşması ve 208 mesaj incelendi. Sohbet Merkezi konuşma, arama, filtre ve mobil detay ekranıyla canlıya alındı. Mağaza sohbeti +90 555 090 70 70 numarasını WhatsApp’ta açıyor. Asistan üzerinden açılan #55 test talebinin Meta onaylı yönetici bildirimi, teslimat webhook’u ile doğrulandı. [PR #53](https://github.com/Orhanguezel/quickecommerce/pull/53).
+
+## Yapay zekâ sohbeti ve kullanım raporu
+
+- [X] 2026-12-03 — Sunplex’in OpenAI anahtarı Sportoonline’da şifreli kaydedildi. Mağaza sohbeti GPT‑6 Luna’ya bağlandı ve canlı sohbet yanıtı doğrulandı. Kullanım raporu Türkiye saatiyle günlük ve aylık çağrıları, tokenleri ve tahmini USD maliyetini ilk kayıt tarihinden itibaren gösterir. [PR #52](https://github.com/Orhanguezel/quickecommerce/pull/52).
+
+## Müşteri hesabı ve sipariş merkezi
+
+- [X] 2026-12-02 — Minimum çek eşiği 5.000 kullanılabilir puana (50 TL) çıkarıldı. Hesap, koşullar sayfası ve değerlendirme e-postası aynı sadakat ayarlarını kullanıyor. Ana sayfadaki eski kampanya rakamları ve Türkçe/İngilizce üst şerit metinleri güncellendi. 4.999 puan reddedildi, 5.000 puanın 50 TL çeke dönüştüğü izole PHPUnit testinde doğrulandı. [PR #50](https://github.com/Orhanguezel/quickecommerce/pull/50).
+
+- [X] 2026-12-02 — Değerlendirmelerim, Puanlarım ve Puan Programı Koşulları güncellendi. 1.000 puan 10 TL indirim çeki karşılığıdır. Kupon veya sepet kampanyası uygulanan siparişler alışveriş ve değerlendirme puanı kazandırmaz. Puan çeki için mevcut kampanya/kupon birleştirme kontrolü doğrulandı. Kampanya API’si ve koşullar sayfası canlıda doğrulandı. PHPUnit 43 test geçti. [PR #49](https://github.com/Orhanguezel/quickecommerce/pull/49).
+
+- [X] 2026-12-02 — Mevcut üst menüye paket ikonlu Siparişlerim bağlantısı eklendi. Arama geçmişi satır görünümünde, tekil silme ve klavye seçimiyle çalışıyor. Canlı mağaza ve 390 px mobil giriş yönlendirmesi doğrulandı. [PR #48](https://github.com/Orhanguezel/quickecommerce/pull/48).
+
+- [X] 2026-12-02 — Siparişlerim ve Sipariş Detayı masaüstü ve mobil düzenleriyle canlıda. Sipariş arama, filtreleme, yeniden satın alma, ürün desteği, kargo, iade, hediye makbuzu, fatura, ürün ve satıcı değerlendirmesi hesapta. WhatsApp bağlantısı oturumdan sonra ilgili siparişin yorum bölümünü açıyor. Örnek bağlantı HTTP 200 ve oturumsuz sipariş API’si HTTP 401. PHPUnit 39 test geçti. [PR #47](https://github.com/Orhanguezel/quickecommerce/pull/47).
+- [~] Değerlendirme düğmeli teslimat şablonunun Meta başvurusu ve pilot teslimat doğrulaması bekliyor. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
+
+## WhatsApp Business müşteri bildirimleri — 2026-11-08
+
+- [X] 2026-12-03 — Sportoonline WhatsApp işletme profilinin fotoğrafı sitedeki güncel yeşil “S” favicon’uyla değiştirildi. Meta profil kaydı ve WhatsApp’ın herkese açık paylaşım bağlantısı aynı yeni 640 × 640 görseli döndürdü. [PR #63](https://github.com/Orhanguezel/quickecommerce/pull/63).
+
+- [X] 2026-12-03 — Beş görselli WhatsApp sipariş şablonunun başlığı Sportoonline sitesinin güncel logosu ve favicon’uyla değiştirildi. Canlı görsel, masaüstü ve 390 px mobil panel önizlemesi, Meta onay durumları ve 45 WhatsApp testi doğrulandı. [PR #63](https://github.com/Orhanguezel/quickecommerce/pull/63).
+
+- [X] 2026-12-03 — Ödeme onayı canlıda Meta’nın onaylı Türkçe Utility şablonuna (`sportoonline_payment_confirmed_v2`) bağlandı. Paneldeki “Ödeme onayı · Onaylı” durumu ve örnek siparişin pilot önizlemesi doğrulandı. 45 WhatsApp testi ve 225 doğrulama geçti. [PR #62](https://github.com/Orhanguezel/quickecommerce/pull/62).
+
+- [X] 2026-12-02 — Kapıda ödeme, kargo, teslimat, iptal ve iade bildirimleri Meta’daki beş onaylı Türkçe şablona uyarlandı. Başlık görseli ve eski sipariş bağlantısı canlıda açıldı. Meta eşitlemesi, beş pilot önizlemesi ve 45 PHPUnit testi geçti. [PR #51](https://github.com/Orhanguezel/quickecommerce/pull/51).
+- [~] Gerçek pilot teslimatı ve otomatik olay seçimi bekliyor. Ödeme onayı ile destek takibi için Meta şablonları eksik.
+
+- [X] 2026-12-02 — Teslimat mesajının değerlendirme sayfası ve Şablonlar sekmesindeki Meta düğme ayarları canlıda. Örnek sayfa HTTP 200, mobil giriş bağlantısı siparişe dönüş adresini koruyor. WhatsApp gönderim bileşenleri taklit edilen Meta API ile doğrulandı. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
+- [~] Değerlendirme düğmeli teslimat şablonu için [örnek bağlantı](https://sportoonline.com/tr/degerlendir/ornek) hazır. Meta başvurusu, eşitleme ve pilot teslimat doğrulaması bekliyor. [PR #46](https://github.com/Orhanguezel/quickecommerce/pull/46).
+
+- [X] 2026-12-02 — Ayarlar ve Şablonlar canlıda doğrulandı. Canlı API 7 taslak, 1 Meta onaylı şablon ve 1 kayıtlı pilot alıcı döndürdü. Ödeme onayı için gerçek şablon metniyle pilot önizleme üretildi. [PR #45](https://github.com/Orhanguezel/quickecommerce/pull/45).
+
+- [X] 2026-12-02 — OSGB Kokpit örneğiyle Sportoonline WhatsApp gelen kutusu konuşma bazlı yenilendi ve canlıya alındı. Canlı API 2 konuşma ve 13 mesaj döndürdü. Arama, okunmamış filtreleri, dosya açıklaması ve 24 saatlik yanıt akışı masaüstü ve mobilde örnek verilerle doğrulandı. [PR #44](https://github.com/Orhanguezel/quickecommerce/pull/44).
+- [~] Kapalı pencerede destek şablonunun canlı gönderimi için Meta onayı ve eşitleme gerekiyor. [PR #44](https://github.com/Orhanguezel/quickecommerce/pull/44).
+
+- [X] WhatsApp paneline yeşil vurgu, açık ve koyu sohbet renkleri ve mesaj yönüne göre ayrışan balonlar eklendi. Canlı masaüstü ve mobil doğrulandı. [PR #42](https://github.com/Orhanguezel/quickecommerce/pull/42).
+
+- [X] WhatsApp paneli Sportoonline temasıyla Mesajlar, Şablonlar, Ayarlar ve Kullanım Rehberi sekmelerine ayrıldı. Şablon taslakları sabit değişkenlerle düzenlenip kaydediliyor. [PR #41](https://github.com/Orhanguezel/quickecommerce/pull/41).
+
+- [X] WhatsApp yönetim sayfasına gelen/gönderilen filtreleri, konuşma geçmişi ve manuel yanıt eklendi. Canlı panelde masaüstü ve 390 px mobil doğrulandı. [PR #40](https://github.com/Orhanguezel/quickecommerce/pull/40).
+
+- [X] WhatsApp webhook gönderen numaraları ülke koduyla doğrulanıyor. Almanya ve Türkiye testleri geçti. Yeni Almanya test mesajı canlıda Mesajlar kaydına işlendi. [PR #39](https://github.com/Orhanguezel/quickecommerce/pull/39).
+
+- [X] Yönetici erişim düzeltmesi: Engin Eser (ID 1, Super Admin) için eksik WhatsApp izinleri `whatsapp:grant 1` ile verildi. Canlı API önce 403, sonra 200; Engin oturumuyla hesap formu görünür, yetki hatası yok, konsol 0 error. Geçici doğrulama tokenı iptal edildi. Salt okunur hesabın izinleri değiştirilmedi.
+
+- [X] Kullanıcı düzeltmesi: rehber ayrı `/admin/system-management/whatsapp/rehber` sayfasına taşındı. Yönetim / Kullanım Rehberi sekmeleri, karşılıklı geçiş, doğrudan yenileme ve 390px mobil görünüm canlıda doğrulandı. Yönetim sayfasında rehber/uzun kurulum listesi yok. PR #35.
+
+- [X] Panel içi yönetici rehberi canlı: yedi açılır bölüm, altı şablon taslağı, Meta/panel iş ayrımı, pilot ve sorun giderme. Yetkili oturum, açılır bölüm ve 390px mobil kontrolü geçti. PR: https://github.com/Orhanguezel/quickecommerce/pull/35
+
+- [X] OSGB mimarisi referansıyla ayrı numara/WABA için Laravel ve Next.js uygulaması eklendi.
+- [X] 29 hedefli test / 81 doğrulama, izole MySQL eşzamanlılık testi ve iki frontend build geçti.
+- [X] Canlı sürüm farklarını koruyan entegrasyon patch'i ve yayın/geri dönüş talimatı hazırlandı.
+- [X] Canlı WhatsApp migration, backend/API, iki PM2 worker ve scheduler kuruldu; panel aktivasyonu için seçilen yönetici yetkilendirildi.
+- [X] Canlı panelde Sistem Araçları → WhatsApp Business, gerçek yetkili oturum, boş form engeli ve 390px mobil kontrolü geçti.
+- [~] [Ayrıntılı checklist](docs/WHATSAPP-BUSINESS-ENTEGRASYON-CHECKLIST.md) ve [uygulama kanıtları](docs/WHATSAPP-UYGULAMA-VE-YAYIN.md).
+- [ ] Yeni numara henüz alınmadı: Meta bağlantısı/şablon onayı, pilot alıcı ve gerçek teslim kabulü bekliyor.
+- [ ] Genel müşteri lint ve genel PHPUnit mevcut hataları ayrı kayıtta; tamamı geçti denmedi.
+- Uygulama PR: https://github.com/Orhanguezel/quickecommerce/pull/34 (araştırma PR: https://github.com/Orhanguezel/quickecommerce/pull/33).
+
+## 🆕 Satış Büyütme + Ana Sayfa Vitrini — UYGULAMA ÇEKLİSTİ (2026-08-13)
+
+### A. “Öne Çıkan Ürünler” gerçek Sportoonline vitrini
+
+- [X] Canlı bölüm denetlendi: spor ürünü yerine 3 GZL Teknoloji hizmeti gösterdiği tespit edildi.
+- [X] Satıcıların `is_featured` tercihi ile ana sayfa vitrini birbirinden ayrıldı.
+- [X] Ürünlere tekil ve sıralı `homepage_featured_rank` alanı eklendi.
+- [X] `/featured-products` yalnız ana sayfa için sıralanmış vitrin ürünlerini döndürecek şekilde düzeltildi.
+- [X] `commerce:curate-homepage-featured` komutu eklendi; 6–20 ürün ve manuel sıra destekleniyor.
+- [X] Kalite kapısı eklendi: onaylı ürün, aktif satıcı, geçerli fiyat, stok, görsel, en az 180 karakter açıklama.
+- [X] Tedarikçi ürünlerinde son stok senkronu 36 saatten eskiyse vitrine alma engellendi.
+- [X] Admin ticari hazırlık ekranına ana sayfa vitrin ürün sayısı eklendi.
+- [X] 10 spor odaklı ürün canlıya sıralı alındı; mobil/masaüstü render ve ürün çeşitliliği görsel QA ile doğrulandı.
+- [ ] Vitrin ürünleri için haftalık CTR → sepete ekleme → satış raporu ve düşük performanslı ürün rotasyonu.
+
+### B. Ölçüm ve dönüşüm doğruluğu
+
+- [X] İlk canlı baz ölçüm alındı: 30 günde 1.114 ziyaretçi, 86 sepete ekleme, 42 checkout, 9 ödeme, 7 net satış.
+- [X] Stok doğrulama ve yapay zekâ ödeme cevapları düzeltildi.
+- [X] Yeni ödeme eventlerinde sipariş bazlı `dedupe_key` altyapısı eklendi.
+- [ ] Geçmiş mükerrer `payment_success` kayıtlarını rapordan tekilleştir.
+- [ ] Dahili Sportoonline referrer’larını edinim kanalından çıkar; first/last-touch alanlarını ayrı raporla.
+- [ ] Iyzico ↔ sipariş ↔ funnel günlük otomatik mutabakat alarmı.
+- [ ] Checkout terk nedenleri: stok, form validasyonu, Iyzico red/3DS, kullanıcı çıkışı şeklinde ölçülsün.
+
+### C. Arama ve ürün bulunabilirliği
+
+- [X] Sıfır sonuç baz ölçümü alındı: 153 aramanın 75’i (`%49`) sonuçsuz.
+- [ ] Türkçe `I/İ/ı/i`, aksan ve boşluk normalizasyonu.
+- [ ] Yazım toleransı, marka/SKU/kategori ve eş anlamlı arama.
+- [ ] “Sonuç yok” ekranında yakın ürün ve kategori önerileri.
+- [ ] Günlük sıfır-sonuç kuyruğu; tekrar eden sorgularda admin alarmı.
+- [ ] Hedef: sıfır sonuç oranı `%15` altı, aramadan ürün tıklaması `%25+`.
+
+### D. Katalog kalite kapısı
+
+- [X] Baz ölçüm: 4.541 kısa açıklama, 12.838 eksik meta açıklama, 12.892 eksik marka, 290 mükerrer ad grubu.
+- [X] `catalog_quality_score`, hero katalog ve reklam uygunluk altyapısı eklendi.
+- [ ] İlk 500–1.000 satılabilir çekirdek ürünü seç ve yalnız bunları reklam/feed büyümesine aç.
+- [ ] Öncelikli çekirdek ürünlerde marka, meta, özgün açıklama, yerel görsel, teslimat ve iade alanlarını tamamla.
+- [ ] 64 görselsiz ve 238 uzak görselli ürünü düzelt veya satıştan kaldır.
+- [ ] İlk hedef: 50 doğrulanmış alışveriş yorumu.
+
+### E. Stok ve tedarikçi güvenilirliği
+
+- [X] Eski kök JSON yerine en güncel tedarikçi çıktısını kullanan sync düzeltildi.
+- [X] 3.734 stok sapması canlıda düzeltildi.
+- [ ] Protein7, Compex, ProteinAVM ve Eprotein ana cron hatalarını kapat.
+- [ ] Dropick ve Speedwa bayat verisini yenile veya mağazaları geçici satıştan kaldır.
+- [ ] Ana cron başarısızlığını gün içi başarılı stok koşularının maskelemesini engelle.
+- [ ] Kritik kaynak boş çıktı verdiğinde vitrin/feed/satış otomatik karantinaya alınsın.
+
+### F. Terk edilmiş sepet ve güven
+
+- [X] Baz ölçüm: 81 terk edilmiş sepet, 15 hatırlatma, 8 geri kazanım.
+- [ ] İzinli müşterilerde hatırlatma kapsaması `%70+` seviyesine çıkarılsın.
+- [ ] 1 saat / 24 saat akışı; stok ve ödeme hatasına özel mesajlar.
+- [ ] Ürün ve checkout’ta teslimat tarihi, iade güvencesi ve doğrulanmış satıcı bilgisi güçlendirilsin.
+
+### G. Güvenli release düzeni
+
+- [ ] Yerel 82 değiştirilmiş + 32 yeni dosyayı görev bazlı temiz branch/commit’lere ayır.
+- [ ] Canlı 109 değiştirilmiş + 35 yeni dosyayı denetle; kaynak dışı değişiklikleri release manifestine bağla.
+- [ ] Tekrarlanabilir build artifact, release etiketi, health check ve otomatik rollback kur.
+- [ ] Canlı sunucuda doğrudan dosya düzenleme yerine kontrollü deploy zorunlu olsun.
+
+## 🆕 Search Console Coverage + ürün SEO kalite kapısı — KOD TAMAM / CANLI BEKLİYOR (2026-07-27)
+
+- [X] Coverage ZIP analiz edildi: 3.157 indekslenmeyen URL; 2.058 crawl-not-indexed,
+  664 adet 404, 363 canonical alternatif.
+- [X] Kritik sitemap hatası bulundu: 10.458 public üründen yalnız ilk 100’ü
+  sitemap’e giriyordu (`per_page` backend’de 100 cap).
+- [X] Hafif `/api/v1/sitemap/products` endpoint’i + tam ürün sitemap kaynağı eklendi.
+- [X] Çevirisiz `/en/urun/...` kopyaları sitemap’ten çıkarıldı ve Türkçe
+  canonical’a kalıcı redirect eklendi.
+- [X] Sahte günlük `lastmod` kaldırıldı; gerçek `updated_at` kullanılıyor.
+- [X] 79 canlı slug/ad uyuşmazlığı dry-run ile bulundu.
+- [X] `product_slug_redirects` migration’ı + redirect korumalı slug düzeltmesi eklendi.
+- [X] `scrapers:validate-products` ve import kalite kapısı eklendi.
+- [X] `products:seo-audit` CSV rapor komutu eklendi.
+- [X] `scrapers/health.sh` eski kök JSON yerine kök + `data/source-products`
+  içindeki en yeni çıktıyı raporlayacak şekilde düzeltildi.
+- [X] Scraper SEO checklist:
+  [`docs/SCRAPER_PRODUCT_SEO_CHECKLIST.md`](docs/SCRAPER_PRODUCT_SEO_CHECKLIST.md)
+- [X] Denetim raporu:
+  [`docs/reports/SEO_COVERAGE_AUDIT_2026-07-27.md`](docs/reports/SEO_COVERAGE_AUDIT_2026-07-27.md)
+- [ ] Migration + backend/frontend deploy.
+- [ ] Canlı `products:seo-audit` tam CSV üretimi.
+- [ ] Redirect korumalı 79 slug düzeltmesini uygula.
+- [ ] Search Console’dan 664 adet 404 için URL örnek CSV’sini ayrıca indir ve
+  geçmiş alias’ları redirect tablosuna ekle.
+- [ ] EYB/Ceysport/Speedwa/Provitanya açıklama + görsel backfill.
+- [ ] Sitemap’i Search Console’a yeniden gönder; 7/28 gün doğrulama.
 
 ## 🆕 Search backend dinamik + yeni taxonomy attributes — ÇEKLİST (2026-05-25)
 
@@ -673,6 +861,7 @@ Sporcu besinleri ve ml/gr içerikli ürünler için weight filter — scraper up
     Next.js route cache, React lazy load, kategori list API'sinin yanıt süresi.
   - Olası fix: kategori meta'yı SSG/ISR ile cache, client navigation prefetch.
   - **Codex 2026-05-24:** header kategori/menu linklerine explicit `prefetch` eklendi; kategori API sorgusu aggregate join + 10 dk backend cache ile hızlandırıldı. Canlı ölçüm: sıcak `product-category/list` **262-315ms**.
+  - **Codex 2026-08-13 CANLI:** frontend kategori limiti 500 → 1000; kategori filtreleri tüm derinliklerde descendant-aware; mobil drawer gerçek kategori ağacına geçirildi. 75 yanlış root kanonik spor ağacına bağlandı, 14 `&gt;` adı temizlendi, duplicate `kadin-giyim` pasife alındı. Root sayısı 147 → 72. Kategori cache HIT TTFB **0.238 sn**; `/tr/kategori/spor-beslenmesi` API/UI toplamı **2.940** olarak eşitlendi. Canlı doğrudan deploy edildi (PR yok).
 
 - [X] **13. Tüm Ürünler section: kategori rotation random** (AGENTS.md Görev 8)
   - "Tüm ürünler" listesinde her sayfa yüklemesinde **farklı kategoriyle başla**
@@ -683,9 +872,53 @@ Sporcu besinleri ve ml/gr içerikli ürünler için weight filter — scraper up
 
 ## 🧹 Kapanmayan Teknik Borç
 
+- [X] **Arama + katalog güvenlik paketi canlı (Codex 2026-08-13).**
+  - 14.996 ürün Türkçe karakterlerden bağımsız `search_text` alanına yeniden indekslendi; `dambil/dumbbell/dumbell`, `kreatin/creatine`, `nutrent/nutrend` gibi sorgular eşleniyor.
+  - Sıfır sonuç ekranı mobil/masaüstünde popüler ürün öneriyor; tekrar eden boş aramalar günlük olarak birincil site yöneticisi Engin Eser'e raporlanıyor, Orhan Güzel'e yönlendirilmiyor.
+  - Canlı smoke: `dumbell` 50 sonuç, `koşu bandı` ve `kosu bandi` 9 sonuç, `kreatin` ve `creatine` 122 sonuç.
+  - 6.410 düşük kaliteli kayıt vitrin/reklam kalite kapısından geçirildi; mevcut 10 ana sayfa vitrini etkilenmedi.
+
+- [~] **Scraper fail-closed ve üç kaynak kurtarma (Codex 2026-08-13).**
+  - Bayat kaynak stokları otomatik sıfırlanıyor; pasif/soft-delete kaynakların tarihsel varyant stoğunu yanlışlıkla karantinaya alma açığı dry-run'da yakalanıp giderildi.
+  - Compex düzeldi: 163 ürün, 138 stokta; 160 mapping güncellendi ve kaynak yeniden açıldı.
+  - ProteinAVM ve eProtein tam taraması canlı arka planda devam ediyor; tamamlanana kadar eski 774 stok kaydı satışa kapalı kalıyor.
+  - Kök neden: tarayıcı servisinde `network_idle=true` analitik/socket istekleri nedeniyle sahte 500 üretiyordu. `false` + üç deneme/backoff yapıldı.
+  - Protein7 ve Swan pasif/soft-delete mağaza oldukları için gereksiz günlük cron'dan çıkarıldı; fail-closed stok okuyan Herbinatura yeniden günlük zincire alındı.
+
+- [X] **Ödeme ve sepet işletme denetimi canlı (Codex 2026-08-13).**
+  - Son 30 gün: 7 ücretli sipariş; eksik işlem referansı, mükerrer referans, sıfır tutar ve paket/tutar uyuşmazlığı 0.
+  - Iyzico/stok/session/runtime ödeme başarısızlıkları sunucu funnel'ına neden koduyla yazılıyor.
+  - Son 30 gün terk sepet kapsamı: 66 e-posta eksik, 14 pazarlama izni yok, 1 misafir kimliği yok; izinsiz müşteriye otomatik mesaj gönderilmiyor.
+  - 73 ürün canlı çekirdek/kahraman katalog seçildi. Piyasa fiyat verisi olmadığı için reklam uygunluğu güvenli biçimde 0 bırakıldı.
+
+- [~] **Büyüme ve dönüşüm raporu — kodlanabilir altyapı tamamlandı (2026-08-13)**
+  - Sipariş atribüsyonu, test satış izolasyonu, doğrulanmış/dedupe purchase, cihaz funnel'ı ve ölçüm sağlık raporu eklendi.
+  - Kahraman katalog, katalog/mağaza kalite skoru, piyasa fiyat endeksi, reklam uygunluk kapısı ve admin ticaret panosu eklendi.
+  - Public response cache + invalidation, store eager-load kaldırma ve flash ürün sellability filtresi eklendi.
+  - Kargo SLA/admin alarmı, ödeme mutabakat alarmı, güvenli terk sepet A/B/frequency-cap ve yenileme e-postası eklendi.
+  - Test müşteri/cüzdan işlemi exact-email + dry-run komutuyla güvenli hale getirildi; canlı finansal veri otomatik değiştirilmedi.
+  - Test: PHP Unit 10/10, iki Next.js production build, TypeScript, migration `--pretend`, Playwright desktop/mobile render geçti.
+  - **Codex 2026-08-13 CANLI:** iki migration batch #32 olarak yedek + `--pretend` sonrası uygulandı; migration ve kategoriye bağlı backend/frontend kodu canlıya alındı. DB yedeği 11.07 MB ve kategori geri dönüş yedeği `storage/app/category-taxonomy-backups/category-taxonomy-20260813-175533.json`.
+  - **Kalan:** piyasa fiyat CSV'si, test hesap e-postası ve reklam/operasyon kararları.
+  - Ayrıntılı teslim ve canlı kapı: `docs/Sportoonline_90_Gunluk_Detayli_Checklist_2026-08-13.md`.
+
 - [X] Checkout harita akışı: Places hatasını sessiz yutuyor + city/district zorunlu değil (D adımı). → Codex: UI uyarı + city/district zorunluluk + backend 422 eklendi.
 - [X] admin-POS / seller / seller-POS fatura+detay bileşenlerinde adres hâlâ eski dağınık formatta. → Codex: ortak tek satır adres formatı uygulandı.
 - [X] `InvoiceResource.php:23` `round(null)` DEPRECATED notice. → Codex: nullable tutarlar güvenli round edildi.
+- [X] **Stok iadesi fail-open açığı kapatıldı (Codex 2026-08-13 CANLI).**
+  - Denetimde checkout + ödeme + 30 dk post-order kontrol zincirinin çalıştığı,
+    ancak `timeout/no_signal` sonucunun satışa izin verdiği doğrulandı. Compex
+    order #192 ürünü kaynakta doğrulanamadan geçmiş ve sonradan stok 0 olmuştu.
+  - `CheckoutStockVerifier` artık kaynak mapping'i olan üründe stok sinyali
+    kesin değilse `ok=false` döndürüyor; frontend, Iyzico ödeme başlatma ve admin
+    approval altyapı hatasında da fail-closed. Canlı test: Compex product #4694
+    `no_signal → bloke`, Ceysport product #6216 `in_stock → geçti`.
+- [X] **Her scraper için zorunlu kategori sözlüğü (Codex 2026-08-13 CANLI).**
+  - `ScraperSourceRegistry` içindeki 31/31 kaynak `source_category_mappings.php`
+    ile kanonik kategoriye bağlandı. Registry dışı/politikasız kaynak importu
+    başlamadan duruyor; scraper metninden yeni kategori/root oluşturma kaldırıldı.
+  - Compex 163 ürün dry-run: 8 kaynak etiketi `Fitness & Egzersiz` / `Fizik
+    Tedavi` dallarına eşlendi; root sayısı **72 → 72**, yeni kategori yok.
 - [X] `.gitignore` + `CLAUDE.md` (mail log hatırlatması) commit (commit 6069eda8).
 
 > **2026-05-23 22:55 UTC — Tüm teknik borç ve Codex 4 görevi CANLI DEPLOY:**
@@ -712,3 +945,7 @@ Sporcu besinleri ve ml/gr içerikli ürünler için weight filter — scraper up
   insert'i `notifiable_id` null patlamış. **Düzeltildi**:
   `OrderManageNotificationService::notifyStore` artık `store?->seller?->id`
   null ise bildirim oluşturmuyor. SMTP/mail gönderimi sağlıklı.
+
+## Blog yazarı profilleri ve eşleştirme (Codex 2026-10-03)
+
+- [~] Ürün yazarı kaydını blog yazısına `author_id` ile bağlama, mevcut Engin Eser atfını migration ile taşıma, yazar menüsünü Blog > Blogs altına alma ve profil/sosyal alanlarını ekleme. Kod ve SQLite migration testi hazır; PR: eklenecek. Canlı migration, deploy ve tarayıcı kabulü henüz yapılmadı.

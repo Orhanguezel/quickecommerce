@@ -22,13 +22,14 @@ type ToggleState = {
   claude_enable_disable: string;
 };
 
-const OpenAISettingsForm = ({ data }: any) => {
+const OpenAISettingsForm = () => {
   const t = useTranslations();
+  const management = useTranslations("openai_management");
   const pathname = usePathname();
   const locale = pathname.split('/')[1];
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
 
-  const { watch, control, register, setValue, handleSubmit } = useForm<OpenAISettingsFormData>({
+  const { control, register, setValue, handleSubmit } = useForm<OpenAISettingsFormData>({
     resolver: zodResolver(openAISettingsSchema),
   });
 
@@ -38,6 +39,7 @@ const OpenAISettingsForm = ({ data }: any) => {
   });
 
   const OpenAIModelList = [
+    { label: 'GPT-6 Luna', value: 'gpt-6-luna' },
     { label: 'GPT-4', value: 'gpt-4' },
     { label: 'GPT-4 32k', value: 'gpt-4-32k' },
     { label: 'GPT-4o', value: 'gpt-4o' },
@@ -62,9 +64,7 @@ const OpenAISettingsForm = ({ data }: any) => {
   const {
     OpenAISettingsData,
     refetch,
-    isFetching,
     isPending: isQuerying,
-    error,
   } = useOpenAISettingsQuery({});
   const QueryOpenAISettingsData = useMemo(
     () => (OpenAISettingsData as any) || [],
@@ -75,7 +75,7 @@ const OpenAISettingsForm = ({ data }: any) => {
     const settingsData = QueryOpenAISettingsData?.data;
     if (settingsData) {
       // OpenAI
-      setValue('com_openai_api_key', settingsData?.com_openai_api_key ?? '');
+      setValue('com_openai_api_key', '');
       setValue('com_openai_model', settingsData?.com_openai_model ?? '');
       setValue('com_openai_timeout', settingsData?.com_openai_timeout ?? '');
       // Claude
@@ -115,14 +115,12 @@ const OpenAISettingsForm = ({ data }: any) => {
     };
     return OpenAISettingsStore(submissionData as any, {
       onSuccess: () => {
+        setValue('com_openai_api_key', '');
         refetch();
       },
     });
   };
 
-  useEffect(() => {
-    if (!isQuerying && !error) refetch();
-  }, [isQuerying, refetch, error]);
 
   return (
     <div>
@@ -142,10 +140,16 @@ const OpenAISettingsForm = ({ data }: any) => {
                     </label>
                     <Input
                       id="com_openai_api_key"
+                      type="password"
+                      autoComplete="new-password"
+                      aria-describedby={QueryOpenAISettingsData?.data?.openai_key_configured ? 'openai-key-status' : undefined}
                       {...register('com_openai_api_key' as keyof OpenAISettingsFormData)}
                       className="app-input"
                       placeholder={t('place_holder.enter_value')}
                     />
+                    {QueryOpenAISettingsData?.data?.openai_key_configured && (
+                      <p id="openai-key-status" className="mt-1 text-xs text-muted-foreground">{management("key_saved")}</p>
+                    )}
                   </div>
 
                   <div>

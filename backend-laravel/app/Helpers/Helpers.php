@@ -5,6 +5,7 @@ use App\Models\DeliveryMan;
 use App\Models\Order;
 use App\Models\SettingOption;
 use App\Models\CouponLine;
+use App\Services\AbandonedCartRecoveryOffer;
 use App\Models\Media;
 use App\Models\Store;
 use App\Models\Translation;
@@ -91,7 +92,7 @@ if (!function_exists('shouldRound')) {
 }
 
 if (!function_exists('socialLogin')) {
-    function socialLogin(string $accessToken, string $type, string $firebaseToken = null, string $role)
+    function socialLogin(string $accessToken, string $type, ?string $firebaseToken, string $role)
     {
         $socialId = null;
         $name = null;
@@ -823,7 +824,8 @@ if (!function_exists('couponUsedByCustomer')) {
 
 function applyCoupon(string $couponCode, float $orderAmount, ?int $customerId = null): array
 {
-    $coupon = CouponLine::with('coupon')->where('coupon_code', $couponCode)->first();
+    $coupon = CouponLine::with('coupon')->where('coupon_code', $couponCode)
+        ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE)->first();
 
     if (!$coupon) {
         return [
@@ -832,14 +834,43 @@ function applyCoupon(string $couponCode, float $orderAmount, ?int $customerId = 
         ];
     }
 
-    if ($coupon->expires_at && $coupon->expires_at->isPast()) {
+    // Kisiye ozel kupon (orn. sadakat cheki) yalnizca sahibinde calisir.
+    // Bu kontrol yoktu: siparis endpoint'ine baskasinin kupon kodu POST edilince
+    // indirim uygulaniyordu (checkCoupon sadece frontend'i koruyor).
+    if ($coupon->customer_id !== null && (int) $coupon->customer_id !== (int) $customerId) {
         return [
             'success' => false,
-            'message' => 'Coupon has expired.',
+            'message' => __('messages.coupon_does_not_belong'),
         ];
     }
 
-    if ($coupon->usage_limit == 0) {
+    // Kupon satiri VEYA ust kampanya pasifse gecersiz.
+    if ($coupon->status != 1 || $coupon->coupon?->status != 1) {
+        return [
+            'success' => false,
+            'message' => __('messages.coupon_inactive'),
+        ];
+    }
+
+    // Tarih araligi. Onceki kod `expires_at` okuyordu; CouponLine'da boyle bir
+    // kolon yok, yani ifade her zaman NULL donup suresi dolmus kupon gecebiliyordu.
+    if ($coupon->start_date && $coupon->start_date > now()) {
+        return [
+            'success' => false,
+            'message' => __('messages.coupon_inactive'),
+        ];
+    }
+
+    if ($coupon->end_date && $coupon->end_date < now()) {
+        return [
+            'success' => false,
+            'message' => __('messages.coupon_expired'),
+        ];
+    }
+
+    // usage_limit her kullanimda 1 azalan sayactir, NULL = sinirsiz.
+    // `null == 0` TRUE oldugu icin limiti bos kupon "limit doldu" veriyordu.
+    if ($coupon->usage_limit !== null && $coupon->usage_limit <= 0) {
         return [
             'success' => false,
             'message' => 'Coupon usage limit reached.',
@@ -881,10 +912,14 @@ function applyCoupon(string $couponCode, float $orderAmount, ?int $customerId = 
     $discountAmount = min($discountAmount, $orderAmount);
     $finalOrderAmount = $orderAmount - $discountAmount;
 
-    // Update usage stats (optional, could also be deferred until after order success)
-    $coupon->increment('usage_count');
-    if ($coupon->usage_limit) {
-        $coupon->decrement('usage_limit');
+    if ($coupon->usage_limit === null) {
+        $coupon->increment('usage_count');
+    } elseif (! CouponLine::query()->whereKey($coupon->id)->where('usage_limit', '>', 0)
+        ->decrement('usage_limit', 1, ['usage_count' => DB::raw('usage_count + 1')])) {
+        return [
+            'success' => false,
+            'message' => 'Coupon usage limit reached.',
+        ];
     }
 
     return [
@@ -902,7 +937,8 @@ if (!function_exists('checkCoupon')) {
     function checkCoupon($couponCode, $subTotal)
     {
         // Retrieve the coupon by the provided coupon code
-        $coupon = CouponLine::where('coupon_code', $couponCode)->first();
+        $coupon = CouponLine::where('coupon_code', $couponCode)
+            ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE)->first();
         // Handle the case where the coupon is not found
         if (!$coupon) {
             return [];
@@ -929,11 +965,12 @@ if (!function_exists('checkCoupon')) {
             return [];
         }
 
-        // Check if the coupon usage limit has been reached
-        if ($coupon->usage_limit == 0) {
+        // usage_limit NULL = sinirsiz (`null == 0` TRUE tuzagi).
+        if ($coupon->usage_limit !== null && $coupon->usage_limit <= 0) {
             return [];
         }
-        if ($coupon->coupon->status != 1 && $coupon->status != 1) {
+        // Satir VEYA ust kampanya pasifse gecersiz (onceden `&&` idi).
+        if ($coupon->status != 1 || $coupon->coupon?->status != 1) {
             return [];
         }
         // check min_order status
@@ -952,8 +989,9 @@ if (!function_exists('checkCoupon')) {
         } else {
             return [];
         }
-        // check max discount amount
-        if ($discount_amount > $coupon->max_discount) {
+        // Ust indirim siniri: bos/0 ise sinir yok (max_discount NULL iken indirim
+        // sessizce 0 TL'ye kirpiliyordu).
+        if ($coupon->max_discount > 0 && $discount_amount > $coupon->max_discount) {
             $discount_amount = $coupon->max_discount;
             $final_amount_after_removing_coupon_discount = $sub_total - $discount_amount;
         }
@@ -988,9 +1026,9 @@ if (!function_exists('getOrderStatusMessage')) {
         if ($isNewOrder) {
             $messages['admin'] = "Yeni bir sipariş alındı: #{$order->id}.";
             $messages['store'] = "Yeni bir sipariş aldınız: #{$order->id}. Lütfen inceleyin.";
-            $messages['customer'] = "Siparişiniz #{$order->id} başarıyla oluşturuldu.";
+            $messages['customer'] = "Siparişiniz #{$order->id} alındı, ödeme bekleniyor.";
             $messages['deliveryman'] = "Yeni sipariş #{$order->id} yakında atanacak.";
-            $messages['title'] = "Sipariş Başarıyla Oluşturuldu.";
+            $messages['title'] = "Sipariş Alındı — Ödeme Bekleniyor.";
 
             return $messages;
         }

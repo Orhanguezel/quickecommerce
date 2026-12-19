@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Mail\OrderRefundedStockOut;
 use App\Models\OrderMaster;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * PostOrderStockCheckJob bir veya birden fazla satirin kesin "out-of-stock"
@@ -70,6 +72,7 @@ class IyzicoRefundService
             // dokunma. Iade edilemeyen out-order'lar full-cancel YERINE manuel iade icin
             // escalate edilir — yani stoktaki satici collateral olarak iptal OLMAZ.
             $refundedOutIds = [];
+            $whatsappConfirmedAmounts = [];
             $failedOutIds = [];
             $failedDetail = [];
             foreach ($items as $it) {
@@ -91,6 +94,9 @@ class IyzicoRefundService
                     // 5249/5088 -> zaten iade (idempotent ok)
                     if ($status === 'success' || in_array($code, ['5249', '5088'], true)) {
                         $refundedOutIds[$oid] = true;
+                        if ($status === 'success') {
+                            $whatsappConfirmedAmounts[$oid] = ($whatsappConfirmedAmounts[$oid] ?? 0) + (float) $it['paid_price'];
+                        }
                     } else {
                         $failedOutIds[$oid] = true;
                         $failedDetail[] = "order#{$oid} txn{$it['transaction_id']}:{$code}:" . (string) $res->getErrorMessage();
@@ -109,7 +115,8 @@ class IyzicoRefundService
                     orderIds: $okOutIds,
                     outOrderIds: $okOutIds,
                     setMasterRefunded: false,
-                    note: 'urun-bazli kismi iade'
+                    note: 'urun-bazli kismi iade',
+                    whatsappConfirmedAmounts: $whatsappConfirmedAmounts
                 );
             }
 
@@ -213,7 +220,8 @@ class IyzicoRefundService
                 orderIds: $allOrderIds,
                 outOrderIds: $outOrderIds,
                 setMasterRefunded: true,
-                note: $note
+                note: $note,
+                whatsappConfirmedAmounts: $ok && !empty($allOrderIds) ? [$allOrderIds[0] => (float) $master->paid_amount] : []
             );
 
             Log::info('IyzicoRefund: whole cancel success', [
@@ -246,9 +254,10 @@ class IyzicoRefundService
      * outOrderIds icindekiler "stok tukenmis" sebebiyle, digerleri (full cancel
      * collateral) "Diger" sebebiyle kaydedilir.
      */
-    private function markOrdersRefunded(OrderMaster $master, array $orderIds, array $outOrderIds, bool $setMasterRefunded, string $note): void
+    private function markOrdersRefunded(OrderMaster $master, array $orderIds, array $outOrderIds, bool $setMasterRefunded, string $note, array $whatsappConfirmedAmounts = []): void
     {
-        DB::transaction(function () use ($master, $orderIds, $outOrderIds, $setMasterRefunded, $note) {
+        $newlyRefunded = [];
+        DB::transaction(function () use ($master, $orderIds, $outOrderIds, $setMasterRefunded, $note, $whatsappConfirmedAmounts, &$newlyRefunded) {
             if ($setMasterRefunded) {
                 $master->payment_status = 'refunded';
                 $master->save();
@@ -280,7 +289,7 @@ class IyzicoRefundService
                     continue;
                 }
                 $isStockOut = in_array((int) $sub->id, array_map('intval', $outOrderIds), true);
-                DB::table('order_refunds')->insert([
+                $whatsappRefundId = DB::table('order_refunds')->insertGetId([
                     'order_id' => $sub->id,
                     'customer_id' => $master->customer_id,
                     'store_id' => $sub->store_id,
@@ -293,6 +302,8 @@ class IyzicoRefundService
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+                app(\App\Services\Whatsapp\WhatsappEventService::class)->refund($sub, 'refund:'.$whatsappRefundId, (float) ($whatsappConfirmedAmounts[$sub->id] ?? 0));
+                $newlyRefunded[] = (int) $sub->id;
             }
 
             foreach ($orderIds as $oid) {
@@ -307,6 +318,58 @@ class IyzicoRefundService
                 ]);
             }
         });
+
+        // Verilmis sadakat puanini geri al. Bu akis orders tablosunu ham query
+        // builder ile guncelledigi icin OrderObserver TETIKLENMEZ; revoke burada
+        // acikca cagrilmali. Idempotent: benzersiz indeks ikinci revoke'u engeller.
+        foreach ($orderIds as $oid) {
+            try {
+                $order = \App\Models\Order::find($oid);
+                if ($order) {
+                    app(\App\Services\Loyalty\LoyaltyService::class)->revokeForOrder($order);
+                }
+            } catch (\Throwable $e) {
+                Log::error('[loyalty] otomatik iade sonrasi puan geri alinamadi', [
+                    'order_id' => $oid,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        // Iade DB'ye yazildi -> musteriye bilgilendirme e-postasi. Yalnizca bu calismada
+        // YENI iade edilen sub-order'lar icin gonderilir; job retry'inde order_refunds
+        // zaten var oldugu icin $newlyRefunded bos kalir ve mukerrer mail gitmez.
+        if (!empty($newlyRefunded)) {
+            $this->sendCustomerRefundEmail($master, $newlyRefunded, !$setMasterRefunded);
+        }
+    }
+
+    /**
+     * Otomatik stok-out iadesinde musteriye bilgilendirme e-postasi (queue).
+     * Mail altyapisi hata verirse iade akisini bozmaz (best-effort).
+     */
+    private function sendCustomerRefundEmail(OrderMaster $master, array $refundedOrderIds, bool $isPartial): void
+    {
+        try {
+            $email = optional($master->customer)->email;
+            if (!$email) {
+                Log::info('IyzicoRefund: musteri email yok, iade maili atlandi', ['order_master_id' => $master->id]);
+                return;
+            }
+
+            Mail::to($email)->queue(new OrderRefundedStockOut($master, $refundedOrderIds, $isPartial));
+
+            Log::info('IyzicoRefund: musteri iade bilgilendirme maili kuyruga alindi', [
+                'order_master_id' => $master->id,
+                'order_ids' => $refundedOrderIds,
+                'email' => $email,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('IyzicoRefund: iade maili gonderilemedi', [
+                'order_master_id' => $master->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /** "ORD139-DET34" / "ORD139" / "ORD139-ADJ" -> 139 */

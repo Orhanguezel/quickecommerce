@@ -81,13 +81,11 @@ const nextConfig: NextConfig = {
         headers: [
           {
             // Tanitio SEO katalogu (2026-09-11): "Content Security Policy: Pasif".
-            // Report-Only basligi tarayiciya hicbir kural UYGULATMAZ; yalniz
-            // rapor uretir. Enforce'a cevrildi. script-src bilerek `https:`
-            // kadar genis tutuldu — GTM konteyneri panelden yeni etiket
-            // eklendiginde yeni bir kaynaktan script indirebilir; daraltilmis
-            // bir liste olcum/reklam etiketlerini sessizce kirardi. Geri kalan
-            // vektorler (object, base, frame ancestors, http kaynaklar) yine
-            // de kapatilir.
+            // script-src bilerek `https:` kadar genis tutuldu — GTM konteyneri
+            // panelden yeni etiket eklendiginde yeni bir kaynaktan script
+            // indirebilir; daraltilmis bir liste olcum/reklam etiketlerini
+            // sessizce kirardi. Geri kalan vektorler (object, base, frame
+            // ancestors, http kaynaklar) yine de kapatilir.
             // Sonraki adim: layout'taki inline script'lere nonce verip
             // 'unsafe-inline' ve genis https: iznini kaldirmak.
             key: "Content-Security-Policy",
@@ -112,7 +110,7 @@ const nextConfig: NextConfig = {
           {
             // microphone=(self): sesli arama (Web Speech API) icin ZORUNLU.
             // "microphone=()" mikrofonu kendi origin'ine bile kapatiyor ve
-            // Chrome SpeechRecognition'i sessizce "not-allowed" ile dusuruyor.
+            // Chrome SpeechRecognition'i sessizce "not-allowed" ile dusuruyordu.
             key: "Permissions-Policy",
             value: "camera=(), microphone=(self), geolocation=()",
           },
@@ -139,7 +137,11 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    unoptimized: true, // Development'da localhost resimlerini yüklemek için gerekli
+    // Production must use Next's responsive image pipeline. Local development
+    // keeps direct URLs so localhost media remains easy to inspect.
+    unoptimized: process.env.NODE_ENV !== "production",
+    deviceSizes: [384, 640, 750, 828, 1080, 1200, 1366, 1440, 1920],
+    imageSizes: [16, 32, 48, 64, 96, 128, 220, 256, 384],
     remotePatterns: [
       {
         protocol: "https",

@@ -1,24 +1,27 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import { ShoppingBag } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
 import { useTranslations } from "next-intl";
 import { usePrice } from "@/hooks/use-price";
+import { usePathname } from "next/navigation";
 
 export function FloatingCart() {
   const items = useCartStore((s) => s.items);
   const openDrawer = useCartStore((s) => s.openDrawer);
   const t = useTranslations("cart");
   const { formatPrice } = usePrice();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const pathname = usePathname();
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
   const itemCount = mounted ? items.reduce((sum, i) => sum + i.quantity, 0) : 0;
   const priceTotal = mounted ? items.reduce((sum, i) => sum + i.price * i.quantity, 0) : 0;
+
+  // Keep the floating cart clear of the primary actions on mobile.
+  if (/\/(sepet|odeme|giris|degerlendir|siparislerim|siparis)(\/|$)/.test(pathname)) {
+    return null;
+  }
 
   return (
     <button

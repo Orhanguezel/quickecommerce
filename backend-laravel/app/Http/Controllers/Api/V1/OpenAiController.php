@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Services\OpenAI\OpenAiChatCompletions;
+use App\Services\OpenAI\OpenAiCredentials;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
@@ -234,32 +236,22 @@ Return ONLY valid JSON, no markdown, no explanation. Schema:
 
     private function callOpenAI($prompt, $maxTokens = 500)
     {
-        $apiKey = trim(com_option_get('com_openai_api_key'));
+        $apiKey = app(OpenAiCredentials::class)->key();
         $model = com_option_get('com_openai_model') ?? 'gpt-4o-mini';
         $timeout = (int) (com_option_get('com_openai_timeout') ?? 60);
+        $messages = [['role' => 'user', 'content' => $prompt]];
 
-        // Auto-detect Groq keys (gsk_ prefix) and use Groq endpoint
-        $endpoint = str_starts_with($apiKey, 'gsk_')
-            ? 'https://api.groq.com/openai/v1/chat/completions'
-            : 'https://api.openai.com/v1/chat/completions';
-
-        $response = Http::timeout($timeout)
-            ->withHeaders([
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Content-Type' => 'application/json',
-            ])->post($endpoint, [
-                'model' => $model,
-                'messages' => [
-                    [
-                        'role' => 'user',
-                        'content' => $prompt
-                    ]
-                ],
-                'max_tokens' => $maxTokens,
-                'temperature' => 0.7
-            ]);
-
-        $data = $response->json();
+        if (str_starts_with($apiKey, 'gsk_')) {
+            $data = Http::timeout($timeout)->withToken($apiKey)
+                ->post('https://api.groq.com/openai/v1/chat/completions', [
+                    'model' => $model,
+                    'messages' => $messages,
+                    'max_tokens' => $maxTokens,
+                    'temperature' => 0.7,
+                ])->json();
+        } else {
+            $data = app(OpenAiChatCompletions::class)->send($apiKey, $model, $messages, $maxTokens, 0.7, $timeout);
+        }
 
         if (isset($data['error'])) {
             throw new \Exception('OpenAI Error: ' . $data['error']['message']);

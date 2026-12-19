@@ -22,14 +22,20 @@ class ScrapersHealthCheck extends Command
 {
     protected $signature = 'scrapers:health-check
                             {--quiet-when-ok : Sorun yoksa Telegram\'a mesaj atma}
+                            {--no-alert : Telegram bildirimi gondermeden yalniz konsol raporu uret}
                             {--data-dir=/var/www/quikecommerce/data/source-products : JSON dosyalarinin oldugu dizin}
                             {--logs-dir=/var/www/quikecommerce/logs : Cron log dizini}';
 
     protected $description = 'Tum scraper kaynaklarinin saglik durumunu kontrol edip Telegram\'a rapor gonderir.';
 
     private const STALE_HOURS = 24;
+
+    /** Bu sayinin altindaki kataloglarda "hic tukenmis yok" normal olabilir. */
+    private const NEVER_OUT_OF_STOCK_MIN_PRODUCTS = 40;
     private const MISSING_RATE_WARN = 0.20;   // %20+ mapping missing -> uyari
     private const STOCK100_RATE_WARN = 0.80;  // %80+ stok=100 -> bool default supheli
+    // Kaynak-yonetimli bir magazada bu kadar mapsiz-ama-stokta varyant varsa uyar.
+    private const UNMAPPED_IN_STOCK_WARN = 5;
 
     public function handle(): int
     {
@@ -151,6 +157,49 @@ class ScrapersHealthCheck extends Command
             }
         }
 
+        // 4b) MAPSIZ ama STOKTA gorunen varyantlar.
+        //     sync:source-prices yalnizca product_source_mappings satirlari
+        //     uzerinde yurur. Mapping'i olmayan bir varyant is listesine hic
+        //     girmez: fiyati/stogu import anindan beri DONMUS kalir ve
+        //     tedarikcide tukenmis olsa bile satilmaya devam eder.
+        //     2026-08-23: Everyway EV-906A (urun #4744, Compex) tam olarak
+        //     boyle satildi (siparis #204) — kaynak available=False, DB stok=1.
+        //     Backfill artik varsayilan acik, ama kaynaktan tamamen kalkmis
+        //     urunler slug ile de eslesmez; onlari burada gorunur tutuyoruz.
+        $unmappedRows = DB::table('stores as s')
+            ->join('products as p', function ($join) {
+                $join->on('p.store_id', '=', 's.id')->whereNull('p.deleted_at');
+            })
+            ->join('product_variants as pv', 'pv.product_id', '=', 'p.id')
+            ->leftJoin('product_source_mappings as m', 'm.product_variant_id', '=', 'pv.id')
+            ->whereNull('m.product_variant_id')
+            ->where('pv.stock_quantity', '>', 0)
+            // Multiprice gibi karma magazalarda manuel urunler de bulunur.
+            // Yalniz en az bir kaynak mapping'i olan urunun eksik varyantini
+            // risk say; magazadaki tamamen manuel urunleri uyarma.
+            ->whereExists(function ($q) {
+                $q->selectRaw('1')
+                    ->from('product_source_mappings as pm')
+                    ->whereColumn('pm.product_id', 'p.id');
+            })
+            // Yalnizca kaynak-yonetimli magazalar: tamamen manuel magazalarda
+            // (kendi stogunu tutanlar) mapping olmamasi normaldir.
+            ->whereIn('s.id', function ($q) {
+                $q->select('store_id')->from('product_source_mappings')->whereNotNull('store_id');
+            })
+            ->groupBy('s.id', 's.name')
+            ->selectRaw('s.name as store_name, COUNT(*) as adet')
+            ->havingRaw('COUNT(*) >= ?', [self::UNMAPPED_IN_STOCK_WARN])
+            ->get();
+
+        foreach ($unmappedRows as $r) {
+            $issues[] = sprintf(
+                '%s: %d varyant mapping\'siz ama stokta gorunuyor (sync bunlara HIC dokunmuyor - oversell riski)',
+                $r->store_name,
+                $r->adet
+            );
+        }
+
         // 5) Sessiz bozukluk: exit=0 + JSON tazel AMA veri dejenere.
         //    proteinmax 2026-06-25: scraper "basarili" (exit=0, JSON tazel) ama
         //    ".ekle_button_stokta_yok" her sayfanin related-urun bolumunde
@@ -196,6 +245,46 @@ class ScrapersHealthCheck extends Command
             if ($defOut === $total) {
                 $issues[] = "{$source}: SESSIZ BOZUK? {$total} urunun TAMAMI 'tukendi' isaretli — stok tespiti kirilmis olabilir (exit=0 + JSON tazel)";
             }
+            // TERS YON: hicbir urun tukenmis degil. Bu, "hepsi tukendi"den DAHA
+            // TEHLIKELI — yok satmaya yol acan yon budur. Saglikli kaynaklarda
+            // urunlerin %15-50'si tukenmis cikar (provitanya %36, proteinmax %36).
+            // Bir kaynak yuzlerce urunde tek bir "tukendi" bile uretmiyorsa
+            // parser buyuk ihtimalle fail-open: stok sinyalini bulamayinca
+            // "stokta" varsayiyor.
+            //
+            // Yanlis alarmi onlemek icin iki kosul: yeterli urun sayisi ve
+            // kaynagin gecmiste de hic 0 uretmemis olmasi.
+            $registrySource = \App\Services\ScraperSourceRegistry::find($source);
+            $stockSignalVerified = ($registrySource['stock_signal_verified'] ?? false) === true;
+            if ($defOut === 0
+                && $total >= self::NEVER_OUT_OF_STOCK_MIN_PRODUCTS
+                && ! $stockSignalVerified) {
+                $everZero = DB::table('product_source_mappings')
+                    ->where('source_name', $source)
+                    ->where('last_synced_stock', 0)
+                    ->exists();
+
+                if (! $everZero) {
+                    $sellable = DB::table('product_source_mappings as m')
+                        ->join('products as p', 'p.id', '=', 'm.product_id')
+                        ->join('product_variants as v', 'v.product_id', '=', 'p.id')
+                        ->where('m.source_name', $source)
+                        ->where('p.status', 'approved')
+                        ->whereNull('p.deleted_at')
+                        ->whereNull('v.deleted_at')
+                        ->where('v.stock_quantity', '>', 0)
+                        ->distinct()
+                        ->count('p.id');
+
+                    $issues[] = sprintf(
+                        '%s: FAIL-OPEN SUPHESI — %d urunun HICBIRI tukenmis degil ve bu kaynak bugune kadar hic stok=0 uretmedi. '
+                            . 'Satista %d urun var; parser tukenmis urunu okuyamiyorsa bunlar yok satar.',
+                        $source,
+                        $total,
+                        $sellable
+                    );
+                }
+            }
             // Hicbir urunde fiyat yok -> fiyat tespiti kirilmis
             if ($priced === 0) {
                 $issues[] = "{$source}: SESSIZ BOZUK? {$total} urunun hicbirinde fiyat yok — fiyat tespiti kirilmis olabilir";
@@ -215,7 +304,7 @@ class ScrapersHealthCheck extends Command
 
         // Telegram
         if ($issueCount === 0) {
-            if (!$this->option('quiet-when-ok')) {
+            if (! $this->option('quiet-when-ok') && ! $this->option('no-alert')) {
                 ScraperAlerter::alert(
                     'Scraper saglik raporu — TEMIZ',
                     "Bugun {$sourceCount} kaynak kontrol edildi, sorun yok.",
@@ -226,11 +315,13 @@ class ScrapersHealthCheck extends Command
         }
 
         $level = $issueCount >= 5 ? ScraperAlerter::LEVEL_CRIT : ScraperAlerter::LEVEL_WARN;
-        ScraperAlerter::digest(
-            "Scraper saglik raporu — {$issueCount} sorun",
-            $issues,
-            $level
-        );
+        if (! $this->option('no-alert')) {
+            ScraperAlerter::digest(
+                "Scraper saglik raporu — {$issueCount} sorun",
+                $issues,
+                $level
+            );
+        }
 
         return self::SUCCESS;
     }

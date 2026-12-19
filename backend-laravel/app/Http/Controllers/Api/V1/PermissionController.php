@@ -8,6 +8,7 @@ use App\Http\Resources\PermissionResource;
 use App\Http\Resources\SellerRoleResource;
 use App\Models\CustomPermission;
 use App\Models\Store;
+use App\Services\GrowthJournal\Access as GrowthJournalAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -213,6 +214,16 @@ class PermissionController extends Controller
             $user->roles()->pluck('id')->toArray(),
             $permissions
         );
+        foreach ($filteredPermissions as $index => $permission) {
+            if ($permission['perm_name'] === GrowthJournalAccess::PERMISSION) {
+                $allowed = GrowthJournalAccess::for($user);
+                $filteredPermissions[$index]['type'] = 'parent';
+                $filteredPermissions[$index]['options'] = array_map(fn ($action) => [
+                    'label' => $action, 'value' => $allowed[$action],
+                ], GrowthJournalAccess::ACTIONS);
+                break;
+            }
+        }
 
         // ✅ Keep only true options and remove empty branches (SAFE: no nested function redeclare)
         $final_filteredPermissions = self::filterTrueOnly($filteredPermissions);

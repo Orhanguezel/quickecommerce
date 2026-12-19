@@ -1,7 +1,9 @@
 export const API_ENDPOINTS = {
+  SEARCH_SUGGEST: "/search/suggest",
   // Auth (customer)
   LOGIN: "/customer/login",
   GUEST_CHECKOUT: "/customer/guest-checkout",
+  GUEST_CHECKOUT_SEND_CODE: "/customer/guest-checkout/send-code",
   REGISTER: "/customer/registration",
   LOGOUT: "/customer/logout",
   REFRESH_TOKEN: "/customer/refresh-token",
@@ -11,6 +13,10 @@ export const API_ENDPOINTS = {
   OTP_LOGIN_SEND: "/otp-login/send",
   OTP_LOGIN_VERIFY: "/otp-login/verify",
   OTP_LOGIN_RESEND: "/otp-login/resend",
+  // Uyelik e-posta dogrulamasi (6 haneli kod)
+  SEND_VERIFICATION_EMAIL: "/customer/send-verification-email",
+  RESEND_VERIFICATION_EMAIL: "/customer/resend-verification-email",
+  VERIFY_EMAIL: "/customer/verify-email",
 
   // Site
   SITE_GENERAL_INFO: "/site-general-info",
@@ -92,7 +98,7 @@ export const API_ENDPOINTS = {
   ORDER_INVOICE: "/customer/orders/invoice",
   ORDER_REFUND: "/customer/orders/request-refund",
   REFUND_REASONS: "/orders/refund-reason-list",
-  RETURN_CARGO: "/customer/orders",
+  RETURN_CARGO: "/orders",
 
   // User (customer - auth required)
   PROFILE: "/customer/profile",
@@ -101,6 +107,13 @@ export const API_ENDPOINTS = {
   DELETE_ACCOUNT: "/customer/profile/delete",
 
   // Wallet
+  // Sadakat puani
+  LOYALTY: "/customer/loyalty",
+  LOYALTY_REDEEM: "/customer/loyalty/redeem",
+  LOYALTY_VOUCHERS: "/customer/loyalty/vouchers",
+  /** Herkese acik kampanya bilgisi (auth gerektirmez). */
+  LOYALTY_CAMPAIGN: "/loyalty-campaign",
+
   WALLET: "/customer/wallet",
   WALLET_DEPOSIT: "/customer/wallet/deposit",
   WALLET_TRANSACTIONS: "/customer/wallet/transactions",

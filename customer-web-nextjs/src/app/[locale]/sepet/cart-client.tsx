@@ -5,6 +5,7 @@ import { usePrice } from "@/hooks/use-price";
 import { Link } from "@/i18n/routing";
 import { ROUTES } from "@/config/routes";
 import { useCartStore } from "@/stores/cart-store";
+import { useAuthStore } from "@/stores/auth-store";
 import { useCheckoutExtraInfoQuery } from "@/modules/checkout/checkout.service";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
@@ -40,6 +41,7 @@ export function CartClient({ translations: t }: Props) {
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const totalPrice = useCartStore((s) => s.totalPrice);
   const totalItems = useCartStore((s) => s.totalItems);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { formatPrice } = usePrice();
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -183,10 +185,15 @@ export function CartClient({ translations: t }: Props) {
                         📦 Paket fırsatı
                       </span>
                     )}
-                    {item.max_cart_qty > 0 && item.max_cart_qty <= 5 && (
+                    {item.stock_is_exact && !!item.stock_quantity && item.stock_quantity <= 5 && (
                       <div className="mt-2">
-                        <StockUrgencyBadge stock={item.max_cart_qty} size="md" />
+                        <StockUrgencyBadge stock={item.stock_quantity} size="md" />
                       </div>
+                    )}
+                    {item.quantity > item.max_cart_qty && (
+                      <p className="mt-2 text-xs font-medium text-destructive">
+                        Bu üründen en fazla {item.max_cart_qty} adet sipariş verilebilir. Adedi düşürün.
+                      </p>
                     )}
                   </div>
 
@@ -284,8 +291,16 @@ export function CartClient({ translations: t }: Props) {
             </div>
 
             <Button asChild className="mt-6 w-full" size="lg">
-              <Link href={ROUTES.CHECKOUT}>{t.checkout}</Link>
+              <Link href={isAuthenticated ? ROUTES.CHECKOUT : "/giris?redirect=/odeme"}>
+                {isAuthenticated ? t.checkout : "Üye olmadan ödeme yap"}
+              </Link>
             </Button>
+
+            {!isAuthenticated && (
+              <p className="mt-2 text-center text-xs text-muted-foreground">
+                Hesap açmanız gerekmez. İletişim bilgilerinizi girip misafir olarak devam edebilirsiniz.
+              </p>
+            )}
 
             <Button variant="outline" asChild className="mt-3 w-full">
               <Link href={ROUTES.HOME}>{t.continue_shopping}</Link>

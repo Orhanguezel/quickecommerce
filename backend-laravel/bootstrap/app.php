@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('api')->prefix('api/v1')->group(base_path('routes/customer-api.php'));
             Route::middleware('api')->prefix('api/v1')->group(base_path('routes/deliveryman-api.php'));
             Route::middleware('web')->group(base_path('routes/web.php'));
+            require base_path('routes/assistant-mcp.php');
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
@@ -41,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'detect.platform' => \App\Http\Middleware\DetectPlatform::class,
+            'public.cache' => \App\Http\Middleware\CachePublicResponse::class,
+            'release.checkout.hold' => \App\Http\Middleware\ReleaseStaleCheckoutHold::class,
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Cookie, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useBottomBarClearance } from "@/hooks/use-bottom-bar-clearance";
 
 const STORAGE_KEY = "sportoonline_cookie_consent_v1";
 const SHOW_DELAY_FALLBACK_MS = 500;
@@ -42,6 +43,7 @@ type GdprContent = {
 
 type StoredConsent = {
   accepted_at: string;
+  analytics_granted: boolean;
   /** Kullanıcının her kategori için seçimi. Required olanlar her zaman true. */
   categories: Record<string, boolean>;
 };
@@ -65,6 +67,8 @@ export function CookieBanner({ apiUrl, locale }: Props) {
   const [content, setContent] = useState<GdprContent | null>(null);
   const [visible, setVisible] = useState(false);
   const [showManage, setShowManage] = useState(false);
+  const banner = useBottomBarClearance("--cookie-banner-clearance");
+  const showBanner = visible && content !== null && !showManage;
   const [categoryChoices, setCategoryChoices] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -108,14 +112,16 @@ export function CookieBanner({ apiUrl, locale }: Props) {
   const more = content.gdpr_more_info_section;
   const canRejectAll = basic.com_gdpr_can_reject_all !== "off";
 
-  const persist = (categories: Record<string, boolean>) => {
+  const persist = (categories: Record<string, boolean>, analyticsGranted: boolean) => {
     const payload: StoredConsent = {
       accepted_at: new Date().toISOString(),
+      analytics_granted: analyticsGranted,
       categories,
     };
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {}
+    window.dispatchEvent(new Event("sportoonline:cookie-consent"));
     setVisible(false);
     setShowManage(false);
   };
@@ -123,7 +129,7 @@ export function CookieBanner({ apiUrl, locale }: Props) {
   const acceptAll = () => {
     const all: Record<string, boolean> = {};
     for (const step of more?.steps || []) all[step.title] = true;
-    persist(all);
+    persist(all, true);
   };
 
   const rejectAll = () => {
@@ -131,15 +137,19 @@ export function CookieBanner({ apiUrl, locale }: Props) {
     for (const step of more?.steps || []) {
       minimal[step.title] = step.req_status === "required";
     }
-    persist(minimal);
+    persist(minimal, false);
   };
 
-  const saveSelection = () => persist(categoryChoices);
+  const saveSelection = () => {
+    const optionalSteps = (more?.steps || []).filter((step) => step.req_status !== "required");
+    const analyticsGranted = optionalSteps.some((step) => categoryChoices[step.title]);
+    persist(categoryChoices, analyticsGranted);
+  };
 
   return (
     <>
-      {!showManage && (
-        <div className="fixed bottom-4 left-4 right-4 z-[80] rounded-lg border bg-background/95 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:left-6 sm:right-6 lg:bottom-6">
+      {showBanner && (
+        <div ref={banner} className="fixed bottom-4 left-4 right-4 z-[80] rounded-lg border bg-background/95 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:left-6 sm:right-6 lg:bottom-6">
           <div className="px-4 py-3 sm:px-6 sm:py-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
               <div className="flex flex-1 items-start gap-3">

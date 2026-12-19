@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Helpers\DeliveryChargeHelper;
-use App\Jobs\DispatchOrderEmails;
 use App\Models\OrderAddress;
 use App\Models\Store;
 use App\Models\CustomerAddress;
@@ -139,6 +138,8 @@ class OrderService
                     }
                 }
             }
+            DB::beginTransaction();
+
             // calculate order coupon
             $coupon_data = [
                 'success' => false,
@@ -164,11 +165,19 @@ class OrderService
             // so we should NOT add tax on top
             $tax_disabled = (bool) $system_commission->order_include_tax_amount;
 
-            DB::beginTransaction();
-
 
             $order_master = OrderMaster::create([
                 'customer_id' => $customer_id,
+                'visitor_id' => data_get($data, 'attribution.visitor_id'),
+                'session_id' => data_get($data, 'attribution.session_id'),
+                'cart_session_id' => data_get($data, 'attribution.cart_session_id'),
+                'utm_source' => data_get($data, 'attribution.utm_source'),
+                'utm_medium' => data_get($data, 'attribution.utm_medium'),
+                'utm_campaign' => data_get($data, 'attribution.utm_campaign'),
+                'utm_term' => data_get($data, 'attribution.utm_term'),
+                'utm_content' => data_get($data, 'attribution.utm_content'),
+                'landing_page' => data_get($data, 'attribution.landing_page'),
+                'referrer' => data_get($data, 'attribution.referrer'),
                 'area_id' => 0, // main zone id
                 'shipping_address_id' => 0,
                 'coupon_code' => $coupon_data['success'] === false ? null : $data['coupon_code'] ?? null,
@@ -379,6 +388,9 @@ class OrderService
                     'delivery_option' => $packageData['delivery_option'],
                     'delivery_type' => 'standard',
                     'delivery_time' => $delivery_time,
+                    'promised_ship_at' => now()->addHours(
+                        max(1, (int) ($store->shipping_sla_hours ?? 48))
+                    ),
                     'order_amount' => 0,
                     'product_discount_amount' => 0,
                     'flash_discount_amount_admin' => 0,
@@ -403,11 +415,13 @@ class OrderService
                     // find the product
                     $product = Product::with('variants', 'store', 'flashSaleProduct', 'flashSale')->find($itemData['product_id']);
                     if (!$this->isPurchasableProduct($product)) {
+                        DB::rollBack();
                         return false;
                     }
                     // Validate product variant
                     $variant = ProductVariant::where('id', $itemData['variant_id'])->where('product_id', $product->id)->first();
                     if (!$this->isPurchasableVariant($variant)) {
+                        DB::rollBack();
                         return false;
                     }
 
@@ -419,6 +433,7 @@ class OrderService
                     if (!empty($variant) && isset($variant->price)) {
                         $basePrice = ($variant->special_price > 0) ? $variant->special_price : $variant->price;
                         if ((float) $basePrice <= 0) {
+                            DB::rollBack();
                             return false;
                         }
                     }
@@ -655,10 +670,13 @@ class OrderService
             $all_orders_ids = Order::where('order_master_id', $order_master->id)->pluck('id')->toArray();
 
             // notification send
+            app(\App\Services\Whatsapp\WhatsappEventService::class)->created($order_master, $data);
             $this->orderManageNotificationService->createOrderNotification($all_orders_ids, 'new-order');
 
-            // mail send Dispatch the email job asynchronously
-            dispatch(new DispatchOrderEmails($order_master->id));
+            // Siparis maili (musteri + admin + magaza) createOrderNotification
+            // icindeki 'new-order' bacaginda gonderiliyor. Burada ayrica
+            // DispatchOrderEmails cagriliyordu -> musteriye ve admin'e IKINCI
+            // bir "Siparisiniz Alindi!" maili gidiyordu. Kaldirildi.
             DB::commit();
 
             return [

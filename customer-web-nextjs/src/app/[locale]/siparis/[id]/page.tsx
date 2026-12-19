@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
+import { redirect } from "@/i18n/routing";
+import { AUTH_TOKEN_KEY } from "@/lib/constants";
+import { ROUTES } from "@/config/routes";
 import { getTranslations } from "next-intl/server";
 import { OrderDetailClient } from "./order-detail-client";
 
 interface Props {
   params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ degerlendir?: string; islem?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -16,14 +22,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function OrderDetailPage({ params }: Props) {
-  const { locale, id } = await params;
+export default async function OrderDetailPage({ params, searchParams }: Props) {
+  const [{ locale, id }, query] = await Promise.all([params, searchParams]);
+  if (!/^[1-9][0-9]{0,15}$/.test(id)) notFound();
+  const reviewTarget = typeof query.degerlendir === "string" && (query.degerlendir === "ilk" || /^[1-9][0-9]{0,15}$/.test(query.degerlendir)) ? query.degerlendir : null;
+  const action = query.islem === "hediye" || query.islem === "fatura" ? query.islem : null;
+  if (!(await cookies()).get(AUTH_TOKEN_KEY)?.value) {
+    const next = new URLSearchParams();
+    if (reviewTarget) next.set("degerlendir", reviewTarget);
+    if (action) next.set("islem", action);
+    const destination = ROUTES.ORDER_DETAIL(id) + (next.size ? `?${next}` : "") + (reviewTarget ? "#degerlendirme" : "");
+    redirect({ href: { pathname: ROUTES.LOGIN, query: { redirect: destination } }, locale });
+  }
   const orderT = await getTranslations({ locale, namespace: "order" });
   const commonT = await getTranslations({ locale, namespace: "common" });
 
   return (
     <OrderDetailClient
+      key={`${id}:${reviewTarget ?? ""}:${action ?? ""}`}
       orderId={Number(id)}
+      reviewTarget={reviewTarget}
+      initialAction={action}
       translations={{
         order_detail: orderT("order_detail"),
         order_number: orderT("order_number"),

@@ -1,9 +1,9 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useBaseService } from "@/lib/base-service";
 import { API_ENDPOINTS } from "@/endpoints/api-endpoints";
-import type { AiChatSendResponse } from "./ai-chat.type";
+import type { AiChatSendResponse, AiChatStatusResponse } from "./ai-chat.type";
 import { useAuthStore } from "@/stores/auth-store";
 
 export function useAiChatSendMutation() {
@@ -20,6 +20,21 @@ export function useAiChatSendMutation() {
         data
       );
       return res.data;
+    },
+  });
+}
+
+
+export function useAiChatStatusQuery(enabled: boolean) {
+  const endpoint = API_ENDPOINTS.AI_CHAT_STATUS;
+  const { getAxiosInstance } = useBaseService(endpoint);
+  return useQuery({
+    queryKey: [endpoint],
+    enabled,
+    staleTime: 300_000,
+    queryFn: async ({ signal }) => {
+      const result = await getAxiosInstance().get<AiChatStatusResponse>(endpoint, { signal });
+      return result.data.data;
     },
   });
 }

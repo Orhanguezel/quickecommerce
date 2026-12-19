@@ -43,7 +43,8 @@ const SignInForm = ({
   className,
   view = "page",
   isRedirect,
-}: AuthFormProps) => {
+  onSignedIn,
+}: AuthFormProps & { onSignedIn?: () => void }) => {
   const t = useTranslations();
   const pathname = usePathname();
   const locale = pathname.split("/")[1];
@@ -131,6 +132,10 @@ const SignInForm = ({
     login(payload, {
       onSuccess: (data) => {
         if (!data.data?.token) {
+          return;
+        }
+        if (onSignedIn) {
+          onSignedIn();
           return;
         }
         setIsLoading(true);

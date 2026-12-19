@@ -1,5 +1,7 @@
 "use client";
 
+import { AxiosError } from "axios";
+
 import { useState } from "react";
 import { Link } from "@/i18n/routing";
 import { ROUTES } from "@/config/routes";
@@ -36,12 +38,13 @@ import {
 
 interface Props {
   translations: Record<string, string>;
+  orderTitle?: string;
 }
 
 type View = "list" | "create" | "conversation";
 
-export function SupportClient({ translations: t }: Props) {
-  const [view, setView] = useState<View>("list");
+export function SupportClient({ translations: t, orderTitle }: Props) {
+  const [view, setView] = useState<View>(orderTitle ? "create" : "list");
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
@@ -49,7 +52,7 @@ export function SupportClient({ translations: t }: Props) {
 
   // Create form
   const [createForm, setCreateForm] = useState({
-    title: "",
+    title: orderTitle ?? "",
     subject: "",
     priority: "medium" as "low" | "medium" | "high" | "urgent",
     department_id: 1,
@@ -287,8 +290,8 @@ export function SupportClient({ translations: t }: Props) {
               <Label>{t.ticket_priority}</Label>
               <Select
                 value={createForm.priority}
-                onValueChange={(v: any) =>
-                  setCreateForm({ ...createForm, priority: v })
+                onValueChange={(value) =>
+                  setCreateForm({ ...createForm, priority: value as typeof createForm.priority })
                 }
               >
                 <SelectTrigger>
@@ -305,8 +308,8 @@ export function SupportClient({ translations: t }: Props) {
 
             {createMutation.isError && (
               <p className="text-sm text-destructive">
-                {(createMutation.error as any)?.response?.data?.message ||
-                  t.error}
+                {createMutation.error instanceof AxiosError && typeof createMutation.error.response?.data?.message === "string"
+                  ? createMutation.error.response.data.message : t.error}
               </p>
             )}
 

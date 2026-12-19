@@ -26,6 +26,9 @@ class PlaceOrderRequest extends FormRequest
     {
         return [
 
+            'whatsapp_updates' => 'sometimes|boolean',
+            'whatsapp_phone' => 'required_if:whatsapp_updates,true|nullable|string|max:30|phone:TR',
+
             // Guest Checkout Validation
             'guest_info' => 'nullable|array',
             'guest_info.guest_order' => 'required_with:guest_info|boolean',
@@ -38,6 +41,20 @@ class PlaceOrderRequest extends FormRequest
 
             'customer_latitude' => 'nullable',
             'customer_longitude' => 'nullable',
+
+            // First-party attribution. These values are informational and
+            // never used to calculate prices or authorize the order.
+            'attribution' => 'nullable|array',
+            'attribution.visitor_id' => 'nullable|string|max:100',
+            'attribution.session_id' => 'nullable|string|max:100',
+            'attribution.cart_session_id' => 'nullable|string|max:100',
+            'attribution.utm_source' => 'nullable|string|max:100',
+            'attribution.utm_medium' => 'nullable|string|max:100',
+            'attribution.utm_campaign' => 'nullable|string|max:190',
+            'attribution.utm_term' => 'nullable|string|max:190',
+            'attribution.utm_content' => 'nullable|string|max:190',
+            'attribution.landing_page' => 'nullable|string|max:2000',
+            'attribution.referrer' => 'nullable|string|max:2000',
 
             // Shipping Address Validation (required only for logged-in users)
             'shipping_address_id' => 'nullable|exists:customer_addresses,id',
@@ -149,7 +166,7 @@ class PlaceOrderRequest extends FormRequest
                         }
 
                         if ($variant->stock_quantity < $value) {
-                            return $fail("Only {$variant->stock_quantity} units available for this variant.");
+                            return $fail("Bu üründen şu anda en fazla {$variant->stock_quantity} adet sipariş verilebilir.");
                         }
                     }
                 }

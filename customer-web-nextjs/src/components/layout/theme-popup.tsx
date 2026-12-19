@@ -1,5 +1,8 @@
 "use client";
 
+import { isOrderCenterPath } from "@/config/routes";
+import { useBottomBarClearance } from "@/hooks/use-bottom-bar-clearance";
+
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
@@ -42,6 +45,7 @@ export function ThemePopup() {
   const [topVisible, setTopVisible] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [bottomVisible, setBottomVisible] = useState(false);
+  const bottomPopup = useBottomBarClearance("--theme-popup-bottom-clearance");
   const topTimerRef = useRef<number | null>(null);
   const modalTimerRef = useRef<number | null>(null);
   const bottomTimerRef = useRef<number | null>(null);
@@ -55,6 +59,7 @@ export function ThemePopup() {
   }, []);
 
   const eligiblePopups = useMemo(() => {
+    if (isOrderCenterPath(pathname)) return [];
     const normalizedPath = (pathname || "").replace(/\/+$/, "");
     const segments = normalizedPath.split("/").filter(Boolean);
     const isHome = segments.length === 1 && segments[0] === locale;
@@ -220,7 +225,7 @@ export function ThemePopup() {
     <>
       <style>{`@keyframes marquee { 0%{transform:translateX(100%)} 100%{transform:translateX(-100%)} }`}</style>
       {topVisible && currentTopPopup ? (() => {
-        const { containerStyle, buttonStyle, closeButtonStyle } = buildStyles(currentTopPopup);
+        const { containerStyle, closeButtonStyle } = buildStyles(currentTopPopup);
         return (
           <div className="fixed top-0 left-0 right-0 z-[70] border bg-primary text-primary-foreground" style={containerStyle}>
             <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
@@ -231,7 +236,7 @@ export function ThemePopup() {
                 </button>
               ) : null}
               {currentTopPopup.buttonText && currentTopPopup.buttonUrl ? (
-                <a href={currentTopPopup.buttonUrl} onClick={dismissTop} target="_blank" rel="nofollow noopener noreferrer" className="rounded border bg-white px-3 py-1 text-xs font-semibold text-primary" style={buttonStyle}>
+                <a href={currentTopPopup.buttonUrl} onClick={dismissTop} target="_blank" rel="nofollow noopener noreferrer" className="rounded border bg-white px-3 py-1 text-xs font-semibold text-green-800">
                   {currentTopPopup.buttonText}
                 </a>
               ) : null}
@@ -244,9 +249,9 @@ export function ThemePopup() {
       })() : null}
 
       {bottomVisible && currentBottomPopup ? (() => {
-        const { containerStyle, buttonStyle, closeButtonStyle } = buildStyles(currentBottomPopup);
+        const { containerStyle, closeButtonStyle } = buildStyles(currentBottomPopup);
         return (
-          <div className="fixed bottom-0 left-0 right-0 z-[70] border bg-primary text-primary-foreground" style={containerStyle}>
+          <div ref={bottomPopup} className="fixed bottom-0 left-0 right-0 z-[70] border bg-primary text-primary-foreground" style={containerStyle}>
             <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
               <div className="min-w-0 flex-1">{renderText(currentBottomPopup)}</div>
               {currentBottomPopup.couponCode ? (
@@ -255,7 +260,7 @@ export function ThemePopup() {
                 </button>
               ) : null}
               {currentBottomPopup.buttonText && currentBottomPopup.buttonUrl ? (
-                <a href={currentBottomPopup.buttonUrl} onClick={dismissBottom} target="_blank" rel="nofollow noopener noreferrer" className="rounded border bg-white px-3 py-1 text-xs font-semibold text-primary" style={buttonStyle}>
+                <a href={currentBottomPopup.buttonUrl} onClick={dismissBottom} target="_blank" rel="nofollow noopener noreferrer" className="rounded border bg-white px-3 py-1 text-xs font-semibold text-green-800">
                   {currentBottomPopup.buttonText}
                 </a>
               ) : null}

@@ -5,6 +5,9 @@ namespace Modules\Chat\app\Http\Controllers\Api;
 use App\Http\Controllers\Api\V1\Controller;
 use App\Models\SettingOption;
 use App\Models\Translation;
+use App\Models\WhatsappMessage;
+use App\Services\Whatsapp\WhatsappAiSupportAlert;
+use App\Services\OpenAI\OpenAiCredentials;
 use Illuminate\Http\Request;
 use Modules\Chat\app\Models\AiChatConversation;
 use Modules\Chat\app\Models\AiChatMessage;
@@ -14,7 +17,7 @@ class AdminAiChatSettingsController extends Controller
     /**
      * GET/POST AI Chat Settings.
      */
-    public function settings(Request $request)
+    public function settings(Request $request, WhatsappAiSupportAlert $alert)
     {
         if ($request->isMethod('POST')) {
             $request->validate([
@@ -41,7 +44,13 @@ class AdminAiChatSettingsController extends Controller
                 'com_ai_chat_guest_enabled',
             ];
 
+            $provider = $request->input('com_ai_chat_active_provider', com_option_get('com_ai_chat_active_provider'));
+            $usesSharedKey = $provider === 'openai' && app(OpenAiCredentials::class)->sharedOpenAiKey() !== '';
+
             foreach ($fields as $field) {
+                if ($field === 'com_ai_chat_api_key' && ($usesSharedKey || !$request->filled($field))) {
+                    continue;
+                }
                 if ($request->has($field)) {
                     com_option_update($field, $request->input($field, ''));
                 }
@@ -85,7 +94,6 @@ class AdminAiChatSettingsController extends Controller
         $fields = [
             'com_ai_chat_enabled',
             'com_ai_chat_active_provider',
-            'com_ai_chat_api_key',
             'com_ai_chat_model',
             'com_ai_chat_max_tokens',
             'com_ai_chat_temperature',
@@ -96,6 +104,10 @@ class AdminAiChatSettingsController extends Controller
         foreach ($fields as $field) {
             $settings[$field] = com_option_get($field);
         }
+
+        $settings['openai_shared_key_configured'] = app(OpenAiCredentials::class)->sharedOpenAiKey() !== '';
+        $settings['provider_key_configured'] = filled(com_option_get('com_ai_chat_api_key'));
+        $settings['whatsapp_support'] = $alert->status();
 
         // Include saved translations for system prompt so admin can edit existing texts.
         $translations = [];
@@ -131,12 +143,47 @@ class AdminAiChatSettingsController extends Controller
      */
     public function conversations(Request $request)
     {
-        $perPage = $request->input('per_page', 20);
+        $filters = $request->validate([
+            'per_page' => 'nullable|integer|between:1,50',
+            'search' => 'nullable|string|max:100',
+            'filter' => 'nullable|in:support,guest,account',
+        ]);
+        $query = AiChatConversation::query()
+            ->with([
+                'customer:id,first_name,last_name,email',
+                'latestMessage' => fn ($message) => $message->select($message->qualifyColumns(['id', 'conversation_id', 'role', 'content', 'created_at'])),
+            ])
+            ->withMax('messages', 'created_at')
+            ->withCasts(['messages_max_created_at' => 'datetime'])
+            ->withCount('messages');
+        $search = trim($filters['search'] ?? '');
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function ($matches) use ($search, $like) {
+                if (ctype_digit(ltrim($search, '#'))) {
+                    $matches->where('id', (int) ltrim($search, '#'));
+                }
+                $matches->orWhereHas('customer', fn ($customer) => $customer->where('first_name', 'like', $like)
+                    ->orWhere('last_name', 'like', $like)->orWhere('email', 'like', $like))
+                    ->orWhereHas('messages', fn ($message) => $message->where('content', 'like', $like));
+            });
+        }
 
-        $conversations = AiChatConversation::with(['customer:id,first_name,last_name,email'])
-            ->withCount('messages')
-            ->orderBy('updated_at', 'desc')
-            ->paginate($perPage);
+        match ($filters['filter'] ?? null) {
+            'support' => $query->whereNotNull('support_notified_at'),
+            'guest' => $query->whereNull('customer_id'),
+            'account' => $query->whereNotNull('customer_id'),
+            default => null,
+        };
+        $conversations = $query->orderByDesc('messages_max_created_at')->orderByDesc('id')
+            ->paginate($filters['per_page'] ?? 20)->withQueryString();
+
+        $keys = $conversations->getCollection()->mapWithKeys(fn (AiChatConversation $row) => [$row->id => WhatsappAiSupportAlert::eventKey($row->id)]);
+        $statuses = WhatsappMessage::query()->whereIn('event_key', $keys->values())->pluck('status', 'event_key');
+        $conversations->through(function (AiChatConversation $row) use ($keys, $statuses) {
+            $row->setAttribute('whatsapp_status', $statuses->get($keys->get($row->id)));
+            return $row;
+        });
 
         return response()->json([
             'success' => true,
@@ -149,13 +196,13 @@ class AdminAiChatSettingsController extends Controller
      */
     public function conversationMessages(Request $request, int $conversationId)
     {
-        $perPage = (int) $request->input('per_page', 30);
+        $perPage = $request->validate(['per_page' => 'nullable|integer|between:1,100'])['per_page'] ?? 30;
 
         $conversation = AiChatConversation::with(['customer:id,first_name,last_name,email'])
             ->findOrFail($conversationId);
 
         $messages = AiChatMessage::where('conversation_id', $conversationId)
-            ->orderBy('created_at', 'asc')
+            ->orderBy('created_at', 'asc')->orderBy('id')
             ->paginate($perPage);
 
         return response()->json([

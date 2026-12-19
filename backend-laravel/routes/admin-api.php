@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminOrderRefundManageController;
 use App\Http\Controllers\Api\V1\Admin\AdminProductManageController;
 use App\Http\Controllers\Api\V1\Admin\AdminProductQueryManageController;
 use App\Http\Controllers\Api\V1\Admin\AdminReportAnalyticsManageController;
+use App\Http\Controllers\Api\V1\Admin\AdminLoyaltyController;
 use App\Http\Controllers\Api\V1\Admin\AdminReviewManageController;
 use App\Http\Controllers\Api\V1\Admin\AdminSellerManageController;
 use App\Http\Controllers\Api\V1\Admin\AdminSitemapController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Api\V1\Admin\CustomerManageController as AdminCustomerM
 use App\Http\Controllers\Api\V1\Admin\DepartmentManageController;
 use App\Http\Controllers\Api\V1\Admin\EmailSettingsController;
 use App\Http\Controllers\Api\V1\Admin\EmailTemplateManageController;
+use App\Http\Controllers\Api\V1\Admin\GrowthJournalController;
 use App\Http\Controllers\Api\V1\Admin\PagesManageController;
 use App\Http\Controllers\Api\V1\Admin\ThemeManageController;
 use App\Http\Controllers\Api\V1\DynamicFieldsManageController;
@@ -85,6 +87,21 @@ Route::group(['namespace' => 'Api\V1', 'middleware' => ['auth:sanctum']], functi
 
     /* --------------------- Admin route start ------------------------- */
     Route::group(['prefix' => 'admin/'], function () {
+        Route::prefix('buyume')->middleware('throttle:90,1')->group(function () {
+            Route::get('yetkiler', [GrowthJournalController::class, 'permissions']);
+            Route::get('gorevler', [GrowthJournalController::class, 'tasks']);
+            Route::post('gorevler', [GrowthJournalController::class, 'createTask']);
+            Route::patch('gorevler/{id}', [GrowthJournalController::class, 'updateTask'])->whereNumber('id');
+            Route::post('gorevler/{id}/durum', [GrowthJournalController::class, 'status'])->whereNumber('id');
+            Route::delete('gorevler/{id}', [GrowthJournalController::class, 'deleteTask'])->whereNumber('id');
+            Route::get('hikayeler', [GrowthJournalController::class, 'stories']);
+            Route::post('hikayeler', [GrowthJournalController::class, 'createStory']);
+            Route::patch('hikayeler/{id}', [GrowthJournalController::class, 'updateStory'])->whereNumber('id');
+            Route::delete('hikayeler/{id}', [GrowthJournalController::class, 'deleteStory'])->whereNumber('id');
+            Route::get('hikayeler/{id}/yorumlar', [GrowthJournalController::class, 'comments'])->whereNumber('id');
+            Route::post('hikayeler/{id}/yorumlar', [GrowthJournalController::class, 'createComment'])->whereNumber('id');
+        });
+
 
         // Dashboard manage
         Route::group(['prefix' => 'dashboard/', 'middleware' => ['permission:' . PermissionKey::ADMIN_DASHBOARD->value]], function () {
@@ -457,6 +474,15 @@ Route::group(['namespace' => 'Api\V1', 'middleware' => ['auth:sanctum']], functi
             Route::post('remove', [AdminStoreNoticeController::class, 'destroy']);
         });
 
+        // Sadakat puani yonetimi (feedback-control altinda DEGIL: puan bir
+        // musteri/finans konusu, yorum moderasyonu degil)
+        Route::group(['prefix' => 'loyalty/'], function () {
+            Route::get('summary', [AdminLoyaltyController::class, 'summary']);
+            Route::get('customers', [AdminLoyaltyController::class, 'customers']);
+            Route::get('customer/{customer_id}', [AdminLoyaltyController::class, 'history']);
+            Route::post('adjust', [AdminLoyaltyController::class, 'adjust']);
+        });
+
         Route::group(['prefix' => 'feedback-control/'], function () {
             Route::group(['prefix' => 'review/'], function () {
                 Route::get('/', [AdminReviewManageController::class, 'index']);
@@ -626,7 +652,12 @@ Route::group(['namespace' => 'Api\V1', 'middleware' => ['auth:sanctum']], functi
             Route::match(['get', 'post'], '/gdpr-cookie-settings', [SystemManagementController::class, 'gdprCookieSettings'])->middleware('permission:' . PermissionKey::GDPR_COOKIE_SETTINGS->value);
             Route::match(['get', 'post'], '/firebase-settings', [SystemManagementController::class, 'firebaseSettings'])->middleware('permission:' . PermissionKey::FIREBASE_SETTINGS->value);
             Route::match(['get', 'post'], '/social-login-settings', [SystemManagementController::class, 'socialLoginSettings'])->middleware('permission:' . PermissionKey::SOCIAL_LOGIN_SETTINGS->value);
-            Route::match(['get', 'post'], '/openai-settings', [SystemManagementController::class, 'openAiSettings'])->middleware('permission:' . PermissionKey::GOOGLE_MAP_SETTINGS->value);
+            Route::middleware('permission:' . PermissionKey::OPEN_AI_SETTINGS->value)->group(function () {
+                Route::match(['get', 'post'], '/openai-settings', [SystemManagementController::class, 'openAiSettings']);
+                Route::get('/openai-settings/usage', [SystemManagementController::class, 'openAiUsage']);
+            });
+            // Sadakat puani ayarlari (kazanim ve bozdurma AYRI anahtar)
+            Route::match(['get', 'post'], '/loyalty-settings', [SystemManagementController::class, 'loyaltySettings'])->middleware('permission:' . PermissionKey::GENERAL_SETTINGS->value);
             Route::match(['get', 'post'], '/google-map-settings', [SystemManagementController::class, 'googleMapSettings'])->middleware('permission:' . PermissionKey::GOOGLE_MAP_SETTINGS->value);
             Route::match(['get', 'post'], '/recaptcha-settings', [SystemManagementController::class, 'recaptchaSettings'])->middleware('permission:' . PermissionKey::RECAPTCHA_SETTINGS->value);
             Route::match(['get', 'post'], '/cargo-settings', [SystemManagementController::class, 'cargoSettings'])->middleware('permission:' . PermissionKey::CARGO_SETTINGS->value);

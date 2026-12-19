@@ -184,6 +184,8 @@ export const useAiChatKnowledgeListQuery = (params?: {
 export const useAiChatConversationsQuery = (params?: {
   per_page?: number;
   page?: number;
+  search?: string;
+  filter?: string;
 }) => {
   const { findAll } = useAiChatConversationsService();
   const { data, isPending, error, refetch, isFetching } = useQuery({

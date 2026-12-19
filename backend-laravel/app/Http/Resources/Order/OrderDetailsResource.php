@@ -26,6 +26,8 @@ class OrderDetailsResource extends JsonResource
             'area_id' => $this->area_id,
             'product_id' => $this->product_id,
             'product_name' => $this->product?->name,
+            'product_slug' => $this->product?->slug,
+            'product_available' => $this->product && ! $this->product->trashed(),
             'product_image_url' => ImageModifier::generateImageUrl($this->product?->image),
             'behaviour' => $this->behaviour, // service, digital, consumable, combo
             'product_sku' => $this->product_sku,

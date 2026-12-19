@@ -102,6 +102,7 @@ export function CartDrawer() {
           </div>
           <button
             onClick={closeDrawer}
+            aria-label="Sepeti kapat"
             className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
@@ -162,10 +163,15 @@ export function CartDrawer() {
                           📦 Paket fırsatı
                         </span>
                       )}
-                      {item.max_cart_qty > 0 && item.max_cart_qty <= 5 && (
+                      {item.stock_is_exact && !!item.stock_quantity && item.stock_quantity <= 5 && (
                         <div className="mt-1.5">
-                          <StockUrgencyBadge stock={item.max_cart_qty} size="sm" />
+                          <StockUrgencyBadge stock={item.stock_quantity} size="sm" />
                         </div>
+                      )}
+                      {item.quantity > item.max_cart_qty && (
+                        <p className="mt-1 text-xs font-medium text-destructive">
+                          Bu üründen en fazla {item.max_cart_qty} adet sipariş verilebilir. Adedi düşürün.
+                        </p>
                       )}
                     </div>
 
@@ -247,13 +253,13 @@ export function CartDrawer() {
             <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
               <LogIn className="h-4 w-4 shrink-0" />
               <span>
-                {t("login_to_checkout")}{" "}
+                Ödeme için giriş yapabilir veya{" "}
                 <Link
-                  href="/giris"
+                  href="/giris?redirect=/odeme"
                   onClick={closeDrawer}
                   className="font-semibold text-primary underline"
                 >
-                  {t("login")}
+                  üye olmadan devam edebilirsiniz
                 </Link>
               </span>
             </div>
@@ -269,13 +275,13 @@ export function CartDrawer() {
             </Link>
           ) : (
             <Link
-              href="/giris"
+              href="/giris?redirect=/odeme"
               onClick={closeDrawer}
-              title={t("login")}
+              title="Üye olmadan ödeme yap"
               className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
               <LogIn className="h-5 w-5" />
-              {t("login_and_checkout")}
+              Üye olmadan ödeme yap
             </Link>
           )}
         </div>

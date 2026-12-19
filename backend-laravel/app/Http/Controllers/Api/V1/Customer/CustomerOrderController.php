@@ -13,6 +13,7 @@ use App\Http\Resources\Order\InvoiceResource;
 use App\Http\Resources\Order\OrderRefundRequestResource;
 use App\Http\Resources\Order\OrderSummaryResource;
 use App\Models\CouponLine;
+use App\Services\AbandonedCartRecoveryOffer;
 use App\Models\Order;
 use App\Models\OrderMaster;
 use App\Services\Order\OrderManageNotificationService;
@@ -28,6 +29,48 @@ class CustomerOrderController extends Controller
     public function __construct(OrderManageNotificationService $orderManageNotificationService)
     {
         $this->orderManageNotificationService = $orderManageNotificationService;
+    }
+
+    /**
+     * Authenticated source of truth for purchase conversion tracking.
+     * Only the owner can read the summary; pending/failed orders are returned
+     * without being misreported as successful payments by the frontend.
+     */
+    public function paymentSummary(int $order_master_id)
+    {
+        $customerId = (int) auth()->guard('api_customer')->id();
+        $orderMaster = OrderMaster::with(['orders.orderDetail.product'])
+            ->where('id', $order_master_id)
+            ->where('customer_id', $customerId)
+            ->first();
+
+        if (!$orderMaster) {
+            return response()->json(['message' => __('messages.data_not_found')], 404);
+        }
+
+        $items = $orderMaster->orders
+            ->flatMap(fn ($order) => $order->orderDetail)
+            ->map(fn ($detail) => [
+                'item_id' => (string) $detail->product_id,
+                'item_name' => $detail->product?->name ?: $detail->product_sku,
+                'item_variant' => $detail->product_sku ?: null,
+                'price' => (float) $detail->price,
+                'quantity' => (int) $detail->quantity,
+            ])
+            ->values();
+
+        return response()->json([
+            'data' => [
+                'id' => (int) $orderMaster->id,
+                'payment_status' => (string) $orderMaster->payment_status,
+                'payment_gateway' => (string) $orderMaster->payment_gateway,
+                'value' => (float) ($orderMaster->paid_amount ?: $orderMaster->order_amount),
+                'currency' => (string) ($orderMaster->currency_code ?: 'TRY'),
+                'shipping' => (float) $orderMaster->shipping_charge,
+                'coupon' => $orderMaster->coupon_code ?: null,
+                'items' => $items,
+            ],
+        ]);
     }
 
     public function myOrders(Request $request)
@@ -83,11 +126,31 @@ class CustomerOrderController extends Controller
             });
         });
 
-        $ordersQuery->when($request->search, fn($query) => $query
-            ->where('id', 'like', '%' . $request->search . '%')
-            ->orwhere('invoice_number', 'like', '%' . $request->search . '%'));
+        if ($request->query('group') === 'shipping') {
+            $ordersQuery->whereIn('status', ['pickup', 'shipped']);
+        } elseif ($request->query('group') === 'returns') {
+            $ordersQuery->where(fn ($query) => $query->where('status', 'cancelled')->orWhereNotNull('refund_status'));
+        }
 
-        $orders = $ordersQuery->orderBy('created_at', 'desc')->paginate($request->per_page ?? 10);
+        $months = match ($request->query('period')) {
+            '3m' => 3,
+            '12m' => 12,
+            default => null,
+        };
+        if ($months !== null) {
+            $ordersQuery->where('created_at', '>=', now()->subMonthsNoOverflow($months));
+        }
+
+        $search = $request->query('search');
+        if (is_string($search) && trim($search) !== '') {
+            $keyword = '%'.mb_substr(ltrim(trim($search), '#'), 0, 100).'%';
+            $ordersQuery->where(fn ($query) => $query->where('id', 'like', $keyword)
+                ->orWhere('order_master_id', 'like', $keyword)
+                ->orWhere('invoice_number', 'like', $keyword)
+                ->orWhereHas('orderDetail.product', fn ($product) => $product->withoutGlobalScope('storeOrderLimit')->where('name', 'like', $keyword)));
+        }
+
+        $orders = $ordersQuery->orderByDesc('created_at')->orderByDesc('id')->paginate(max(1, min(50, $request->integer('per_page', 10))));
 
         return response()->json([
             'message' => __('messages.data_found'),
@@ -155,7 +218,11 @@ class CustomerOrderController extends Controller
         $order->cancelled_by = auth('api_customer')->user()->id;
         $order->cancelled_at = Carbon::now();
         $order->status = 'cancelled';
-        $success = $order->save();
+        $success = \Illuminate\Support\Facades\DB::transaction(function () use ($order) {
+            $saved = $order->save();
+            if ($saved) { app(\App\Services\Whatsapp\WhatsappEventService::class)->cancelled($order); }
+            return $saved;
+        });
 
         // notification send
         $this->orderManageNotificationService->createOrderNotification($order->id, 'customer_order_status_cancelled');
@@ -184,7 +251,8 @@ class CustomerOrderController extends Controller
             return response()->json(['message' => $validator->errors()], 422);
         }
         // Retrieve the coupon by the provided coupon code
-        $coupon = CouponLine::where('coupon_code', $request->coupon_code)->first();
+        $coupon = CouponLine::where('coupon_code', $request->coupon_code)
+            ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE)->first();
         // Handle the case where the coupon is not found
         if (!$coupon) {
             return response()->json([
@@ -220,8 +288,10 @@ class CustomerOrderController extends Controller
             ], 422);
         }
 
-        // Check if the coupon usage limit has been reached
-        if ($coupon->usage_limit == 0) {
+        // Kullanim limiti: usage_limit her kullanimda 1 azalan sayactir, NULL = sinirsiz.
+        // Onceden `== 0` idi; PHP'de `null == 0` TRUE oldugu icin limiti bos birakilan
+        // kupon "limit doldu" deyip hic calismiyordu.
+        if ($coupon->usage_limit !== null && $coupon->usage_limit <= 0) {
             return response()->json([
                 'message' => __('messages.coupon_limit_reached'),
             ], 422);
@@ -232,7 +302,10 @@ class CustomerOrderController extends Controller
                 'message' => __('messages.coupon_already_used'),
             ], 422);
         }
-        if ($coupon->coupon->status != 1 && $coupon->status != 1) {
+        // Kupon satiri VEYA ust kampanya pasifse kupon gecersiz. Onceden `&&` idi;
+        // kampanya kapatilsa bile satir aktif kaldigi surece kupon calismaya devam
+        // ediyordu. `?->` ust kampanya silinmisse 500 yerine "pasif" dondurur.
+        if ($coupon->status != 1 || $coupon->coupon?->status != 1) {
             return response()->json([
                 'message' => __('messages.coupon_inactive'),
             ], 422);
@@ -262,8 +335,10 @@ class CustomerOrderController extends Controller
                 'message' => __('messages.something_wrong'),
             ], 500);
         }
-        // check max discount amount
-        if ($discount_amount > $coupon->max_discount) {
+        // Ust indirim siniri: bos veya 0 birakildiysa sinir yoktur. Onceden kosulsuz
+        // karsilastiriliyordu; max_discount NULL olan kuponda `$x > null` her zaman
+        // TRUE oldugu icin indirim sessizce 0 TL'ye kirpiliyordu.
+        if ($coupon->max_discount > 0 && $discount_amount > $coupon->max_discount) {
             $discount_amount = $coupon->max_discount;
             $final_amount_after_removing_coupon_discount = $sub_total - $discount_amount;
         }

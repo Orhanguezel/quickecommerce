@@ -21,9 +21,12 @@ use App\Models\Order;
 use App\Models\OrderActivity;
 use App\Models\OrderDeliveryHistory;
 use App\Models\SystemCommission;
+use App\Services\Loyalty\LoyaltyService;
 use App\Services\Order\OrderManageNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Modules\Wallet\app\Models\Wallet;
@@ -32,10 +35,14 @@ use Modules\Wallet\app\Models\WalletTransaction;
 class AdminOrderManageController extends Controller
 {
     protected $orderManageNotificationService;
+    protected LoyaltyService $loyaltyService;
 
-    public function __construct(OrderManageNotificationService $orderManageNotificationService)
-    {
+    public function __construct(
+        OrderManageNotificationService $orderManageNotificationService,
+        LoyaltyService $loyaltyService
+    ) {
         $this->orderManageNotificationService = $orderManageNotificationService;
+        $this->loyaltyService = $loyaltyService;
     }
 
     public function allOrders(Request $request)
@@ -157,6 +164,16 @@ class AdminOrderManageController extends Controller
             ], 404);
         }
 
+        // Ayni durumu yeniden kaydetmek veya siparisi geriye almak gercek bir
+        // durum degisikligi degildir. Eskiden admin modalinda mevcut durum
+        // tekrar onaylanabildigi icin, sonradan silinen odenmemis siparisler
+        // icin bile "Beklemede" e-postasi uretiliyordu.
+        if (! OrderStatusType::canTransition($order->status, $request->status)) {
+            return response()->json([
+                'message' => __('messages.order_status_not_changeable')
+            ], 422);
+        }
+
         $userId = auth('api')->id();
 
         // Handle cancellation
@@ -165,7 +182,11 @@ class AdminOrderManageController extends Controller
             $order->cancelled_by = $userId;
             $order->cancelled_at = Carbon::now();
             $order->status = 'cancelled';
-            $success = $order->save();
+            $success = \Illuminate\Support\Facades\DB::transaction(function () use ($order) {
+            $saved = $order->save();
+            if ($saved) { app(\App\Services\Whatsapp\WhatsappEventService::class)->cancelled($order); }
+            return $saved;
+        });
 
             // Notification + Email
             $this->sendOrderDeliveredNotifications($order, null, 'admin_order_status_cancelled');
@@ -177,46 +198,76 @@ class AdminOrderManageController extends Controller
 
         // Handle delivery
         if ($request->status === 'delivered') {
-            $deliveryHistory = OrderDeliveryHistory::where('order_id', $order->id)
-                ->where('status', 'accepted')
-                ->whereNotIn('order_id', function ($query) {
-                    $query->select('order_id')
-                        ->from('order_delivery_histories')
-                        ->where('status', 'cancelled');
-                })->first();
+            // Ayni siparis admin, kurye ve Geliver webhook tarafindan ayni anda
+            // teslim edilmeye calisilabilir. Satiri kilitlemeden yapilan eski
+            // akista iki istek de eski durumu gorup cuzdan gelirini iki kez
+            // yazabiliyordu. Finansal yan etkilerin tamami ayni row-lock ve
+            // transaction icinde yalnizca bir kez calisir.
+            $deliveryResult = DB::transaction(function () use ($request, $userId) {
+                $lockedOrder = Order::with(['orderMaster.customer', 'store', 'orderAddress'])
+                    ->lockForUpdate()
+                    ->findOrFail($request->order_id);
 
-            // Wallet updates
-            $this->updateWallets($order, $deliveryHistory);
+                if ($lockedOrder->status === 'delivered' || $lockedOrder->delivery_completed_at !== null) {
+                    return null;
+                }
 
-            OrderDeliveryHistory::create([
-                'order_id' => $order->id,
-                'deliveryman_id' => $deliveryHistory ? $deliveryHistory->deliveryman_id : $userId,
-                'status' => 'delivered',
-            ]);
+                if (! OrderStatusType::canTransition($lockedOrder->status, 'delivered')) {
+                    return null;
+                }
 
-            if ($order->orderMaster->payment_gateway === 'cash_on_delivery') {
-                $order->orderMaster->update(['payment_status' => 'paid']);
+                $deliveryHistory = OrderDeliveryHistory::where('order_id', $lockedOrder->id)
+                    ->where('status', 'accepted')
+                    ->whereNotIn('order_id', function ($query) {
+                        $query->select('order_id')
+                            ->from('order_delivery_histories')
+                            ->where('status', 'cancelled');
+                    })->first();
 
-                OrderActivity::create([
-                    'order_id' => $order->id,
-                    'activity_from' => 'admin',
-                    'activity_type' => OrderActivityType::CASH_COLLECTION->value,
-                    'ref_id' => $deliveryHistory?->deliveryman_id ?? $userId,
-                    'activity_value' => $order->order_amount
+                $this->updateWallets($lockedOrder, $deliveryHistory);
+
+                OrderDeliveryHistory::create([
+                    'order_id' => $lockedOrder->id,
+                    'deliveryman_id' => $deliveryHistory ? $deliveryHistory->deliveryman_id : $userId,
+                    'status' => 'delivered',
                 ]);
+
+                if ($lockedOrder->orderMaster->payment_gateway === 'cash_on_delivery') {
+                    $lockedOrder->orderMaster->update(['payment_status' => 'paid']);
+                    $lockedOrder->payment_status = 'paid';
+
+                    OrderActivity::create([
+                        'order_id' => $lockedOrder->id,
+                        'activity_from' => 'admin',
+                        'activity_type' => OrderActivityType::CASH_COLLECTION->value,
+                        'ref_id' => $deliveryHistory?->deliveryman_id ?? $userId,
+                        'activity_value' => $lockedOrder->order_amount,
+                    ]);
+                }
+
+                $lockedOrder->delivery_completed_at = Carbon::now();
+                $lockedOrder->status = 'delivered';
+                $lockedOrder->save();
+
+                $this->awardLoyaltyPoints($lockedOrder);
+
+                return [$lockedOrder, $deliveryHistory];
+            }, 5);
+
+            if ($deliveryResult === null) {
+                return response()->json([
+                    'message' => __('messages.order_status_not_changeable')
+                ], 422);
             }
 
-            // Final update
-            $order->delivery_completed_at = Carbon::now();
-            $order->status = 'delivered';
-            $success = $order->save();
+            [$order, $deliveryHistory] = $deliveryResult;
 
             // Notification + Email
             $this->sendOrderDeliveredNotifications($order, $deliveryHistory, 'admin_order_status_delivery');
 
             return response()->json([
-                'message' => __($success ? 'messages.update_success' : 'messages.update_failed', ['name' => 'Order status'])
-            ], $success ? 200 : 500);
+                'message' => __('messages.update_success', ['name' => 'Order status'])
+            ]);
         }
 
         // Other status updates
@@ -272,66 +323,132 @@ class AdminOrderManageController extends Controller
         }
     }
 
+    /**
+     * Siparis durumu degisince bildirim + e-posta gonderir.
+     *
+     * DIKKAT: E-posta sablonu HER ZAMAN siparisin gercek durumundan secilir
+     * (order-status-{status}). Eskiden bu metot durumdan bagimsiz olarak
+     * "order-status-delivered" sablonunu yolluyordu; bu yuzden siparis sadece
+     * "confirmed"/"cancelled" yapildiginda bile musteriye "Siparisiniz Teslim
+     * Edildi!" maili gidiyordu (2026-08-25, siparis #208).
+     */
+    /**
+     * Teslim edilen siparis icin sadakat puani yazar. Puan yazilamamasi
+     * teslimat islemini asla bozmamali.
+     */
+    protected function awardLoyaltyPoints(Order $order): void
+    {
+        try {
+            $this->loyaltyService->awardForDeliveredOrder($order);
+        } catch (\Throwable $e) {
+            Log::error('[loyalty] teslimat puani yazilamadi', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
     protected function sendOrderDeliveredNotifications(Order $order, $deliveryHistory = null, $type = null)
     {
-
-        // check if change admin order  status
+        // In-app / push bildirimi (mesaji zaten $order->status uzerinden uretir)
         $this->orderManageNotificationService->createOrderNotification($order->id, $type);
 
-        try {
+        $status = (string) $order->status;
+        $customerTemplateType = 'order-status-' . $status;
+        $isDelivered = $status === 'delivered';
 
-            $emailTemplates = EmailTemplate::whereIn('type', [
-                'order-status-delivered',
-                'order-status-delivered-store',
-                'order-status-delivered-admin',
-                'deliveryman-earning'
-            ])->where('status', 1)->get()->keyBy('type');
+        // Kurye atama siparis durumunu degistirmez; musteriye mail gonderilmez
+        // (bildirim servisi de bu tipte sadece kurye + saticiyi bilgilendirir).
+        $notifyCustomer = $type !== 'admin_order_assign_deliveryman'
+            && $status !== 'pending';
 
-            $orderAmount = amount_with_symbol_format($order->order_amount);
+        $emailTemplates = EmailTemplate::whereIn('type', [
+            $customerTemplateType,
+            'order-status-delivered-store',
+            'order-status-delivered-admin',
+            'deliveryman-earning',
+        ])->where('status', 1)->get()->keyBy('type');
 
-            // Customer
+        $orderAmount = amount_with_symbol_format($order->order_amount);
+
+        // Musteri — siparisin gercek durumuna ait sablon
+        $customerTemplate = $emailTemplates[$customerTemplateType] ?? null;
+        $customerEmail = $order->orderAddress?->email ?? $order->orderMaster?->customer?->email;
+
+        if ($notifyCustomer && $customerTemplate) {
             $customerMessage = str_replace(
                 ["@customer_name", "@order_id", "@order_amount"],
                 [$order->orderMaster?->customer?->full_name, $order->id, $orderAmount],
-                $emailTemplates['order-status-delivered']?->body ?? ''
+                $customerTemplate->body ?? ''
             );
+            $this->sendStatusEmail($customerEmail, $customerTemplate->subject, $customerMessage, $order->id, 'customer');
+        } elseif ($notifyCustomer) {
+            Log::warning('[order-status-email] sablon bulunamadi, musteriye mail gonderilmedi', [
+                'order_id' => $order->id,
+                'template'  => $customerTemplateType,
+            ]);
+        }
 
-            // Store
+        // Magaza / admin / kurye "teslim edildi" mailleri SADECE gercekten teslim edildiyse
+        if (! $isDelivered) {
+            return;
+        }
+
+        $storeTemplate = $emailTemplates['order-status-delivered-store'] ?? null;
+        if ($storeTemplate) {
             $storeMessage = str_replace(
                 ["@store_name", "@order_id", "@order_amount_for_store"],
                 [$order->store?->name, $order->id, amount_with_symbol_format($order->order_amount_store_value)],
-                $emailTemplates['order-status-delivered-store']?->body ?? ''
+                $storeTemplate->body ?? ''
             );
+            $this->sendStatusEmail($order->store?->email, $storeTemplate->subject, $storeMessage, $order->id, 'store');
+        }
 
-            // Admin
+        $adminTemplate = $emailTemplates['order-status-delivered-admin'] ?? null;
+        if ($adminTemplate) {
             $adminMessage = str_replace(
                 ["@order_id", "@order_amount_admin_commission", "@delivery_charge_commission_amount"],
                 [$order->id, amount_with_symbol_format($order->order_amount_admin_commission), amount_with_symbol_format($order->delivery_charge_admin_commission)],
-                $emailTemplates['order-status-delivered-admin']?->body ?? ''
+                $adminTemplate->body ?? ''
             );
+            $this->sendStatusEmail(com_option_get('com_site_email'), $adminTemplate->subject, $adminMessage, $order->id, 'admin');
+        }
 
-            // Deliveryman
-            if ($deliveryHistory) {
-                $deliverymanMessage = str_replace(
-                    ["@name", "@order_id", "@order_amount", "@earnings_amount"],
-                    [auth('api')->user()->full_name, $order->id, $orderAmount, amount_with_symbol_format($order->delivery_charge_admin)],
-                    $emailTemplates['deliveryman-earning']?->body ?? ''
-                );
-            }
+        $deliverymanTemplate = $emailTemplates['deliveryman-earning'] ?? null;
+        if ($deliveryHistory && $deliverymanTemplate) {
+            $deliverymanMessage = str_replace(
+                ["@name", "@order_id", "@order_amount", "@earnings_amount"],
+                [auth('api')->user()?->full_name, $order->id, $orderAmount, amount_with_symbol_format($order->delivery_charge_admin)],
+                $deliverymanTemplate->body ?? ''
+            );
+            $this->sendStatusEmail($order->deliveryman?->email, $deliverymanTemplate->subject, $deliverymanMessage, $order->id, 'deliveryman');
+        }
+    }
 
-            // Sending
-            Mail::to($order->orderAddress?->email ?? $order->orderMaster?->customer?->email)
-                ->send(new DynamicEmail($emailTemplates['order-status-delivered']->subject ?? 'Order Delivered', $customerMessage));
+    /**
+     * Tek alici icin mail gonderir. Bos adres / SMTP hatasi diger alicilari
+     * engellemez (eskiden tek try-catch vardi: magaza e-postasi bos olunca
+     * admin maili de sessizce dusuyordu).
+     */
+    private function sendStatusEmail(?string $email, ?string $subject, string $body, $orderId, string $recipient): void
+    {
+        $email = trim((string) $email);
+        if ($email === '') {
+            Log::info('[order-status-email] alici adresi bos, atlandi', [
+                'order_id'  => $orderId,
+                'recipient' => $recipient,
+            ]);
+            return;
+        }
 
-            Mail::to($order->store?->email)->send(new DynamicEmail($emailTemplates['order-status-delivered-store']->subject ?? 'Order Delivered', $storeMessage));
-            Mail::to(com_option_get('com_site_email'))->send(new DynamicEmail($emailTemplates['order-status-delivered-admin']->subject ?? 'Order Delivered', $adminMessage));
-
-            if ($deliveryHistory) {
-                Mail::to($order->deliveryman?->email)->send(new DynamicEmail($emailTemplates['deliveryman-earning']->subject ?? 'Delivery Earnings', $deliverymanMessage));
-            }
-
-        } catch (\Exception $e) {
-            // Optional: log or ignore
+        try {
+            Mail::to($email)->send(new DynamicEmail($subject ?: 'Sipariş Durumu', $body));
+        } catch (\Throwable $e) {
+            Log::error('[order-status-email] gonderilemedi', [
+                'order_id'  => $orderId,
+                'recipient' => $recipient,
+                'error'     => $e->getMessage(),
+            ]);
         }
     }
 
@@ -453,7 +570,11 @@ class AdminOrderManageController extends Controller
             $order->cancelled_by = auth('api')->user()->id;
             $order->cancelled_at = Carbon::now();
             $order->status = 'cancelled';
-            $success = $order->save();
+            $success = \Illuminate\Support\Facades\DB::transaction(function () use ($order) {
+            $saved = $order->save();
+            if ($saved) { app(\App\Services\Whatsapp\WhatsappEventService::class)->cancelled($order); }
+            return $saved;
+        });
             if ($success) {
                 return response()->json([
                     'message' => __('messages.order_cancel_successful')

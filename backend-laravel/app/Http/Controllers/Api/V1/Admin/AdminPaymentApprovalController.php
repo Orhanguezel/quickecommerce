@@ -64,7 +64,7 @@ class AdminPaymentApprovalController extends Controller
         // birakmadan ONCE canli stok teyidi yap. Kesin tukenmis varsa BLOKLA —
         // admin once iade etsin. Erken approve, post-order otomatik iade netini
         // devre disi birakiyordu (job 'zaten Approval gonderildi' deyip skip).
-        // ?force=1 ile bilincli gecilebilir. Belirsiz probe engellemez (fail-open).
+        // ?force=1 ile bilincli gecilebilir. Dogrulanamayan stok da bloklanir.
         if (!request()->boolean('force')) {
             $lines = [];
             $orderMaster->loadMissing(['orders.orderDetail.product']);
@@ -89,10 +89,15 @@ class AdminPaymentApprovalController extends Controller
                         ], 409);
                     }
                 } catch (\Throwable $e) {
-                    Log::warning('Approval stock guard failed-open', [
+                    Log::error('Approval stock guard failed-closed', [
                         'order_master_id' => $orderMaster->id,
                         'error' => $e->getMessage(),
                     ]);
+                    return response()->json([
+                        'success' => false,
+                        'code' => 'stock_verification_unavailable',
+                        'message' => 'Stok doğrulama servisine ulaşılamadı. Onay güvenlik nedeniyle durduruldu; force=1 ile bilinçli olarak geçebilirsiniz.',
+                    ], 503);
                 }
             }
         }
@@ -135,6 +140,10 @@ class AdminPaymentApprovalController extends Controller
         // donerse: iyzico tarafindan zaten iade/iptal — DB'yi refunded isaretle.
         $results = ['approved' => [], 'failed' => []];
         $refundedCodes = ['5249', '5088'];
+        // Approval request may have reached iyzico even when its HTTP response
+        // was lost. A retry then returns 5064 (already approved), which is the
+        // desired idempotent end state.
+        $alreadyApprovedCodes = ['5064'];
         $isRefundedOnIyzico = false;
         foreach ($transactionIds as $i => $tid) {
             try {
@@ -144,6 +153,15 @@ class AdminPaymentApprovalController extends Controller
                     $results['approved'][] = $tid;
                 } else {
                     $errCode = (string) ($approval->getErrorCode() ?? '');
+                    if (in_array($errCode, $alreadyApprovedCodes, true)) {
+                        $results['approved'][] = $tid;
+                        Log::info('Iyzico transaction was already approved', [
+                            'order_master_id' => $orderMaster->id,
+                            'tid' => $tid,
+                            'error_code' => $errCode,
+                        ]);
+                        continue;
+                    }
                     if (in_array($errCode, $refundedCodes, true)) {
                         $isRefundedOnIyzico = true;
                     }

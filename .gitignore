@@ -168,6 +168,7 @@ vite.config.ts.timestamp-*
 
 # Backend-laravel specific (subdirectory)
 backend-laravel/storage/app/public/
+backend-laravel/storage/app/assistant-mcp-guide/
 backend-laravel/storage/framework/
 backend-laravel/storage/logs/
 backend-laravel/bootstrap/cache/

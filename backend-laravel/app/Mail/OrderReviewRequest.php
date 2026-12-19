@@ -69,7 +69,40 @@ class OrderReviewRequest extends Mailable
                 'items'        => $items,
                 'customerName' => $customerName !== '' ? $customerName : 'Değerli müşterimiz',
                 'siteName'     => com_option_get('com_site_title') ?: config('app.name'),
+                // Puan kampanyasi ACIKSA sablonda duyurulur. Kapali kampanyayi
+                // duyurmak yaniltici olurdu, o yuzden null gecilir.
+                'reward'       => $this->rewardInfo($frontendUrl),
             ],
         );
+    }
+
+    /**
+     * Degerlendirme kampanyasi bilgisi; kapaliysa null.
+     */
+    private function rewardInfo(string $frontendUrl): ?array
+    {
+        $loyalty = app(\App\Services\Loyalty\LoyaltyService::class);
+
+        if (! $loyalty->enabled() || $this->order->hasCheckoutDiscount()) {
+            return null;
+        }
+
+        $withImage = $loyalty->reviewBonusPoints(true);
+        $noImage = $loyalty->reviewBonusPoints(false);
+
+        if ($withImage <= 0 && $noImage <= 0) {
+            return null;
+        }
+
+        $termsPath = $loyalty->publishedTermsUrl();
+
+        return [
+            'with_image_points' => $withImage,
+            'no_image_points'   => $noImage,
+            'redemption'       => $loyalty->redeemEnabled() ? $loyalty->redemptionRules() : null,
+            'voucher_combination_rule' => $loyalty::VOUCHER_COMBINATION_RULE,
+            'terms_url'        => $termsPath ? $frontendUrl . '/tr' . $termsPath : null,
+            'disclosure'        => $loyalty->reviewRewardDisclosure(),
+        ];
     }
 }

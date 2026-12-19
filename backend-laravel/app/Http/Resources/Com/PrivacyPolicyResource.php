@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Com;
 
+use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,9 +19,15 @@ class PrivacyPolicyResource extends JsonResource
         $language = $request->input('language', 'en');
         // Get the translation for the requested language
         $translation = $this->related_translations->where('language', $language);
+        $contentTranslation = $translation->where('key', 'content')->first();
+        $content = $contentTranslation ? safeJsonDecode($contentTranslation->value) : $this->content;
+
+        if ($this->slug === LoyaltyService::TERMS_SLUG) {
+            $content = view('loyalty.terms', ['rules' => app(LoyaltyService::class)->campaignRules()])->render();
+        }
+
         return [
-            "content" => !empty($translation) && $translation->where('key', 'content')->first()
-                ? safeJsonDecode($translation->where('key', 'content')->first()->value) : $this->content,
+            'content' => $content,
             'meta_title' => !empty($translation) && $translation->where('key', 'meta_title')->first()
                 ? safeJsonDecode($translation->where('key', 'meta_title')->first()->value)
                 : $this->meta_title, // If language is empty or not provided attribute
