@@ -105,6 +105,8 @@ export const API_ENDPOINTS = {
 
   // User (customer - auth required)
   PROFILE: "/customer/profile",
+  ACCOUNT_HUB: "/customer/account-hub",
+  ACCOUNT_HUB_PREFERENCES: "/customer/account-hub/preferences",
   UPDATE_PROFILE: "/customer/profile/update",
   CHANGE_PASSWORD: "/customer/profile/change-password",
   DELETE_ACCOUNT: "/customer/profile/delete",

@@ -106,9 +106,11 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   Award,
+  LayoutDashboard,
 } from "lucide-react";
 import Cookies from "js-cookie";
 import { LoyaltyTab } from "@/components/account/loyalty-tab";
+import { AccountOverviewTab } from "@/components/account/account-overview-tab";
 import { ReviewRewardBanner } from "@/components/product/review-reward-banner";
 import { AUTH_TOKEN_KEY, AUTH_USER } from "@/lib/constants";
 
@@ -130,7 +132,7 @@ interface Props {
   translations: Record<string, string>;
 }
 
-type Tab = "profile" | "orders" | "wishlist" | "recently_viewed" | "reviews" | "support" | "addresses" | "password" | "wallet" | "loyalty";
+type Tab = "overview" | "profile" | "orders" | "wishlist" | "recently_viewed" | "reviews" | "support" | "addresses" | "password" | "wallet" | "loyalty";
 
 export function AccountClient({ translations: t }: Props) {
   const locale = useLocale();
@@ -141,7 +143,7 @@ export function AccountClient({ translations: t }: Props) {
   const googleMapsApiKey = (siteInfo?.com_google_map_api_key as string) || "";
   const [mounted, setMounted] = useState(false);
   const hasAuthToken = mounted && Boolean(Cookies.get(AUTH_TOKEN_KEY));
-  const [activeTab, setActiveTab] = useState<Tab>("profile");
+  const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState(false);
   const [passwordSuccess, setPasswordSuccess] = useState(false);
@@ -291,7 +293,7 @@ export function AccountClient({ translations: t }: Props) {
 
   useEffect(() => {
     const tab = searchParams.get("tab");
-    const validTabs: Tab[] = ["profile", "loyalty", "orders", "wishlist", "recently_viewed", "reviews", "support", "addresses", "password", "wallet"];
+    const validTabs: Tab[] = ["overview", "profile", "loyalty", "orders", "wishlist", "recently_viewed", "reviews", "support", "addresses", "password", "wallet"];
     if (tab && validTabs.includes(tab as Tab)) {
       setActiveTab(tab as Tab);
     }
@@ -493,6 +495,7 @@ export function AccountClient({ translations: t }: Props) {
   };
 
   const tabs: { key: Tab; label: string; icon: typeof User }[] = [
+    { key: "overview", label: "Hesap Özeti", icon: LayoutDashboard },
     { key: "profile", label: t.profile, icon: User },
     { key: "wallet", label: t.wallet || "Cüzdan", icon: Wallet },
     { key: "loyalty", label: t.loyalty_points || "Puanlarım", icon: Award },
@@ -633,6 +636,14 @@ export function AccountClient({ translations: t }: Props) {
 
         {/* Content */}
         <div className="lg:col-span-3">
+          {/* Overview Tab (Account Center 2.0) */}
+          {activeTab === "overview" && (
+            <AccountOverviewTab
+              onSelectTab={(nextTab) => setActiveTab(nextTab)}
+              fallbackFirstName={profile.first_name}
+            />
+          )}
+
           {/* Profile Tab */}
           {activeTab === "profile" && (
             <div className="rounded-lg border bg-card p-4 sm:p-6">

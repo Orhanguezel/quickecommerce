@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Customer\CustomerAccountHubController;
 use App\Http\Controllers\Api\V1\Customer\CustomerAddressManageController;
 use App\Http\Controllers\Api\V1\Customer\CustomerBlogController;
 use App\Http\Controllers\Api\V1\Customer\CustomerLoyaltyController;
@@ -44,6 +45,8 @@ Route::group(['namespace' => 'Api\V1', 'prefix' => 'customer/', 'middleware' => 
     });
     Route::group(['middleware' => ['check.email.verification.option:customer']], function () {
         Route::get('/', [CustomerManageController::class, 'getDashboard']);
+        Route::get('/account-hub', [CustomerAccountHubController::class, 'overview']);
+        Route::patch('/account-hub/preferences', [CustomerAccountHubController::class, 'updatePreferences']);
 
         Route::group(['prefix' => 'profile/'], function () {
             Route::get('/', [CustomerManageController::class, 'customerProfile']);

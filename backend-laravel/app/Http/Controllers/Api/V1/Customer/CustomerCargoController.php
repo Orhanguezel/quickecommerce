@@ -18,7 +18,10 @@ class CustomerCargoController extends Controller
     public function show(int $orderId): JsonResponse
     {
         // Müşterinin kendi siparişi mi kontrol et
-        $customerId = auth()->id();
+        $customerId = auth('api_customer')->id();
+        if (! $customerId) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
 
         $orderMaster = OrderMaster::where('customer_id', $customerId)->pluck('id');
         $order = Order::where('id', $orderId)
@@ -66,7 +69,10 @@ class CustomerCargoController extends Controller
      */
     public function getReturnCargo(int $orderId): JsonResponse
     {
-        $customerId = auth()->id();
+        $customerId = auth('api_customer')->id();
+        if (! $customerId) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
 
         $orderMaster = OrderMaster::where('customer_id', $customerId)->pluck('id');
         $order = Order::where('id', $orderId)

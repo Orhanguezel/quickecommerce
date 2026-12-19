@@ -9,6 +9,8 @@ use App\Models\Store;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Modules\Wallet\app\Models\Wallet;
 use Modules\Wallet\app\Models\WalletTransaction;
@@ -143,24 +145,25 @@ class WalletCommonController extends Controller
                  ], 422);
              }
 
-             $wallet = Wallet::where('id', $request->wallet_id)
+             $store = Store::where('id', (int) $request->store_id)
+                 ->where('store_seller_id', (int) $user->id)
+                 ->first();
+
+             if (empty($store)) {
+                 return response()->json([
+                     'message' => __('wallet::messages.store_not_found'),
+                 ], 404);
+             }
+
+             $wallet = Wallet::where('id', (int) $request->wallet_id)
+                 ->where('owner_id', (int) $store->id)
                  ->where('owner_type', 'App\Models\Store')
                  ->first();
 
-             if (empty($wallet)){
+             if (empty($wallet)) {
                  return response()->json([
                      'message' => __('wallet::messages.wallet_not_found'),
-                 ], 422);
-             }
-
-             $store = Store::where('id', $request->store_id)
-                 ->where('store_seller_id', $user->id)
-                 ->first();
-
-             if (empty($store)){
-                 return response()->json([
-                     'message' => __('wallet::messages.store_not_found'),
-                 ], 422);
+                 ], 404);
              }
 
              $wallet_id = $wallet->id;
@@ -227,7 +230,7 @@ class WalletCommonController extends Controller
     {
         $filters = [
             "start_date" => $request->start_date,
-            "end_date" => $request->start_date,
+            "end_date" => $request->end_date,
             "search" => $request->search,
             "status" => $request->status,
             "payment_status" => $request->payment_status,
@@ -247,14 +250,21 @@ class WalletCommonController extends Controller
             return response()->json(['message' => 'Unauthorized'], 401);
         }
 
-        // user's wallet
+        // user's wallet (strict ownership enforcement)
         if ($user->activity_scope === 'store_level') {
             if (!$request->store_id || empty($request->store_id)) {
                 return response()->json([
                     'message' => 'Store ID is required'
                 ], 422);
             }
-            $store = Store::find($request->store_id);
+            $store = Store::where('id', (int) $request->store_id)
+                ->where('store_seller_id', (int) $user->id)
+                ->first();
+            if (!$store) {
+                return response()->json([
+                    'message' => __('wallet::messages.store_not_found'),
+                ], 404);
+            }
             $wallet = Wallet::forOwner($store)->first();
 
         } else {
@@ -302,70 +312,94 @@ class WalletCommonController extends Controller
 
     public function paymentStatusUpdate(Request $request)
     {
-        // Check if the user is authenticated
         $user = Auth::guard('sanctum')->user();
         if (!$user) {
             return response()->json([
                 'success' => false,
-                'error' => 'Unauthorized'
+                'error' => 'Unauthorized',
             ], 401);
         }
 
-        // Validate the required inputs using Validator::make
+        // Güvenlik (Görev #11): Müşteri veya satıcı kendi cüzdan yüklemesini doğrudan
+        // "paid" yapamaz; gerçek tahsilat yalnızca ödeme sağlayıcı callback/webhook
+        // (iyzico, PayTR, Stripe) veya yetkili yönetici onayı ile işlenir.
+        $isAdmin = $user instanceof \App\Models\User
+            && in_array($user->activity_scope, ['admin_level', 'system_level'], true);
+
+        if (!$isAdmin) {
+            Log::warning('Blocked direct non-admin wallet paymentStatusUpdate attempt', [
+                'user_id' => $user->id,
+                'user_class' => get_class($user),
+                'activity_scope' => $user->activity_scope ?? null,
+                'wallet_history_id' => $request->input('wallet_history_id'),
+                'ip' => $request->ip(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Cüzdan ödeme durumu doğrudan güncellenemez; ödeme sağlayıcı doğrulaması gereklidir.',
+            ], 403);
+        }
+
         $validated = Validator::make($request->all(), [
-            'wallet_history_id' => 'required',
+            'wallet_history_id' => 'required|integer',
             'transaction_ref' => 'nullable|string|max:255',
             'transaction_details' => 'nullable|string|max:1000',
         ]);
 
-        // Check if validation fails
         if ($validated->fails()) {
             return response()->json([
                 'success' => false,
                 'errors' => $validated->errors(),
-            ], 400);
+            ], 422);
         }
 
+        return DB::transaction(function () use ($request) {
+            $walletHistory = WalletTransaction::where('id', (int) $request->wallet_history_id)
+                ->lockForUpdate()
+                ->first();
 
-        // Find the wallet history
-        $wallet_history = WalletTransaction::where('id', $request->wallet_history_id)->first();
+            if (!$walletHistory) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Wallet transaction not found',
+                ], 404);
+            }
 
-        // Check if the payment status is already marked as 'paid'
-        if ($wallet_history->payment_status === 'paid') {
+            if ($walletHistory->payment_status === 'paid') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The payment gateway status is already marked as paid.',
+                ], 409);
+            }
+
+            $wallet = Wallet::where('id', $walletHistory->wallet_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$wallet) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Wallet not found',
+                ], 404);
+            }
+
+            $walletHistory->update([
+                'payment_status' => 'paid',
+                'transaction_ref' => $request->transaction_ref ?? null,
+                'transaction_details' => $request->transaction_details ?? null,
+                'status' => 1,
+            ]);
+
+            $wallet->balance += $walletHistory->amount;
+            $wallet->earnings += $walletHistory->amount;
+            $wallet->save();
+
             return response()->json([
-                'success' => false,
-                'message' => 'The payment gateway status is already marked as paid.'
-            ], 403);
-        }
-
-        $wallet = Wallet::where('id', $wallet_history->wallet_id)->first();
-
-        // Check if the wallet history exists
-        if (empty($wallet_history)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Wallet not found'
-            ], 404);
-        }
-
-        // Update the wallet history
-        $wallet_history->update([
-            'payment_status' => 'paid',
-            'transaction_ref' => $request->transaction_ref ?? null,
-            'transaction_details' => $request->transaction_details ?? null,
-            'status' => 1,
-        ]);
-
-        // Update the wallet balance and earnings
-        $wallet->balance  += $wallet_history->amount;
-        $wallet->earnings += $wallet_history->amount;
-        $wallet->save();
-
-        // Return success response
-        return response()->json([
-            'success' => true,
-            'message' => 'Payment status updated successfully',
-        ]);
+                'success' => true,
+                'message' => 'Payment status updated successfully',
+            ]);
+        });
     }
 
     public function walletHistory(Request $request)

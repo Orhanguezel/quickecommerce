@@ -44,7 +44,10 @@ class Customer extends Authenticatable // Extend Authenticatable instead of Mode
         'email_verify_token',
         'email_verified',
         'email_verified_at',
-        'deactivated_at'
+        'deactivated_at',
+        'personalization_enabled',
+        'marketing_consent',
+        'personalization_updated_at',
     ];
 
 
@@ -57,6 +60,9 @@ class Customer extends Authenticatable // Extend Authenticatable instead of Mode
         return [
             'password' => 'hashed',
             'is_guest' => 'boolean',
+            'personalization_enabled' => 'boolean',
+            'marketing_consent' => 'boolean',
+            'personalization_updated_at' => 'datetime',
         ];
     }
 
