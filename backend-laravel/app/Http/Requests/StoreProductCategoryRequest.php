@@ -30,6 +30,9 @@ class StoreProductCategoryRequest extends FormRequest
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string',
             'display_order' => 'nullable',
+            'installment_allowed' => 'nullable|boolean',
+            'max_installment' => 'nullable|integer|min:1|max:12',
+            'installment_note' => 'nullable|string|max:255',
         ];
     }
 

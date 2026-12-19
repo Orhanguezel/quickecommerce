@@ -20,6 +20,11 @@ class ProductCategory extends Model
     protected $table = 'product_category';
 
     protected $guarded = [];
+
+    protected $casts = [
+        'installment_allowed' => 'boolean',
+        'max_installment' => 'integer',
+    ];
     public $translationKeys = [
         'category_name',
         'meta_title',

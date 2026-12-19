@@ -6,6 +6,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { useSearchParams } from "next/navigation";
 import { ReviewDialog } from "@/components/product/review-dialog";
 import { ReviewRewardBanner } from "@/components/product/review-reward-banner";
+import { ProductInstallmentsTab } from "@/components/product/product-installments-tab";
 import {
   Star,
   Heart,
@@ -386,7 +387,7 @@ export function ProductDetailClient({
     .replace(/[ \t]{4,}/g, "  ");
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<
-    "description" | "specs" | "reviews" | "questions" | "delivery" | "refund"
+    "description" | "specs" | "installments" | "reviews" | "questions" | "delivery" | "refund"
   >("description");
   const reorderSku = searchParams.get("yeniden");
   const reorderVariant = reorderSku ? product.variants?.find(variant => variant.sku === reorderSku) : null;
@@ -668,6 +669,7 @@ export function ProductDetailClient({
 
   const tabs = [
     { key: "description" as const, label: t.description, badge: 0 },
+    { key: "installments" as const, label: "Taksit Seçenekleri", badge: 0 },
     { key: "reviews" as const, label: t.reviews, badge: product.review_count || 0 },
     { key: "questions" as const, label: t.questions, badge: questionsQuery.data?.meta.total || 0 },
     ...(product.specifications?.length > 0
@@ -1217,6 +1219,14 @@ export function ProductDetailClient({
               // leading-relaxed ile satir aralasagi okumayi kolaylastirir.
               className="prose prose-sm max-w-none overflow-x-auto whitespace-pre-line break-words leading-relaxed"
               dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
+            />
+          )}
+
+          {activeTab === "installments" && (
+            <ProductInstallmentsTab
+              productSlug={product.slug}
+              price={displayPrice}
+              currencySymbol={t.currency || "₺"}
             />
           )}
 

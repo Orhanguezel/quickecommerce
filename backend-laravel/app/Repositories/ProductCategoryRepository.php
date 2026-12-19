@@ -51,6 +51,25 @@ class ProductCategoryRepository extends BaseRepository
             'category_thumb' => $request['category_thumb'] ?? null,
         ];
 
+        if ($request->has('installment_allowed')) {
+            $rawAllowed = $request->input('installment_allowed');
+            $data['installment_allowed'] = ($rawAllowed === null || $rawAllowed === '')
+                ? null
+                : filter_var($rawAllowed, FILTER_VALIDATE_BOOLEAN);
+        }
+        if ($request->has('max_installment')) {
+            $rawMax = $request->input('max_installment');
+            $data['max_installment'] = ($rawMax === null || $rawMax === '')
+                ? null
+                : (int) $rawMax;
+        }
+        if ($request->has('installment_note')) {
+            $rawNote = $request->input('installment_note');
+            $data['installment_note'] = ($rawNote === null || trim((string) $rawNote) === '')
+                ? null
+                : trim((string) $rawNote);
+        }
+
         if ($categoryId) {
             // Update existing category (excluding `category_slug`)
             $category = ProductCategory::findOrFail($categoryId);

@@ -65,6 +65,8 @@ class Product extends Model
         "market_price_checked_at",
         "commercial_reviewed_at",
         "is_preorder",
+        "installment_allowed",
+        "max_installment",
     ];
 
     protected $casts = [
@@ -77,6 +79,8 @@ class Product extends Model
         'price_index' => 'decimal:4',
         'market_price_checked_at' => 'datetime',
         'commercial_reviewed_at' => 'datetime',
+        'installment_allowed' => 'boolean',
+        'max_installment' => 'integer',
     ];
     public $translationKeys = [
         'name',

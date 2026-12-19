@@ -214,11 +214,43 @@ class IyzicoService
         $request->setBillingAddress($this->makeAddress($data['billing_address']));
         $request->setBasketItems($this->makeBasketItems($data['basket_items'] ?? []));
 
+        if (! empty($data['enabled_installments']) && is_array($data['enabled_installments'])) {
+            $installments = array_values(array_unique(array_filter(
+                array_map('intval', $data['enabled_installments']),
+                fn (int $n) => $n >= 1 && $n <= 12
+            )));
+            sort($installments);
+            if (! empty($installments)) {
+                $request->setEnabledInstallments($installments);
+            }
+        }
+
         $options = $this->options();
 
         return $this->initializeCheckoutWithRetry(
             fn () => CheckoutFormInitialize::create($request, $options),
             (string) $data['conversation_id']
+        );
+    }
+
+    public function retrieveInstallmentInfo(string $price, ?string $binNumber = null): \Iyzipay\Model\InstallmentInfo
+    {
+        $request = new \Iyzipay\Request\RetrieveInstallmentInfoRequest();
+        $request->setLocale(Locale::TR);
+        $conversationId = 'inst_' . now()->timestamp;
+        $request->setConversationId($conversationId);
+        $request->setPrice($price);
+        if ($binNumber !== null && strlen($binNumber) >= 6) {
+            $request->setBinNumber(substr($binNumber, 0, 6));
+        }
+
+        $options = $this->options();
+
+        /** @var \Iyzipay\Model\InstallmentInfo */
+        return $this->executeWithTransportRetry(
+            fn () => \Iyzipay\Model\InstallmentInfo::retrieve($request, $options),
+            'installment_info',
+            $conversationId
         );
     }
 

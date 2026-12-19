@@ -7,6 +7,7 @@ import { Link } from "@/i18n/routing";
 import { useLocale } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ROUTES } from "@/config/routes";
+import { API_ENDPOINTS } from "@/endpoints/api-endpoints";
 import { useCartStore } from "@/stores/cart-store";
 import { useCurrencyStore } from "@/stores/currency-store";
 import {
@@ -69,7 +70,26 @@ import {
   ShieldCheck,
   RotateCcw,
   Truck,
+  Info,
+  ShieldAlert,
 } from "lucide-react";
+
+interface CheckoutInstallmentEligibilityResponse {
+  eligible: boolean;
+  max_installment: number;
+  enabled_installments: number[];
+  restricted_items: Array<{
+    product_id: number;
+    product_name: string;
+    category_name: string | null;
+    reason: string;
+  }>;
+  summary_message: string;
+  iyzico?: {
+    provider_supports_installments: boolean;
+    notice: string | null;
+  } | null;
+}
 
 const gatewayIconMap: Record<string, typeof CreditCard> = {
   cash_on_delivery: Banknote,
@@ -256,6 +276,28 @@ export function CheckoutClient({ translations: t }: Props) {
       ? 0
       : minimumShippingCharge;
   const total = payableSubtotal + shippingAmount;
+  const sortedInstallmentProductIds = useMemo(
+    () => [...new Set(productIds)].sort((a, b) => a - b),
+    [productIds]
+  );
+  const installmentEligibilityQuery = useQuery<CheckoutInstallmentEligibilityResponse>({
+    queryKey: ["checkout-installment-eligibility", sortedInstallmentProductIds, Number(total.toFixed(2))],
+    enabled: sortedInstallmentProductIds.length > 0 && checkoutPaymentGateways.some((gw) => gw.slug === "iyzico"),
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
+    queryFn: async () => {
+      const response = await whatsappApi.post<CheckoutInstallmentEligibilityResponse>(
+        API_ENDPOINTS.CHECKOUT_INSTALLMENT_ELIGIBILITY,
+        {
+          product_ids: sortedInstallmentProductIds,
+          total_amount: Number(total.toFixed(2)),
+        }
+      );
+      return response.data;
+    },
+  });
+  const installmentEligibility = installmentEligibilityQuery.data ?? null;
+  const iyzicoInstallmentSummary = installmentEligibilityQuery.data?.iyzico ?? null;
   const selectedAddress = addresses?.find((addr) => addr.id === selectedAddressId) ?? null;
   const selectedAddressMissingLocation = !!selectedAddress && (
     !selectedAddress.city_name?.trim() || !selectedAddress.district_name?.trim()
@@ -1122,6 +1164,52 @@ export function CheckoutClient({ translations: t }: Props) {
                     );
                   })}
                 </div>
+
+                {paymentMethod === "iyzico" && installmentEligibility && (
+                  installmentEligibility.eligible ? (
+                    <div className="mt-3 flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <div className="space-y-0.5">
+                        <p className="font-medium">
+                          {iyzicoInstallmentSummary && !iyzicoInstallmentSummary.provider_supports_installments
+                            ? "iyzico güvenli ödeme ekranında şu an tek çekim seçeneği aktiftir."
+                            : installmentEligibility.summary_message}
+                        </p>
+                        <p className="text-emerald-800/80 dark:text-emerald-300/80">
+                          {iyzicoInstallmentSummary?.notice ??
+                            "Kartınıza özel geçerli taksit seçenekleri ödeme adımındaki iyzico güvenli formunda gösterilir."}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex items-start gap-2.5 rounded-md border border-amber-300/70 bg-amber-50/80 p-3 text-xs text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200">
+                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <div className="space-y-1">
+                        <p className="font-semibold">
+                          Bu sepet BDDK / kategori kuralları gereği yalnız tek çekim olarak ödenebilir
+                        </p>
+                        <p className="text-amber-900/80 dark:text-amber-200/80">
+                          {installmentEligibility.summary_message}
+                        </p>
+                        {installmentEligibility.restricted_items.length > 0 && (
+                          <p className="text-amber-900/80 dark:text-amber-200/80">
+                            Kısıtlı ürün(ler):{" "}
+                            <span className="font-medium">
+                              {installmentEligibility.restricted_items
+                                .map((restricted) =>
+                                  restricted.category_name
+                                    ? `${restricted.product_name} (${restricted.category_name})`
+                                    : restricted.product_name
+                                )
+                                .join(", ")}
+                            </span>
+                            . Diğer ürünleri ayrı siparişle taksitli satın alabilirsiniz.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )
+                )}
 
                 {paymentMethod === "wallet" && (walletData?.wallets?.total_balance ?? 0) < total && (
                   <div className="mt-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">

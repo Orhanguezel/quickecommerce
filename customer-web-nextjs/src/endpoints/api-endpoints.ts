@@ -32,6 +32,7 @@ export const API_ENDPOINTS = {
   // Products
   PRODUCTS: "/product-list",
   PRODUCT_DETAIL: "/product",
+  PRODUCT_INSTALLMENTS: "/products",
   CATEGORIES: "/product-category/list",
   BRANDS: "/brand-list",
   PRODUCT_ATTRIBUTES: "/product/attribute-list",
@@ -88,6 +89,7 @@ export const API_ENDPOINTS = {
   DELIVERY_CHARGE: "/calculate-delivery-charge",
   CHECKOUT_INFO: "/checkout-info",
   CHECKOUT_EXTRA_INFO: "/get-check-out-page-extra-info",
+  CHECKOUT_INSTALLMENT_ELIGIBILITY: "/checkout/installment-eligibility",
   STRIPE_SESSION: "/orders/create-stripe-session",
   IYZICO_SESSION: "/orders/create-iyzico-session",
   PAYTR_SESSION: "/orders/create-paytr-session",

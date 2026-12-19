@@ -34,6 +34,10 @@ export const API_ENDPOINTS = {
   CATEGORY_UPDATE: "v1/admin/product-categories/update",
   CATEGORY_STATUS: "v1/admin/product-categories/change-status",
   CATEGORY_REMOVE: "v1/admin/product-categories/remove",
+  // Installment Rules (iyzico / BDDK)
+  INSTALLMENT_CATEGORIES: "v1/admin/installments/categories",
+  INSTALLMENT_CATEGORY_UPDATE: "v1/admin/installments/categories",
+  INSTALLMENT_PRODUCT_UPDATE: "v1/admin/installments/products",
 
   // product attribute
   PRODUCT_ATTRIBUTE: "v1/admin/attribute/list",

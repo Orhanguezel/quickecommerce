@@ -141,6 +141,9 @@ export default function CreateOrUpdateCategoryForm({ data }: any) {
 
   // local states
   const [isFeature, setIsFeature] = useState(false);
+  const [installmentMode, setInstallmentMode] = useState<"inherit" | "allowed" | "blocked">("inherit");
+  const [maxInstallment, setMaxInstallment] = useState<string>("");
+  const [installmentNote, setInstallmentNote] = useState<string>("");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [selectedIDs, setSelectedIDs] = useState<string[]>([]);
   const [finalSelectedID, setfinalSelectedID] = useState<any[] | "">("");
@@ -210,6 +213,15 @@ export default function CreateOrUpdateCategoryForm({ data }: any) {
 
     setfinalSelectedID(editData?.parent_id ?? "");
     setIsFeature(!!editData?.is_featured);
+    if (editData?.installment_allowed === true || editData?.installment_allowed === 1) {
+      setInstallmentMode("allowed");
+    } else if (editData?.installment_allowed === false || editData?.installment_allowed === 0) {
+      setInstallmentMode("blocked");
+    } else {
+      setInstallmentMode("inherit");
+    }
+    setMaxInstallment(editData?.max_installment != null ? String(editData.max_installment) : "");
+    setInstallmentNote(editData?.installment_note ? String(editData.installment_note) : "");
 
     // paths
     const pathName = editData?.category_name_paths;
@@ -351,6 +363,13 @@ export default function CreateOrUpdateCategoryForm({ data }: any) {
       meta_description_df: (values as any).meta_description_df,
 
       is_featured: isFeature,
+      installment_allowed: installmentMode === "inherit" ? null : installmentMode === "allowed",
+      max_installment: installmentMode === "blocked"
+        ? 1
+        : maxInstallment.trim() !== ""
+          ? Math.max(1, Math.min(12, parseInt(maxInstallment, 10) || 1))
+          : null,
+      installment_note: installmentNote.trim() || null,
       category_name_paths: pathName,
       parent_path: pathIds,
       parent_id: finalSelectedID ? finalSelectedID : "",
@@ -654,6 +673,65 @@ export default function CreateOrUpdateCategoryForm({ data }: any) {
                         <div className="my-4 grid grid-cols-4 md:grid-cols-8 items-center">
                           <p className="col-span-3 text-sm font-medium mb-1">{t("label.is_featured")}</p>
                           <Switch dir="ltr" checked={isFeature} onCheckedChange={handleToggleStatus} />
+                        </div>
+
+                        <div className="my-4 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-3">
+                          <div>
+                            <p className="text-sm font-semibold">Taksit Kuralları (iyzico / BDDK)</p>
+                            <p className="text-xs text-muted-foreground">
+                              Üst kategori kısıtları alt kategorilere miras geçer. Kısıtlı kategoriler yalnız tek çekim olarak işlenir.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            {([
+                              { value: "inherit", label: "Üst Kategoriden Devral" },
+                              { value: "allowed", label: "Taksite İzin Ver" },
+                              { value: "blocked", label: "Taksit Yasak (Tek Çekim)" },
+                            ] as const).map((option) => (
+                              <button
+                                key={option.value}
+                                type="button"
+                                onClick={() => {
+                                  setInstallmentMode(option.value);
+                                  if (option.value === "blocked") setMaxInstallment("1");
+                                  else if (option.value === "inherit") setMaxInstallment("");
+                                }}
+                                className={`rounded-md border px-3 py-2 text-xs font-medium text-left transition-colors ${
+                                  installmentMode === option.value
+                                    ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                                    : "border-gray-200 hover:border-gray-300 dark:border-gray-700"
+                                }`}
+                              >
+                                {option.label}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <p className="text-xs font-medium mb-1">Maksimum Taksit (1-12, boş = varsayılan)</p>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={12}
+                                disabled={installmentMode === "blocked"}
+                                value={maxInstallment}
+                                onChange={(e) => setMaxInstallment(e.target.value)}
+                                className="app-input"
+                                placeholder={installmentMode === "blocked" ? "1 (Tek Çekim)" : "Örn: 6 veya 12"}
+                              />
+                            </div>
+                            <div>
+                              <p className="text-xs font-medium mb-1">Kural Notu (İsteğe Bağlı)</p>
+                              <Input
+                                type="text"
+                                maxLength={255}
+                                value={installmentNote}
+                                onChange={(e) => setInstallmentNote(e.target.value)}
+                                className="app-input"
+                                placeholder="Örn: BDDK gıda ve spor beslenmesi kısıtı"
+                              />
+                            </div>
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-4 md:grid-cols-8 items-center">

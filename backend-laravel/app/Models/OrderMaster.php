@@ -46,11 +46,20 @@ class OrderMaster extends Model
         'iyzico_payment_id',
         'iyzico_payment_items_json',
         'iyzico_approved_at',
+        'installment_count',
+        'installment_fee_amount',
+        'card_family',
+        'card_association',
+        'bin_number',
+        'enabled_installments_json',
     ];
 
     protected $casts = [
         'iyzico_approved_at' => 'datetime',
         'is_test' => 'boolean',
+        'installment_count' => 'integer',
+        'installment_fee_amount' => 'decimal:2',
+        'enabled_installments_json' => 'array',
     ];
 
     public function orderAddress()

@@ -6,6 +6,7 @@ use App\Exceptions\IyzicoConnectionException;
 use App\Models\OrderMaster;
 use App\Services\CheckoutStockVerifier;
 use App\Services\IyzicoService;
+use App\Services\Payment\InstallmentEligibilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +19,7 @@ class IyzicoPaymentController extends Controller
     public function __construct(
         private readonly IyzicoService $iyzicoService,
         private readonly CheckoutStockVerifier $stockVerifier,
+        private readonly InstallmentEligibilityService $installmentEligibility,
     ) {
     }
 
@@ -136,6 +138,8 @@ class IyzicoPaymentController extends Controller
 
             $marketplaceMode = $this->isMarketplaceEnabled($credentials);
             $basketItems = $this->buildBasketItems($orderMaster, $credentials, $marketplaceMode);
+            $installmentEligibility = $this->installmentEligibility->resolveForOrderMaster($orderMaster);
+            $enabledInstallments = $installmentEligibility['enabled_installments'] ?? [1];
 
             $session = $this->iyzicoService->createCheckoutForm([
                 'locale' => app()->getLocale() === 'tr' ? 'tr' : 'en',
@@ -145,6 +149,7 @@ class IyzicoPaymentController extends Controller
                 'currency' => $currency,
                 'basket_id' => (string)$orderMaster->id,
                 'callback_url' => $callbackUrl,
+                'enabled_installments' => $enabledInstallments,
                 'buyer' => [
                     'id' => (string)$customer->id,
                     'name' => (string)($customer->first_name ?: 'Musteri'),
@@ -205,6 +210,7 @@ class IyzicoPaymentController extends Controller
             $orderMaster->payment_gateway = 'iyzico';
             $orderMaster->payment_status = 'pending';
             $orderMaster->transaction_ref = $session->getToken();
+            $orderMaster->enabled_installments_json = $enabledInstallments;
             $orderMaster->save();
 
             return response()->json([
@@ -214,6 +220,7 @@ class IyzicoPaymentController extends Controller
                     'checkout_url' => $session->getPaymentPageUrl(),
                     'token' => $session->getToken(),
                     'order_master_id' => $orderMaster->id,
+                    'installment_eligibility' => $installmentEligibility,
                 ],
             ]);
         } catch (IyzicoConnectionException $e) {
@@ -600,8 +607,17 @@ class IyzicoPaymentController extends Controller
                 $orderMaster->payment_gateway = 'iyzico';
                 $orderMaster->payment_status = 'paid';
                 $orderMaster->transaction_ref = (string)($result->getPaymentId() ?: $token);
-                $orderMaster->paid_amount = (float)($result->getPaidPrice() ?: $orderMaster->order_amount);
+                $paidAmount = (float)($result->getPaidPrice() ?: $orderMaster->order_amount);
+                $orderMaster->paid_amount = $paidAmount;
                 $orderMaster->iyzico_payment_id = (string)$result->getPaymentId();
+                $installmentCount = max(1, (int)(method_exists($result, 'getInstallment') ? $result->getInstallment() : 1));
+                $orderMaster->installment_count = $installmentCount;
+                $orderMaster->installment_fee_amount = max(0.0, round($paidAmount - (float)$orderMaster->order_amount, 2));
+                $orderMaster->card_family = method_exists($result, 'getCardFamily') ? ($result->getCardFamily() ?: null) : null;
+                $orderMaster->card_association = method_exists($result, 'getCardAssociation') ? ($result->getCardAssociation() ?: null) : null;
+                $rawBin = method_exists($result, 'getBinNumber') ? (string) ($result->getBinNumber() ?: '') : '';
+                $cleanBin = substr(preg_replace('/\D/', '', $rawBin) ?? '', 0, 6);
+                $orderMaster->bin_number = $cleanBin !== '' ? $cleanBin : null;
 
                 // 2026-06-05: iyzico "Onay bazli tahsilat" mode'unda merchant
                 // her paymentTransactionId icin Approval gondermek zorunda.
@@ -634,6 +650,9 @@ class IyzicoPaymentController extends Controller
                     'order_master_id' => $orderMaster->id,
                     'payment_id' => $result->getPaymentId(),
                     'token' => $token,
+                    'installment_count' => $orderMaster->installment_count,
+                    'installment_fee_amount' => $orderMaster->installment_fee_amount,
+                    'card_family' => $orderMaster->card_family,
                     'transaction_ids' => count($transactionIds),
                     'post_order_check_at' => now()->addMinutes(30)->toIso8601String(),
                 ]);

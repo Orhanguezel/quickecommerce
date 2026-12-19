@@ -33,6 +33,9 @@ class ProductCategoryByIdResource extends JsonResource
             'category_name_paths' => $this->category_name_paths,
             'parent_path' => $this->parent_path,
             'is_featured' => $this->is_featured,
+            'installment_allowed' => $this->installment_allowed,
+            'max_installment' => $this->max_installment,
+            'installment_note' => $this->installment_note,
             'translations' => CategoryTranslationResource::collection($this->related_translations->groupBy('language'))
         ];
     }

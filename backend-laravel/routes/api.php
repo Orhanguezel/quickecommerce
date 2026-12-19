@@ -96,6 +96,8 @@ Route::group(['prefix' => 'v1/'], function () {
         Route::match(['GET', 'POST'], '/product-list', [FrontendController::class, 'products'])->middleware('public.cache:300');
         Route::get('/product/attribute-list', [FrontendController::class, 'productAttributes']);
         Route::get('/product/{product_slug}', [FrontendController::class, 'productDetails']);
+        Route::get('/products/{slug}/installments', [\App\Http\Controllers\Api\V1\InstallmentController::class, 'productInstallments'])->middleware('throttle:public-api');
+        Route::post('/checkout/installment-eligibility', [\App\Http\Controllers\Api\V1\InstallmentController::class, 'checkoutEligibility'])->middleware('throttle:public-api');
         Route::get('/new-arrivals', [FrontendController::class, 'newArrivals'])->middleware('public.cache:3600');
         Route::get('/best-selling-products', [FrontendController::class, 'bestSellingProducts'])->middleware('public.cache:3600');
         Route::get('/featured-products', [FrontendController::class, 'featuredProducts'])->middleware('public.cache:3600');
@@ -287,6 +289,12 @@ Route::group(['prefix' => 'v1/admin', 'middleware' => ['auth:sanctum', ApiAuthMi
     Route::group(['prefix' => 'paytr'], function () {
         Route::get('/callback-logs', [\App\Http\Controllers\Api\V1\Admin\AdminPayTRLogController::class, 'index']);
         Route::get('/callback-logs/stats', [\App\Http\Controllers\Api\V1\Admin\AdminPayTRLogController::class, 'stats']);
+    });
+
+    Route::group(['prefix' => 'installments'], function () {
+        Route::get('/categories', [\App\Http\Controllers\Api\V1\Admin\AdminInstallmentController::class, 'index']);
+        Route::put('/categories/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminInstallmentController::class, 'updateCategoryRule']);
+        Route::put('/products/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminInstallmentController::class, 'updateProductRule']);
     });
 
 });
