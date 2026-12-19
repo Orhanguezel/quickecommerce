@@ -13,6 +13,28 @@ class ProductCategoryListPerformanceAndLegalPagesTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_banner_colors_do_not_trigger_media_lookups(): void
+    {
+        $category = new \App\Models\ProductCategory();
+        $category->setRelation('translations', collect());
+        $category->setRelation('childrenRecursive', collect());
+        $resource = new \App\Http\Resources\ProductChildCategoryResource($category);
+        $request = Request::create('/api/v1/product-category/list', 'GET');
+        $queries = 0;
+        DB::listen(static function () use (&$queries): void {
+            $queries++;
+        });
+        foreach ([null, '', '#fff', '#aabbcc', 'https://example.test/a.jpg', 'http://example.test/b.jpg'] as $value) {
+            $category->category_banner = $value;
+            $expected = empty($value) ? null : (str_starts_with($value, '#') ? '' : $value);
+            $this->assertSame($expected, $resource->resolve($request)['category_banner_url']);
+        }
+        $this->assertSame(0, $queries);
+        $category->category_banner = '999999992';
+        $resource->resolve($request);
+        $this->assertSame(1, $queries);
+    }
+
     public function test_nested_media_and_translations_are_resolved_before_caching(): void
     {
         $prefix = uniqid('nested-', true);
@@ -24,7 +46,7 @@ class ProductCategoryListPerformanceAndLegalPagesTest extends TestCase
                 'status' => 1,
                 'parent_id' => $parentId,
                 'category_thumb' => '999999991',
-                'category_banner' => '999999992',
+                'category_banner' => $suffix === 'root' ? '999999992' : '#fff',
             ]);
         };
         $parent = $insert('parent', null);
@@ -56,6 +78,9 @@ class ProductCategoryListPerformanceAndLegalPagesTest extends TestCase
         $child = $cold->getData(true)['data'][0]['children'][0];
         $this->assertSame('Translated branch', $child['label']);
         $this->assertCount(10, $child['children']);
+        $this->assertSame('#fff', $child['category_banner']);
+        $this->assertSame('', $child['category_banner_url']);
+        $this->assertSame('', $child['children'][0]['category_banner_url']);
         $this->assertSame([], com_attachment_preload_store());
 
         $queries = 0;

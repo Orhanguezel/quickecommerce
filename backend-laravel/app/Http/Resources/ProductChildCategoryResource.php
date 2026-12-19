@@ -28,7 +28,8 @@ class ProductChildCategoryResource extends JsonResource
             'children' => ProductChildCategoryResource::collection($this->childrenRecursive)->resolve($request),
             'category_slug' => $locales['category_slug']['value'] ?? $this->category_slug,
             'category_banner' => $this->category_banner,
-            'category_banner_url' => ImageModifier::generateImageUrl($this->category_banner),
+            // Legacy banners can contain a CSS color. Only media IDs and URLs resolve to images.
+            'category_banner_url' => $this->bannerUrl($this->category_banner),
             'category_thumb' => $this->category_thumb,
             'category_thumb_url' => ImageModifier::generateImageUrl($this->category_thumb),
             'meta_title' => $locales['meta_title']['value'] ?? $this->meta_title,
@@ -43,5 +44,17 @@ class ProductChildCategoryResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+    }
+
+    private function bannerUrl(?string $value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+        if (!ctype_digit($value) && !str_starts_with($value, 'https://') && !str_starts_with($value, 'http://')) {
+            return '';
+        }
+
+        return ImageModifier::generateImageUrl($value);
     }
 }
