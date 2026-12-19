@@ -17,9 +17,81 @@ test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1
 git merge-base --is-ancestor "$base" "$target"
 git merge-base --is-ancestor "$target" HEAD
 git diff --exit-code "$target" HEAD -- backend-laravel customer-web-nextjs
-test "$(cat customer-web-nextjs/.next/BUILD_ID)" = "$build"
 work=$(mktemp -d "${TMPDIR:?}/catalog.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
+# API-only catalog changes do not require a store rebuild or a migration.
+if [[ $build == api-only ]]; then
+  file=backend-laravel/app/Http/Resources/ProductChildCategoryResource.php
+  test "$(git diff --name-only "$base" "$target" -- backend-laravel/app)" = "$file"
+  git diff --exit-code "$base" "$target" -- customer-web-nextjs backend-laravel ':(exclude)backend-laravel/tests/**' ":(exclude)$file"
+  git show "$base:$file" > "$work/previous"
+  git show "$target:$file" > "$work/candidate"
+  old=$(sha256sum "$work/previous" | cut -d' ' -f1)
+  new=$(sha256sum "$work/candidate" | cut -d' ' -f1)
+  cmp "$file" "$work/candidate"
+  [[ $old != "$new" ]]
+  if [[ ${4:-} == --check ]]; then
+    echo "API package verified for $target"
+    exit 0
+  fi
+  test "${4:-}" = --apply
+  opts=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o ConnectTimeout=8)
+  gate
+  stage=$(ssh "${opts[@]}" "$host" 'umask 077; mktemp -d /var/tmp/quick-resource.XXXXXX')
+  [[ $stage =~ ^/var/tmp/quick-resource\.[a-zA-Z0-9]{6}$ ]]
+  tar -C "$work" -cf - previous candidate | ssh "${opts[@]}" "$host" "tar -xf - -C $stage"
+  gate
+  ssh "${opts[@]}" "$host" "bash -se -- $stage $base $target $old $new $file" <<'API'
+set -euo pipefail
+umask 077
+stage=$1 base=$2 target=$3 old=$4 new=$5 file=$6
+trap 'rm -rf -- "$stage"' EXIT
+cd /var/www/quikecommerce
+exec 8>/run/lock/sportoonline-buyume-release.lock
+exec 9>/run/lock/tanitio-sportoonline-favoriler-release.lock
+flock -n 8
+flock -n 9
+if [[ $(cat REVISION) == "$target" ]]; then
+  echo "$new  $file" | sha256sum -c -
+  exit 0
+fi
+test "$(cat REVISION)" = "$base"
+echo "$old  $file" | sha256sum -c -
+test "$(stat -c %d "$stage")" = "$(stat -c %d "$file")"
+echo "$old  $stage/previous" | sha256sum -c -
+echo "$new  $stage/candidate" | sha256sum -c -
+php -l "$stage/candidate"
+chmod --reference="$file" "$stage/previous" "$stage/candidate"
+chown --reference="$file" "$stage/previous" "$stage/candidate"
+url="https://sportoonline.com/api/v1/product-category/list?language=tr&per_page=1000"
+fetch() {
+  curl -fsS --max-time 15 --resolve sportoonline.com:443:127.0.0.1 "$url&_release=$target-$1" -o "$stage/$1.json"
+  php -r '$v=json_decode(file_get_contents($argv[1]),true); if (empty($v["data"]))exit(1);' "$stage/$1.json"
+}
+fetch before
+rollback() {
+  trap - ERR
+  mv "$stage/previous" "$file"
+  systemctl reload php8.5-fpm
+  echo 'Resource reverted' >&2
+  exit 1
+}
+trap rollback ERR
+mv "$stage/candidate" "$file"
+systemctl reload php8.5-fpm
+sleep 1
+fetch after
+cmp "$stage/before.json" "$stage/after.json"
+echo "$new  $file" | sha256sum -c -
+printf '%s\n' "$target" > "$stage/REVISION"
+chmod 644 "$stage/REVISION"
+mv "$stage/REVISION" REVISION
+trap - ERR
+echo "API verified $(cat REVISION)"
+API
+  exit 0
+fi
+test "$(cat customer-web-nextjs/.next/BUILD_ID)" = "$build"
 migration=database/migrations/2026_12_19_180000_ensure_legal_cms_pages_exist.php
 git diff --name-only --diff-filter=M "$base" "$target" -- backend-laravel/app customer-web-nextjs/src > "$work/files"
 grep -Eq '^backend-laravel/app/' "$work/files"
