@@ -64,6 +64,36 @@ const nextConfig: NextConfig = {
         destination: "/tr/urun/:slug",
         permanent: true,
       },
+      {
+        source: "/:locale/kvkk-aydinlatma-metni",
+        destination: "/:locale/aydinlatma-metni",
+        permanent: true,
+      },
+      {
+        source: "/kvkk-aydinlatma-metni",
+        destination: "/tr/aydinlatma-metni",
+        permanent: true,
+      },
+      {
+        source: "/:locale/iade-politikasi",
+        destination: "/:locale/iade-degisim",
+        permanent: true,
+      },
+      {
+        source: "/iade-politikasi",
+        destination: "/tr/iade-degisim",
+        permanent: true,
+      },
+      {
+        source: "/:locale/kargo-teslimat",
+        destination: "/:locale/kargo-politikasi",
+        permanent: true,
+      },
+      {
+        source: "/kargo-teslimat",
+        destination: "/tr/kargo-politikasi",
+        permanent: true,
+      },
     ];
   },
   async rewrites() {

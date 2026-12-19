@@ -25,7 +25,16 @@ class PaymentGatewaysController extends Controller
 
 
     public function paymentGateways(){
-        $paymentGateways = PaymentGateway::where('status', 1)->get();
+        $query = PaymentGateway::where('status', 1);
+
+        // In production, never expose test-mode gateways to storefront footer or checkout.
+        if (app()->environment('production')) {
+            $query->where(function ($builder) {
+                $builder->where('is_test_mode', 0)->orWhereNull('is_test_mode');
+            });
+        }
+
+        $paymentGateways = $query->get();
         return response()->json([
             'paymentGateways' => PaymentGatewaysListPublicResource::collection($paymentGateways),
         ]);

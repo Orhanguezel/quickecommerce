@@ -71,38 +71,76 @@ export function CookieBanner({ apiUrl, locale }: Props) {
   const showBanner = visible && content !== null && !showManage;
   const [categoryChoices, setCategoryChoices] = useState<Record<string, boolean>>({});
 
+  const hydrateChoices = (c: GdprContent) => {
+    const initial: Record<string, boolean> = {};
+    for (const step of c.gdpr_more_info_section?.steps || []) {
+      initial[step.title] = step.req_status === "required" || step.req_status === "active";
+    }
+    try {
+      const savedRaw = window.localStorage.getItem(STORAGE_KEY);
+      if (savedRaw) {
+        const saved = JSON.parse(savedRaw) as Partial<StoredConsent>;
+        if (saved.categories && typeof saved.categories === "object") {
+          for (const step of c.gdpr_more_info_section?.steps || []) {
+            if (step.req_status === "required") {
+              initial[step.title] = true;
+            } else if (typeof saved.categories[step.title] === "boolean") {
+              initial[step.title] = saved.categories[step.title];
+            }
+          }
+        }
+      }
+    } catch {}
+    setCategoryChoices(initial);
+  };
+
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (window.localStorage.getItem(STORAGE_KEY)) return;
-
     let cancelled = false;
-    fetch(`${apiUrl}/gdpr-cookie-settings?language=${locale}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
+    let showTimer: number | undefined;
+
+    const loadSettings = async (openModalImmediately: boolean) => {
+      try {
+        const res = await fetch(`${apiUrl}/gdpr-cookie-settings?language=${locale}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const json = await res.json();
         if (cancelled || !json?.data?.content) return;
         const c: GdprContent = json.data.content;
         const enabled = c.gdpr_basic_section?.com_gdpr_enable_disable === "on";
-        if (!enabled) return;
+        if (!enabled && !openModalImmediately) return;
         setContent(c);
+        hydrateChoices(c);
 
-        const initial: Record<string, boolean> = {};
-        for (const step of c.gdpr_more_info_section?.steps || []) {
-          initial[step.title] = step.req_status === "required" || step.req_status === "active";
+        if (openModalImmediately) {
+          setVisible(true);
+          setShowManage(true);
+          return;
         }
-        setCategoryChoices(initial);
 
         const delayStr = c.gdpr_basic_section?.com_gdpr_show_delay;
         const delay = delayStr ? Number(delayStr) : SHOW_DELAY_FALLBACK_MS;
-        const timer = window.setTimeout(
+        showTimer = window.setTimeout(
           () => setVisible(true),
           Number.isFinite(delay) && delay >= 0 ? delay : SHOW_DELAY_FALLBACK_MS,
         );
-        return () => window.clearTimeout(timer);
-      })
-      .catch(() => {});
+      } catch {}
+    };
+
+    if (!window.localStorage.getItem(STORAGE_KEY)) {
+      void loadSettings(false);
+    }
+
+    const handleOpenSettings = () => {
+      void loadSettings(true);
+    };
+    window.addEventListener("sportoonline:open-cookie-settings", handleOpenSettings);
 
     return () => {
       cancelled = true;
+      if (showTimer !== undefined) window.clearTimeout(showTimer);
+      window.removeEventListener("sportoonline:open-cookie-settings", handleOpenSettings);
     };
   }, [apiUrl, locale]);
 
@@ -111,6 +149,11 @@ export function CookieBanner({ apiUrl, locale }: Props) {
   const basic = content.gdpr_basic_section || {};
   const more = content.gdpr_more_info_section;
   const canRejectAll = basic.com_gdpr_can_reject_all !== "off";
+  const moreInfoHref =
+    basic.com_gdpr_more_info_link &&
+    !basic.com_gdpr_more_info_link.includes("/kvkk-aydinlatma-metni")
+      ? basic.com_gdpr_more_info_link
+      : `/${locale}/aydinlatma-metni`;
 
   const persist = (categories: Record<string, boolean>, analyticsGranted: boolean) => {
     const payload: StoredConsent = {
@@ -161,9 +204,9 @@ export function CookieBanner({ apiUrl, locale }: Props) {
                   {basic.com_gdpr_message && (
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                       {basic.com_gdpr_message}{" "}
-                      {basic.com_gdpr_more_info_link && (
+                      {moreInfoHref && (
                         <a
-                          href={basic.com_gdpr_more_info_link}
+                          href={moreInfoHref}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-primary underline underline-offset-2"
@@ -204,7 +247,10 @@ export function CookieBanner({ apiUrl, locale }: Props) {
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setShowManage(false);
+            if (e.target === e.currentTarget) {
+              setShowManage(false);
+              if (window.localStorage.getItem(STORAGE_KEY)) setVisible(false);
+            }
           }}
         >
           <div className="w-full max-w-2xl rounded-t-lg bg-background shadow-xl sm:rounded-lg">
@@ -219,7 +265,10 @@ export function CookieBanner({ apiUrl, locale }: Props) {
               </div>
               <button
                 type="button"
-                onClick={() => setShowManage(false)}
+                onClick={() => {
+                  setShowManage(false);
+                  if (window.localStorage.getItem(STORAGE_KEY)) setVisible(false);
+                }}
                 className="text-muted-foreground hover:text-foreground"
                 aria-label="Kapat"
               >

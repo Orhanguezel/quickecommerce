@@ -1301,10 +1301,24 @@ export function CheckoutClient({ translations: t }: Props) {
                 </p>
                 <p className="flex items-center gap-2">
                   <RotateCcw className="h-4 w-4 shrink-0 text-primary" />
-                  İade ve değişim koşullarını inceleyebilirsiniz.
-                  <Link href="/iade-degisim" className="font-medium text-primary underline">
-                    Koşullar
-                  </Link>
+                  <span>
+                    <Link href="/on-bilgilendirme-formu" className="font-medium text-primary underline">
+                      Ön Bilgilendirme Formu
+                    </Link>
+                    {", "}
+                    <Link href="/mesafeli-satis-sozlesmesi" className="font-medium text-primary underline">
+                      Mesafeli Satış Sözleşmesi
+                    </Link>
+                    {", "}
+                    <Link href="/iade-degisim" className="font-medium text-primary underline">
+                      İade Koşulları
+                    </Link>
+                    {" ve "}
+                    <Link href="/aydinlatma-metni" className="font-medium text-primary underline">
+                      KVKK Aydınlatma Metni
+                    </Link>
+                    .
+                  </span>
                 </p>
               </div>
             </div>

@@ -9,9 +9,15 @@ interface Props {
   params: Promise<{ locale: string }>;
 }
 
-async function getPageContent(slug: string, locale: string) {
+interface CmsPagePayload {
+  meta_title?: string | null;
+  meta_description?: string | null;
+  content?: string | null;
+}
+
+async function getPageContent(slug: string, locale: string): Promise<CmsPagePayload | null> {
   try {
-    return await fetchAPI<any>(`${API_ENDPOINTS.PAGES}/${slug}`, {}, locale);
+    return await fetchAPI<CmsPagePayload>(`${API_ENDPOINTS.PAGES}/${slug}`, {}, locale);
   } catch {
     return null;
   }
@@ -19,7 +25,7 @@ async function getPageContent(slug: string, locale: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const data = await getPageContent("uye-sozlesmesi", locale);
+  const data = await getPageContent("mesafeli-satis-sozlesmesi", locale);
 
   return {
     title: data?.meta_title || "Mesafeli Satış Sözleşmesi",
@@ -38,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function DistanceSalesAgreementPage({ params }: Props) {
   const { locale } = await params;
-  const data = await getPageContent("uye-sozlesmesi", locale);
+  const data = await getPageContent("mesafeli-satis-sozlesmesi", locale);
   const t = await getTranslations({ locale, namespace: "common" });
 
   return (

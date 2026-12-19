@@ -118,9 +118,6 @@ export function buildProductFaq(input: {
   if (isEnabled(product.free_shipping)) {
     deliveryParts.push("Bu ürün ücretsiz kargo kapsamındadır.");
   }
-  if (isEnabled(product.cash_on_delivery)) {
-    deliveryParts.push("Kapıda ödeme seçeneği kullanılabilir.");
-  }
   if (deliveryParts.length > 0) {
     deliveryParts.push(
       "Kargo takip bilgisi, ürün kargoya verildiğinde sipariş detay sayfasından ve e-posta ile paylaşılır."

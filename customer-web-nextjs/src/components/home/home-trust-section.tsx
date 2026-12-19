@@ -46,7 +46,7 @@ export function HomeTrustSection({ siteName, contactNumber, returnDays }: Props)
       icon: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
       title: "Güvenli ödeme",
       body:
-        "Kart ödemeleri 3D Secure doğrulamasıyla alınır; kart bilgileriniz mağazada saklanmaz. Kapıda ödeme ve havale seçenekleri de bulunur.",
+        "Kart ödemeleri 3D Secure doğrulamasıyla güvenli ödeme kuruluşu üzerinden alınır; kart bilgileriniz mağazada saklanmaz.",
       href: "/kullanim-kosullari",
       linkText: "Ödeme ve üyelik kuralları",
     },
