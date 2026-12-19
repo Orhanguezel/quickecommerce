@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Api\V1\Admin\AdminInstallmentController;
 use App\Http\Controllers\Api\V1\InstallmentController;
+use App\Http\Controllers\Api\V1\IyzicoPaymentController;
 use App\Models\OrderMaster;
 use App\Models\Product;
 use App\Services\IyzicoService;
@@ -12,10 +13,16 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Iyzipay\Model\CheckoutForm;
+use Iyzipay\Model\CheckoutFormInitialize;
 use Iyzipay\Model\InstallmentDetail;
 use Iyzipay\Model\InstallmentInfo;
 use Iyzipay\Model\InstallmentPrice;
+use Iyzipay\Model\PaymentItem;
 use Mockery;
 use Tests\TestCase;
 
@@ -81,6 +88,9 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
             $table->id();
             $table->unsignedBigInteger('customer_id')->default(1);
             $table->string('payment_gateway')->nullable();
+            $table->string('transaction_ref')->nullable();
+            $table->string('iyzico_payment_id')->nullable();
+            $table->text('iyzico_payment_items_json')->nullable();
             $table->string('payment_status')->nullable();
             $table->decimal('order_amount', 12, 2)->default(0);
             $table->decimal('paid_amount', 12, 2)->default(0);
@@ -90,6 +100,11 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('order_master_id');
+            $table->decimal('order_amount', 12, 2)->default(0);
+            $table->string('payment_status')->default('pending');
+            $table->string('status')->default('pending');
+            $table->string('refund_status')->nullable();
+            $table->timestamp('cancelled_at')->nullable();
             $table->unsignedBigInteger('store_id')->default(1);
             $table->timestamps();
         });
@@ -97,11 +112,212 @@ class InstallmentEligibilityAndIyzicoTest extends TestCase
         Schema::create('order_details', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('order_id');
+            $table->decimal('line_total_price', 12, 2)->default(0);
             $table->unsignedBigInteger('product_id');
             $table->timestamps();
         });
 
+        Schema::create('payment_gateways', function (Blueprint $table) {
+            $table->id();
+            $table->string('slug');
+            $table->text('auth_credentials');
+        });
+
         $this->applyInstallmentMigration();
+    }
+
+    private function prepareMarketplaceOrder(): IyzicoService
+    {
+        config(['whatsapp.enabled' => false, 'app.frontend_url' => 'https://store.test']);
+        Queue::fake();
+        Mail::fake();
+        Http::preventStrayRequests();
+        Http::fake();
+        DB::table('products')->insert([
+            ['id' => 101, 'store_id' => 1, 'name' => 'A', 'slug' => 'a', 'max_installment' => 6],
+            ['id' => 102, 'store_id' => 2, 'name' => 'B', 'slug' => 'b', 'max_installment' => 3],
+        ]);
+        DB::table('order_masters')->insert([
+            'id' => 10, 'customer_id' => 1, 'order_amount' => 100, 'payment_status' => 'pending',
+        ]);
+        DB::table('orders')->insert([
+            ['id' => 11, 'order_master_id' => 10, 'store_id' => 1, 'order_amount' => 40],
+            ['id' => 12, 'order_master_id' => 10, 'store_id' => 2, 'order_amount' => 60],
+        ]);
+        DB::table('order_details')->insert([
+            ['id' => 21, 'order_id' => 11, 'product_id' => 101, 'line_total_price' => 40],
+            ['id' => 22, 'order_id' => 12, 'product_id' => 102, 'line_total_price' => 60],
+        ]);
+        $config = [
+            'api_key' => bin2hex(random_bytes(24)), 'secret_key' => bin2hex(random_bytes(24)),
+            'marketplace_mode' => true, 'store_sub_merchant_keys' => [1 => 'store-a', 2 => 'store-b'],
+        ];
+        DB::table('payment_gateways')->insert(['slug' => 'iyzico', 'auth_credentials' => json_encode($config)]);
+
+        $provider = Mockery::mock(IyzicoService::class);
+        $provider->shouldReceive('getCredentials')->andReturn(['credentials' => $config]);
+        $this->app->instance(IyzicoService::class, $provider);
+        return $provider;
+    }
+
+    private function submitCheckoutResult(): \Illuminate\Http\JsonResponse
+    {
+        $request = Request::create('/api/v1/iyzico/callback', 'POST', [
+            'order_master_id' => 10, 'token' => 'simulated-checkout',
+        ]);
+        $request->headers->set('Accept', 'application/json');
+        return app(IyzicoPaymentController::class)->callback($request);
+    }
+
+    public function test_marketplace_checkout_splits_base_amount_and_records_installment_fee_after_hosted_authentication(): void
+    {
+        $provider = $this->prepareMarketplaceOrder();
+        $customer = new \App\Models\Customer();
+        $customer->id = 1;
+        $this->actingAs($customer, 'api_customer');
+        $this->mock(\App\Services\CheckoutStockVerifier::class)
+            ->shouldReceive('verify')->once()->andReturn(['ok' => true]);
+
+        $session = new CheckoutFormInitialize();
+        $session->setStatus('success');
+        $session->setToken('simulated-checkout');
+        $session->setPaymentPageUrl('https://checkout.test/');
+        $provider->shouldReceive('createCheckoutForm')->once()->withArgs(function (array $payload) {
+            $lines = $payload['basket_items'];
+            return $payload['enabled_installments'] === [1, 2, 3]
+                && $payload['price'] === '100.00' && $payload['paid_price'] === '100.00'
+                && array_column($lines, 'sub_merchant_price', 'sub_merchant_key') === ['store-a' => '40.00', 'store-b' => '60.00']
+                && array_sum(array_column($lines, 'price')) === 100.0;
+        })->andReturn($session);
+        $response = app(IyzicoPaymentController::class)->createCheckoutSession(
+            Request::create('/', 'POST', ['order_master_id' => 10])
+        );
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame([1, 2, 3], OrderMaster::findOrFail(10)->enabled_installments_json);
+
+        $result = new CheckoutForm();
+        $result->setStatus('success');
+        $result->setmdStatus(1);
+        $result->setPaymentStatus('SUCCESS');
+        $result->setPaymentId('payment-test');
+        $result->setBasketId('10');
+        $result->setPrice('100.00');
+        $result->setPaidPrice('105.00');
+        $result->setInstallment(3);
+        $result->setCardFamily('Test family');
+        $result->setPaymentItems(array_map(function (string $id) {
+            $item = new PaymentItem();
+            $item->setPaymentTransactionId($id);
+            return $item;
+        }, ['transaction-a', 'transaction-b']));
+        $provider->shouldReceive('retrieveCheckoutForm')->once()->with('simulated-checkout', 'order_10')->andReturn($result);
+        $this->assertSame(200, $this->submitCheckoutResult()->getStatusCode());
+        $master = OrderMaster::findOrFail(10);
+        $this->assertSame('paid', $master->payment_status);
+        $this->assertSame(2, $master->orders()->where('payment_status', 'paid')->count());
+        $this->assertSame(3, (int) $master->installment_count);
+        $this->assertSame(5.0, (float) $master->installment_fee_amount);
+        $this->assertSame(105.0, (float) $master->paid_amount);
+        $this->assertSame('Test family', $master->card_family);
+        $this->assertSame(['transaction-a', 'transaction-b'], json_decode($master->iyzico_payment_items_json, true));
+        Queue::assertPushed(\App\Jobs\PostOrderStockCheckJob::class, 1);
+    }
+
+    public function test_unverified_result_stays_pending_and_failed_hosted_authentication_does_not_mark_orders_paid(): void
+    {
+        $provider = $this->prepareMarketplaceOrder();
+        $result = new CheckoutForm();
+        $result->setStatus('failure');
+        $result->setmdStatus(0);
+        $result->setPaymentStatus('FAILURE');
+        $provider->shouldReceive('retrieveCheckoutForm')->once()->andThrow(new \App\Exceptions\IyzicoConnectionException());
+        $provider->shouldReceive('retrieveCheckoutForm')->once()->andReturn($result);
+        $this->assertSame(202, $this->submitCheckoutResult()->getStatusCode());
+        $this->assertSame('pending', OrderMaster::findOrFail(10)->payment_status);
+        $this->assertSame(422, $this->submitCheckoutResult()->getStatusCode());
+        $this->assertSame('failed', OrderMaster::findOrFail(10)->payment_status);
+        $this->assertSame(0, DB::table('orders')->where('payment_status', 'paid')->count());
+        Queue::assertNothingPushed();
+    }
+
+    private function prepareRefundOrder(): OrderMaster
+    {
+        Schema::create('scraper_runs', fn (Blueprint $table) => $table->id());
+        foreach ([
+            '2025_01_21_040554_create_order_activities_table.php',
+            '2025_02_20_091323_create_order_refund_reasons_table.php',
+            '2025_02_20_091655_create_order_refunds_table.php',
+            '2026_06_04_120100_create_scraper_alerts_table.php',
+        ] as $file) {
+            (require database_path('migrations/'.$file))->up();
+        }
+        $this->mock(\App\Services\Loyalty\LoyaltyService::class)
+            ->shouldReceive('revokeForOrder')->andReturnNull();
+        DB::table('order_masters')->where('id', 10)->update([
+            'payment_status' => 'paid', 'paid_amount' => 105, 'installment_count' => 3,
+            'installment_fee_amount' => 5, 'iyzico_payment_id' => 'payment-test',
+        ]);
+        DB::table('orders')->update(['payment_status' => 'paid']);
+        return OrderMaster::findOrFail(10)->setRelation('customer', null);
+    }
+
+    public function test_full_stock_out_cancels_the_entire_payment_and_refunds_both_orders(): void
+    {
+        $provider = $this->prepareMarketplaceOrder();
+        $master = $this->prepareRefundOrder();
+        $result = new \Iyzipay\Model\Cancel();
+        $result->setStatus('success');
+        $provider->shouldReceive('cancelPayment')->once()->with('payment-test', Mockery::type('string'))->andReturn($result);
+        $provider->shouldNotReceive('refundTransaction');
+        app(\App\Services\IyzicoRefundService::class)->refundOrderForStockOut($master, [
+            ['order_id' => 11, 'url' => 'https://store.test/a', 'signal' => 'out'],
+            ['order_id' => 12, 'url' => 'https://store.test/b', 'signal' => 'out'],
+        ]);
+        $this->assertSame('refunded', $master->fresh()->payment_status);
+        $this->assertSame(2, DB::table('orders')->where('status', 'cancelled')->count());
+        $this->assertSame(2, DB::table('order_refunds')->where('status', 'refunded')->count());
+        $this->assertSame(100.0, (float) DB::table('order_refunds')->sum('amount'));
+        $this->assertSame(0, DB::table('scraper_alerts')->where('level', 'critical')->count());
+    }
+
+    public function test_partial_refund_uses_provider_paid_amount_and_keeps_other_seller_order(): void
+    {
+        $provider = $this->prepareMarketplaceOrder();
+        $master = $this->prepareRefundOrder();
+        $result = new \Iyzipay\Model\Refund();
+        $result->setStatus('success');
+        $provider->shouldNotReceive('cancelPayment');
+        $provider->shouldReceive('retrievePaymentItemsDetailed')->once()->andReturn([
+            ['item_id' => 'ORD11-DET21', 'transaction_id' => 'transaction-a', 'paid_price' => '42.00'],
+            ['item_id' => 'ORD12-DET22', 'transaction_id' => 'transaction-b', 'paid_price' => '63.00'],
+        ]);
+        $provider->shouldReceive('refundTransaction')->once()
+            ->with('transaction-a', '42.00', Mockery::type('string'))->andReturn($result);
+        app(\App\Services\IyzicoRefundService::class)->refundOrderForStockOut($master, [
+            ['order_id' => 11, 'url' => 'https://store.test/a', 'signal' => 'out'],
+        ]);
+        $this->assertSame('paid', $master->fresh()->payment_status);
+        $this->assertSame('cancelled', DB::table('orders')->find(11)->status);
+        $this->assertSame('pending', DB::table('orders')->find(12)->status);
+        $this->assertSame([11], DB::table('order_refunds')->pluck('order_id')->all());
+        $this->assertSame(40.0, (float) DB::table('order_refunds')->value('amount'));
+        $this->assertSame(0, DB::table('scraper_alerts')->where('level', 'critical')->count());
+    }
+
+    public function test_uncertain_partial_refund_preserves_both_orders_and_raises_an_alert(): void
+    {
+        $provider = $this->prepareMarketplaceOrder();
+        $master = $this->prepareRefundOrder();
+        $provider->shouldNotReceive('cancelPayment');
+        $provider->shouldNotReceive('refundTransaction');
+        $provider->shouldReceive('retrievePaymentItemsDetailed')->once()->andReturn([]);
+        app(\App\Services\IyzicoRefundService::class)->refundOrderForStockOut($master, [
+            ['order_id' => 11, 'url' => 'https://store.test/a', 'signal' => 'out'],
+        ]);
+        $this->assertSame('paid', $master->fresh()->payment_status);
+        $this->assertSame(0, DB::table('orders')->where('status', 'cancelled')->count());
+        $this->assertSame(0, DB::table('order_refunds')->count());
+        $this->assertSame(1, DB::table('scraper_alerts')->where('level', 'critical')->count());
     }
 
     private function applyInstallmentMigration(): void
