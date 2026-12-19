@@ -25,3 +25,13 @@ export const useBannerDeleteService = () => {
     API_ENDPOINTS.BANNER_DELETE
   );
 };
+
+export const useBannerSlotsService = () => {
+  return useBaseService<Record<string, unknown>>(API_ENDPOINTS.BANNER_SLOTS);
+};
+
+export const useBannerPlacementsReorderService = () => {
+  return useBaseService<Record<string, unknown>>(
+    API_ENDPOINTS.BANNER_PLACEMENTS_REORDER
+  );
+};

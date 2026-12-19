@@ -35,13 +35,19 @@ class AiChatService
      */
     public function sendMessage(string $message, string $sessionId, ?int $customerId, string $locale): array
     {
-        // Get or create conversation
-        $conversation = AiChatConversation::firstOrCreate(
-            ['session_id' => $sessionId],
-            ['customer_id' => $customerId, 'status' => 'active']
-        );
+        // Enforce strict session_id ownership isolation before loading or creating a conversation.
+        $existing = AiChatConversation::where('session_id', $sessionId)->first();
+        if ($existing && $existing->customer_id !== null && (int) $existing->customer_id !== (int) $customerId) {
+            throw new \Illuminate\Auth\Access\AuthorizationException('Bu sohbet oturumuna erişim yetkiniz yok.');
+        }
 
-        // Update customer_id if now authenticated
+        $conversation = $existing ?? AiChatConversation::create([
+            'session_id' => $sessionId,
+            'customer_id' => $customerId,
+            'status' => 'active',
+        ]);
+
+        // Attach customer_id if the guest session just logged in
         if ($customerId && !$conversation->customer_id) {
             $conversation->update(['customer_id' => $customerId]);
         }

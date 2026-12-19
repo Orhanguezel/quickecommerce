@@ -106,6 +106,7 @@ Route::group(['prefix' => 'v1/'], function () {
         Route::get('/top-deal-products', [FrontendController::class, 'topDeals']);
         Route::get('/top-rated-products', [FrontendController::class, 'topRatedProducts']);
         Route::get('/banner-list', [FrontendController::class, 'banners'])->middleware('public.cache:3600');
+        Route::get('/banners/slots', [FrontendController::class, 'bannerSlots'])->middleware('public.cache:300');
         Route::post('/subscribe', [SubscriberManageController::class, 'subscribe']);
         Route::post('/unsubscribe', [SubscriberManageController::class, 'unsubscribe']);
         Route::get('/area-list', [FrontendController::class, 'areas']);

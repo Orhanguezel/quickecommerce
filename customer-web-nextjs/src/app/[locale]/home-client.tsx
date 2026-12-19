@@ -15,8 +15,9 @@ import { TopStoresSection } from "@/components/home/top-stores-section";
 import { CountdownTimer } from "@/components/home/countdown-timer";
 import { InfiniteProductsSection } from "@/components/home/infinite-products-section";
 import { RecentlyViewedSection } from "@/components/home/recently-viewed-section";
+import { BannerSlot } from "@/components/home/banner-section";
 import { useThemeConfig } from "@/modules/theme/use-theme-config";
-import { useBannerQuery } from "@/modules/banner/banner.action";
+import { useBannerQuery, useBannerSlotsQuery } from "@/modules/banner/banner.action";
 import { Link } from "@/i18n/routing";
 import Image from "next/image";
 import { Fragment, useRef, type ReactNode } from "react";
@@ -231,6 +232,10 @@ function getFlashDealProductsHref(deal: FlashDeal): string {
 export function HomePageClient({ data, translations: t }: HomePageClientProps) {
   const { homeConfig } = useThemeConfig();
   const { banners, isPending: isBannerLoading } = useBannerQuery();
+  const { placements: slotPlacements } = useBannerSlotsQuery();
+  const hasExplicitSlotPlacements = Object.values(slotPlacements).some(
+    (items) => Array.isArray(items) && items.length > 0
+  );
   const flashSaleProductsScrollRef = useRef<HTMLDivElement>(null);
 
   const scrollFlashSaleProducts = (direction: "left" | "right") => {
@@ -483,44 +488,65 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
   const renderSingleSection = (block: HomeLayoutBlock) => {
     switch (block.type) {
       case "slider":
-        return homeConfig.isSliderEnabled ? <HeroSlider sliders={data.sliders} /> : null;
+        return (
+          <>
+            {homeConfig.isSliderEnabled ? <HeroSlider sliders={data.sliders} /> : null}
+            <BannerSlot slotKey="hero_side_cards" />
+            <BannerSlot slotKey="above_categories" />
+          </>
+        );
       case "category":
-        return homeConfig.isCategoriesEnabled && data.categories.length > 0 ? (
-          <section className="rounded-lg border bg-card p-4">
-            <SectionHeader
-              title={homeConfig.categoriesTitle || t.categories_title}
-              subtitle={homeConfig.categoriesSubtitle || t.categories_subtitle}
-            />
-            <CategorySection categories={data.categories} />
-          </section>
-        ) : null;
+        return (
+          <>
+            {homeConfig.isCategoriesEnabled && data.categories.length > 0 ? (
+              <section className="rounded-lg border bg-card p-4">
+                <SectionHeader
+                  title={homeConfig.categoriesTitle || t.categories_title}
+                  subtitle={homeConfig.categoriesSubtitle || t.categories_subtitle}
+                />
+                <CategorySection categories={data.categories} />
+              </section>
+            ) : null}
+            <BannerSlot slotKey="below_categories" />
+            <BannerSlot slotKey="below_assistant" />
+          </>
+        );
       case "flash_sale":
         return null;
       case "flash_sale_products":
-        if (!homeConfig.isFlashSaleProductsEnabled || !data.topDeals.length) return null;
         return (
-          <section>
-            <SectionHeader
-              title={homeConfig.flashSaleProductsTitle || t.top_deals_title}
-              subtitle={homeConfig.flashSaleProductsSubtitle}
-              onPrev={() => scrollFlashSaleProducts("left")}
-              onNext={() => scrollFlashSaleProducts("right")}
-            />
-            <FlashSaleProductsCarousel 
-              products={data.topDeals} 
-              scrollRef={flashSaleProductsScrollRef}
-            />
-          </section>
+          <>
+            <BannerSlot slotKey="promo_showcase" />
+            {homeConfig.isFlashSaleProductsEnabled && data.topDeals.length > 0 ? (
+              <section>
+                <SectionHeader
+                  title={homeConfig.flashSaleProductsTitle || t.top_deals_title}
+                  subtitle={homeConfig.flashSaleProductsSubtitle}
+                  onPrev={() => scrollFlashSaleProducts("left")}
+                  onNext={() => scrollFlashSaleProducts("right")}
+                />
+                <FlashSaleProductsCarousel
+                  products={data.topDeals}
+                  scrollRef={flashSaleProductsScrollRef}
+                />
+              </section>
+            ) : null}
+          </>
         );
       case "product_featured":
-        return homeConfig.isFeaturedEnabled ? (
-          <ProductSection
-            title={homeConfig.featuredTitle || t.featured_title}
-            subtitle={homeConfig.featuredSubtitle || t.featured_subtitle}
-            products={data.featured}
-            analyticsBlockType="homepage_featured"
-          />
-        ) : null;
+        return (
+          <>
+            <BannerSlot slotKey="above_personal_recs" />
+            {homeConfig.isFeaturedEnabled ? (
+              <ProductSection
+                title={homeConfig.featuredTitle || t.featured_title}
+                subtitle={homeConfig.featuredSubtitle || t.featured_subtitle}
+                products={data.featured}
+                analyticsBlockType="homepage_featured"
+              />
+            ) : null}
+          </>
+        );
       case "banner_section":
         return null;
       case "product_latest":
@@ -532,13 +558,18 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
           />
         ) : null;
       case "product_top_selling":
-        return homeConfig.isTopSellingEnabled ? (
-          <ProductSection
-            title={homeConfig.topSellingTitle || t.best_selling_title}
-            subtitle={homeConfig.topSellingSubtitle || t.best_selling_subtitle}
-            products={data.bestSelling}
-          />
-        ) : null;
+        return (
+          <>
+            <BannerSlot slotKey="between_product_groups" />
+            {homeConfig.isTopSellingEnabled ? (
+              <ProductSection
+                title={homeConfig.topSellingTitle || t.best_selling_title}
+                subtitle={homeConfig.topSellingSubtitle || t.best_selling_subtitle}
+                products={data.bestSelling}
+              />
+            ) : null}
+          </>
+        );
       case "popular_product_section":
         return homeConfig.isPopularEnabled ? (
           <ProductSection
@@ -548,13 +579,19 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
           />
         ) : null;
       case "top_stores_section":
-        return homeConfig.isTopStoresEnabled ? (
-          <section className="grid grid-cols-1 gap-4 md:grid-cols-12">
-            <div className={spanClassMap[resolveTopStoresSpan(block)]}>
-              <TopStoresSection title={homeConfig.topStoresTitle || t.top_stores_title} />
-            </div>
-          </section>
-        ) : null;
+        return (
+          <>
+            <BannerSlot slotKey="before_brands_stores" />
+            {homeConfig.isTopStoresEnabled ? (
+              <section className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div className={spanClassMap[resolveTopStoresSpan(block)]}>
+                  <TopStoresSection title={homeConfig.topStoresTitle || t.top_stores_title} />
+                </div>
+              </section>
+            ) : null}
+            <BannerSlot slotKey="after_brands_stores" />
+          </>
+        );
       case "blog_section":
         return null;
       case "newsletters_section":
@@ -689,6 +726,10 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
           Boolean(item)
       );
 
+    if (type === "banner_section" && hasExplicitSlotPlacements) {
+      return null;
+    }
+
     if (isBannerLoading && bannerItems.length === 0) {
       return (
         <section key={key}>
@@ -755,6 +796,7 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
     <div className="container space-y-4 py-3">
       <h1 className="sr-only">{t.site_h1}</h1>
       {renderedBlocks}
+      <BannerSlot slotKey="page_bottom" />
     </div>
   );
 }

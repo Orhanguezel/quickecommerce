@@ -53,14 +53,15 @@ class BannerRepository implements BannerInterface
         }
 
         // Paginate the results
-        return $query->with('related_translations')->paginate($per_page ?? 10);
+        return $query->with(['related_translations', 'placements'])->paginate($per_page ?? 10);
     }
 
 
     public function store(array $data)
     {
         try {
-            $data = Arr::except($data, ['translations']);
+            $placements = is_array($data['placements'] ?? null) ? $data['placements'] : null;
+            $data = Arr::except($data, ['translations', 'placements']);
             $banner = Banner::create([
                 'theme_name' => $data['theme_name'],
                 'user_id' => auth('api')->id(),
@@ -72,6 +73,7 @@ class BannerRepository implements BannerInterface
                 'background_image' => $data['background_image'] ?? null,
                 'background_color' => $data['background_color'] ?? null,
                 'thumbnail_image' => $data['thumbnail_image'] ?? null,
+                'mobile_image' => $data['mobile_image'] ?? null,
                 'button_text' => $data['button_text'] ?? null,
                 'button_text_color' => $data['button_text_color'] ?? null,
                 'button_hover_color' => $data['button_hover_color'] ?? null,
@@ -82,8 +84,15 @@ class BannerRepository implements BannerInterface
                 'display_order' => (int)($data['order'] ?? 0),
                 'desktop_row' => (int)($data['desktop_row'] ?? 1),
                 'desktop_columns' => (int)($data['desktop_columns'] ?? 3),
+                'starts_at' => $data['starts_at'] ?? null,
+                'ends_at' => $data['ends_at'] ?? null,
+                'target_audience' => $data['target_audience'] ?? 'all',
+                'device_visibility' => $data['device_visibility'] ?? 'all',
+                'campaign_type' => $data['campaign_type'] ?? null,
+                'campaign_id' => !empty($data['campaign_id']) ? (int) $data['campaign_id'] : null,
                 'status' => 1,
             ]);
+            $this->syncPlacements($banner, $placements);
             return $banner->id;
         } catch (\Throwable $th) {
             throw $th;
@@ -93,7 +102,7 @@ class BannerRepository implements BannerInterface
     public function getBannerById(int|string $id)
     {
         try {
-            $banner = Banner::with('related_translations', 'creator', 'store')->findorfail($id);
+            $banner = Banner::with('related_translations', 'creator', 'store', 'placements')->findorfail($id);
             if ($banner) {
                 return $banner;
             } else {
@@ -108,7 +117,9 @@ class BannerRepository implements BannerInterface
     {
         try {
             $banner = Banner::findOrFail($data['id']);
-            $data = Arr::except($data, ['translations']);
+            $hasPlacementsKey = array_key_exists('placements', $data);
+            $placements = is_array($data['placements'] ?? null) ? $data['placements'] : null;
+            $data = Arr::except($data, ['translations', 'placements']);
             $banner->update([
                 'theme_name' => $data['theme_name'],
                 'user_id' => auth('api')->id(),
@@ -120,6 +131,7 @@ class BannerRepository implements BannerInterface
                 'background_image' => $data['background_image'] ?? null,
                 'background_color' => $data['background_color'] ?? null,
                 'thumbnail_image' => $data['thumbnail_image'] ?? null,
+                'mobile_image' => array_key_exists('mobile_image', $data) ? $data['mobile_image'] : $banner->mobile_image,
                 'button_text' => $data['button_text'] ?? null,
                 'button_text_color' => $data['button_text_color'] ?? null,
                 'button_hover_color' => $data['button_hover_color'] ?? null,
@@ -130,11 +142,47 @@ class BannerRepository implements BannerInterface
                 'display_order' => (int)($data['order'] ?? 0),
                 'desktop_row' => (int)($data['desktop_row'] ?? 1),
                 'desktop_columns' => (int)($data['desktop_columns'] ?? 3),
+                'starts_at' => array_key_exists('starts_at', $data) ? $data['starts_at'] : $banner->starts_at,
+                'ends_at' => array_key_exists('ends_at', $data) ? $data['ends_at'] : $banner->ends_at,
+                'target_audience' => $data['target_audience'] ?? $banner->target_audience ?? 'all',
+                'device_visibility' => $data['device_visibility'] ?? $banner->device_visibility ?? 'all',
+                'campaign_type' => array_key_exists('campaign_type', $data) ? $data['campaign_type'] : $banner->campaign_type,
+                'campaign_id' => array_key_exists('campaign_id', $data) ? (!empty($data['campaign_id']) ? (int) $data['campaign_id'] : null) : $banner->campaign_id,
             ]);
+
+            if ($hasPlacementsKey) {
+                $this->syncPlacements($banner, $placements);
+            }
 
             return $banner->id;
         } catch (\Throwable $th) {
             throw $th;
+        }
+    }
+
+    protected function syncPlacements(Banner $banner, ?array $placements): void
+    {
+        if ($placements === null) {
+            return;
+        }
+
+        $banner->placements()->delete();
+
+        foreach ($placements as $index => $placement) {
+            $slotKey = $placement['slot_key'] ?? null;
+            if (!\App\Support\BannerSlotRegistry::isValid($slotKey)) {
+                continue;
+            }
+            $banner->placements()->create([
+                'slot_key' => $slotKey,
+                'sort_order' => (int) ($placement['sort_order'] ?? $index),
+                'columns' => max(1, min(3, (int) ($placement['columns'] ?? $banner->desktop_columns ?? 1))),
+                'device_visibility' => $placement['device_visibility'] ?? $banner->device_visibility ?? 'all',
+                'target_audience' => $placement['target_audience'] ?? $banner->target_audience ?? 'all',
+                'status' => isset($placement['status']) ? (int) $placement['status'] : 1,
+                'starts_at' => $placement['starts_at'] ?? null,
+                'ends_at' => $placement['ends_at'] ?? null,
+            ]);
         }
     }
 

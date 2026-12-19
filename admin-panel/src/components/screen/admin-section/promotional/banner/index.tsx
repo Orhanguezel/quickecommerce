@@ -1,9 +1,10 @@
 "use client";
 import LoaderOverlay from "@/components/molecules/LoaderOverlay";
 import BannerTable from "@/components/blocks/admin-section/promotional/banner/BannerTable";
+import BannerLayoutManager from "@/components/blocks/admin-section/promotional/banner/BannerLayoutManager";
 import { Button, Card, CardContent } from "@/components/ui";
 import { Routes } from "@/config/routes";
-import { Images } from "lucide-react";
+import { Images, LayoutGrid, List } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -13,6 +14,7 @@ const Banner = () => {
   const t = useTranslations();
   const pathname = usePathname();
   const [isLoading, setIsLoading] = useState(false);
+  const [activeView, setActiveView] = useState<"list" | "layout">("list");
 
   useEffect(() => {
     setIsLoading(false);
@@ -32,14 +34,40 @@ const Banner = () => {
     <>
       <LoaderOverlay isLoading={isLoading} />
       <Card>
-        <CardContent className="grid grid-cols-5 p-6">
-          <div className="col-span-1">
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
+          <div>
             <h1 className="text-lg md:text-2xl font-semibold text-black dark:text-white flex items-center gap-2">
               {" "}
               <Images /> {t("common.all_banner")}{" "}
             </h1>
           </div>
-          <div className="flex items-center gap-2 col-span-4 justify-end">
+          <div className="flex flex-wrap items-center gap-2 justify-end">
+            <div className="inline-flex rounded-lg border p-0.5">
+              <button
+                type="button"
+                onClick={() => setActiveView("list")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
+                  activeView === "list"
+                    ? "bg-emerald-600 text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                Banner Listesi
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveView("layout")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
+                  activeView === "layout"
+                    ? "bg-emerald-600 text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Ana Sayfa Yerleşim & Önizleme
+              </button>
+            </div>
             <Link href={Routes.addBanner}>
               <Button
                 variant="outline"
@@ -59,7 +87,7 @@ const Banner = () => {
         </CardContent>
       </Card>
 
-      <BannerTable />
+      {activeView === "layout" ? <BannerLayoutManager /> : <BannerTable />}
     </>
   );
 };

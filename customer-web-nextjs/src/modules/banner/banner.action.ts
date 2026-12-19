@@ -3,8 +3,14 @@
 import { API_ENDPOINTS } from "@/endpoints/api-endpoints";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
-import { useBannerService } from "./banner.service";
-import type { Banner } from "./banner.type";
+import { useBannerService, useBannerSlotsService } from "./banner.service";
+import type {
+  Banner,
+  BannerGroupedResponse,
+  BannerSlotItem,
+  BannerSlotKey,
+  BannerSlotsResponse,
+} from "./banner.type";
 import { useSiteInfoQuery } from "@/modules/site/site.action";
 
 export const useBannerQuery = () => {
@@ -16,14 +22,13 @@ export const useBannerQuery = () => {
   const { data, isPending, error } = useQuery({
     queryKey: [API_ENDPOINTS.BANNER_LIST, locale, activeTheme],
     queryFn: () => findAll({ theme_name: activeTheme, language: locale }),
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 60 * 5,
     enabled: Boolean(activeTheme),
   });
 
-  // API returns grouped by type: { banner_one: [...], banner_two: [...] }
-  // Flatten + normalize layout + sort by row/order/id
-  const grouped = (data?.data as any) ?? {};
-  const banners: Banner[] = (Object.values(grouped).flat() as Banner[])
+  const grouped = (data?.data as BannerGroupedResponse | undefined) ?? {};
+  const banners: Banner[] = Object.values(grouped)
+    .flat()
     .map((banner) => {
       const typeFallback =
         banner.type === "banner_one"
@@ -51,4 +56,30 @@ export const useBannerQuery = () => {
     });
 
   return { banners, isPending, error };
+};
+
+export const useBannerSlotsQuery = () => {
+  const { findAll } = useBannerSlotsService();
+  const locale = useLocale();
+  const { siteInfo } = useSiteInfoQuery();
+  const activeTheme = siteInfo?.active_theme || "theme_one";
+
+  const { data, isPending, error } = useQuery({
+    queryKey: [API_ENDPOINTS.BANNER_SLOTS, locale, activeTheme],
+    queryFn: () => findAll({ theme_name: activeTheme, language: locale }),
+    staleTime: 1000 * 60 * 5,
+    enabled: Boolean(activeTheme),
+  });
+
+  const payload = (data?.data as BannerSlotsResponse | undefined) ?? null;
+  const placements = (payload?.placements ?? {}) as Partial<
+    Record<BannerSlotKey, BannerSlotItem[]>
+  >;
+
+  return {
+    slots: payload?.slots ?? [],
+    placements,
+    isPending,
+    error,
+  };
 };

@@ -23,6 +23,7 @@ export const API_ENDPOINTS = {
   MENU: "/menu",
   SLIDER_LIST: "/slider-list",
   BANNER_LIST: "/banner-list",
+  BANNER_SLOTS: "/banners/slots",
   FOOTER: "/footer",
   PAGES: "/pages",
   THEME: "/theme",

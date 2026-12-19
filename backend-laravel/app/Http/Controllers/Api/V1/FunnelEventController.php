@@ -32,6 +32,7 @@ class FunnelEventController extends Controller
         'order_created',
         'payment_success',
         'payment_failed',
+        'banner_impression',
         'banner_click',
         'coupon_view',
         'coupon_apply',

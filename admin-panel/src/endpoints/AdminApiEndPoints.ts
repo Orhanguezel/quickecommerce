@@ -384,6 +384,8 @@ export const API_ENDPOINTS = {
   BANNER_UPDATE: "v1/admin/promotional/banner/update",
   BANNER_DELETE: "v1/admin/promotional/banner/remove",
   BANNER_STATUS_CHANGE: "v1/admin/promotional/banner/change-status",
+  BANNER_SLOTS: "v1/admin/promotional/banner/slots",
+  BANNER_PLACEMENTS_REORDER: "v1/admin/promotional/banner/placements/reorder",
 
   BECOME_SELLER_LIST: "v1/admin/system-management/page-settings/become-seller",
   BECOME_SELLER_ADD: "v1/admin/system-management/page-settings/become-seller",

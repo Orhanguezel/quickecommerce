@@ -53,6 +53,11 @@ class CustomerAiChatController extends Controller
                     'support_notified' => $result['support_notified'] ?? false,
                 ],
             ]);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 403);
         } catch (\Exception $e) {
             \Log::error('AI Chat Error (Customer)', [
                 'customer_id' => $customerId,

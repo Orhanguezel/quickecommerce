@@ -2406,12 +2406,18 @@ class FrontendController extends Controller
         $themeName = $request->theme_name ?? $activeTheme;
 
         // Fetch banners with translation eager-loaded
-        $banners = Banner::with(['related_translations' => function ($query) use ($language) {
-            $query->where('language', $language)
-                ->whereIn('key', ['title', 'description', 'button_text']);
-        }])
+        $now = now();
+        $banners = Banner::with([
+            'related_translations' => function ($query) use ($language) {
+                $query->where('language', $language)
+                    ->whereIn('key', ['title', 'description', 'button_text']);
+            },
+            'placements' => function ($query) use ($now) {
+                $query->currentlyActive($now)->orderBy('sort_order')->orderBy('id');
+            },
+        ])
+            ->currentlyActive($now)
             ->where('theme_name', $themeName)
-            ->where('status', 1)
             ->where('location', 'home_page')
             ->orderBy('desktop_row')
             ->orderBy('desktop_columns')
@@ -2425,6 +2431,65 @@ class FrontendController extends Controller
         $grouped = collect($transformed)->groupBy('type');
 
         return response()->json($grouped);
+    }
+
+    public function bannerSlots(Request $request)
+    {
+        $language = $request->language ?? 'tr';
+        $activeTheme = config('themes.active_theme') ?? config('themes.default_theme', 'theme_one');
+        $themeName = $request->theme_name ?? $activeTheme;
+        $device = $request->input('device', 'all');
+        $audience = $request->input('audience', 'all');
+        $now = now();
+
+        $placements = \App\Models\BannerPlacement::with([
+            'banner.related_translations' => function ($query) use ($language) {
+                $query->where('language', $language)
+                    ->whereIn('key', ['title', 'description', 'button_text']);
+            },
+        ])
+            ->currentlyActive($now)
+            ->whereHas('banner', function ($query) use ($themeName, $now) {
+                $query->currentlyActive($now)
+                    ->where('location', 'home_page')
+                    ->where(function ($t) use ($themeName) {
+                        $t->where('theme_name', $themeName)->orWhere('theme_name', 'default');
+                    });
+            })
+            ->when(in_array($device, ['desktop', 'mobile'], true), function ($q) use ($device) {
+                $q->whereIn('device_visibility', ['all', $device]);
+            })
+            ->when(in_array($audience, ['guest', 'authenticated'], true), function ($q) use ($audience) {
+                $q->whereIn('target_audience', ['all', $audience]);
+            })
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $grouped = [];
+        foreach (\App\Support\BannerSlotRegistry::keys() as $key) {
+            $grouped[$key] = [];
+        }
+
+        foreach ($placements as $placement) {
+            if (!$placement->banner || !isset($grouped[$placement->slot_key])) {
+                continue;
+            }
+            $bannerData = (new BannerPublicResource($placement->banner))->toArray($request);
+            $grouped[$placement->slot_key][] = array_merge($bannerData, [
+                'placement_id' => $placement->id,
+                'slot_key' => $placement->slot_key,
+                'sort_order' => $placement->sort_order,
+                'columns' => $placement->columns,
+                'device_visibility' => $placement->device_visibility,
+                'target_audience' => $placement->target_audience,
+            ]);
+        }
+
+        return response()->json([
+            'slots' => \App\Support\BannerSlotRegistry::all(),
+            'placements' => $grouped,
+        ]);
     }
 
 

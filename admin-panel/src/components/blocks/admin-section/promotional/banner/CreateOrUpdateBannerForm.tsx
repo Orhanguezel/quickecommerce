@@ -86,6 +86,37 @@ const DiscountTypeList = [
 const I18N_FIELDS = ['title', 'sub_title', 'button_text', 'description'] as const;
 type BannerFormInput = z.input<typeof bannerSchema>;
 
+interface BannerPlacementDraft {
+  slot_key: string;
+  sort_order: number;
+  columns: number;
+  device_visibility: 'all' | 'desktop' | 'mobile';
+  target_audience: 'all' | 'guest' | 'authenticated';
+  status: number;
+}
+
+const BANNER_SLOT_OPTIONS = [
+  { key: 'hero_side_cards', label: 'Hero Yanı Mini Kartlar' },
+  { key: 'above_categories', label: 'Kategori Kutuları Üstü' },
+  { key: 'below_categories', label: 'Kategori Kutuları Altı' },
+  { key: 'below_assistant', label: 'Alışveriş Asistanı Altı' },
+  { key: 'above_personal_recs', label: 'Kişisel Öneriler Üstü' },
+  { key: 'promo_showcase', label: 'Kampanya Vitrini' },
+  { key: 'between_product_groups', label: 'Ürün Grupları Arası' },
+  { key: 'before_brands_stores', label: 'Marka & Satıcı Vitrini Öncesi' },
+  { key: 'after_brands_stores', label: 'Marka & Satıcı Vitrini Sonrası' },
+  { key: 'page_bottom', label: 'Sayfa Altı (Güvence Üstü)' },
+] as const;
+
+function isoToDatetimeLocal(value?: string | null): string {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+
 function safeStr(x: any) {
   return String(x ?? '').trim();
 }
@@ -130,6 +161,64 @@ export default function CreateOrUpdateBannerForm({ data }: any) {
   const editRow = data?.data ?? data ?? null;
 
   const [viewMode, setViewMode] = useState<ViewMode>('form');
+
+  // Placement, scheduling, targeting & campaign state
+  const [startsAt, setStartsAt] = useState<string>(() => isoToDatetimeLocal(editRow?.starts_at));
+  const [endsAt, setEndsAt] = useState<string>(() => isoToDatetimeLocal(editRow?.ends_at));
+  const [targetAudience, setTargetAudience] = useState<'all' | 'guest' | 'authenticated'>(
+    (editRow?.target_audience as 'all' | 'guest' | 'authenticated') || 'all',
+  );
+  const [deviceVisibility, setDeviceVisibility] = useState<'all' | 'desktop' | 'mobile'>(
+    (editRow?.device_visibility as 'all' | 'desktop' | 'mobile') || 'all',
+  );
+  const [campaignType, setCampaignType] = useState<string>(editRow?.campaign_type ?? '');
+  const [campaignId, setCampaignId] = useState<string>(
+    editRow?.campaign_id ? String(editRow.campaign_id) : '',
+  );
+  const [placements, setPlacements] = useState<BannerPlacementDraft[]>(() => {
+    if (Array.isArray(editRow?.placements) && editRow.placements.length > 0) {
+      return editRow.placements.map((p: any, idx: number) => ({
+        slot_key: String(p.slot_key || 'below_categories'),
+        sort_order: Number(p.sort_order ?? idx),
+        columns: Number(p.columns ?? 3),
+        device_visibility: (p.device_visibility || 'all') as 'all' | 'desktop' | 'mobile',
+        target_audience: (p.target_audience || 'all') as 'all' | 'guest' | 'authenticated',
+        status: Number(p.status ?? 1),
+      }));
+    }
+    return [
+      {
+        slot_key: 'below_categories',
+        sort_order: 0,
+        columns: Number(editRow?.desktop_columns ?? 3),
+        device_visibility: 'all',
+        target_audience: 'all',
+        status: 1,
+      },
+    ];
+  });
+
+  useEffect(() => {
+    if (!editRow) return;
+    setStartsAt(isoToDatetimeLocal(editRow.starts_at));
+    setEndsAt(isoToDatetimeLocal(editRow.ends_at));
+    setTargetAudience((editRow.target_audience as 'all' | 'guest' | 'authenticated') || 'all');
+    setDeviceVisibility((editRow.device_visibility as 'all' | 'desktop' | 'mobile') || 'all');
+    setCampaignType(editRow.campaign_type ?? '');
+    setCampaignId(editRow.campaign_id ? String(editRow.campaign_id) : '');
+    if (Array.isArray(editRow.placements) && editRow.placements.length > 0) {
+      setPlacements(
+        editRow.placements.map((p: any, idx: number) => ({
+          slot_key: String(p.slot_key || 'below_categories'),
+          sort_order: Number(p.sort_order ?? idx),
+          columns: Number(p.columns ?? 3),
+          device_visibility: (p.device_visibility || 'all') as 'all' | 'desktop' | 'mobile',
+          target_audience: (p.target_audience || 'all') as 'all' | 'guest' | 'authenticated',
+          status: Number(p.status ?? 1),
+        })),
+      );
+    }
+  }, [editRow]);
 
   // ✅ image state (typed)
   const [lastSelectedLogo, setLastSelectedLogo] = useState<UploadedImage | undefined>(undefined);
@@ -557,6 +646,13 @@ export default function CreateOrUpdateBannerForm({ data }: any) {
       translations,
       translations_json,
       thumbnail_image: lastSelectedLogo?.image_id ?? '',
+      starts_at: startsAt ? new Date(startsAt).toISOString() : null,
+      ends_at: endsAt ? new Date(endsAt).toISOString() : null,
+      target_audience: targetAudience,
+      device_visibility: deviceVisibility,
+      campaign_type: campaignType || null,
+      campaign_id: campaignId ? Number(campaignId) : null,
+      placements,
       id: editRow?.id ?? 0,
     };
 
@@ -782,6 +878,223 @@ export default function CreateOrUpdateBannerForm({ data }: any) {
                                 {String((errors as any)?.desktop_columns?.message)}
                               </p>
                             ) : null}
+                          </div>
+
+                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-4 dark:border-slate-700 dark:bg-slate-900/40">
+                            <div>
+                              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                Ana Sayfa Gösterim Konumları & Hedefleme
+                              </h3>
+                              <p className="text-xs text-slate-500 mt-0.5">
+                                Bu bannerın ana sayfada görüneceği konumları, sıralamasını, cihaz/hedef kitle ve yayın tarihlerini seçin.
+                              </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              <div>
+                                <p className="text-xs font-medium mb-1">Yayın Başlangıç (TRT)</p>
+                                <Input
+                                  type="datetime-local"
+                                  value={startsAt}
+                                  onChange={(e) => setStartsAt(e.target.value)}
+                                  className="app-input"
+                                />
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium mb-1">Yayın Bitiş (TRT)</p>
+                                <Input
+                                  type="datetime-local"
+                                  value={endsAt}
+                                  onChange={(e) => setEndsAt(e.target.value)}
+                                  className="app-input"
+                                />
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium mb-1">Hedef Kitle</p>
+                                <select
+                                  value={targetAudience}
+                                  onChange={(e) =>
+                                    setTargetAudience(e.target.value as 'all' | 'guest' | 'authenticated')
+                                  }
+                                  className="app-input w-full rounded-md border px-3 py-2 text-sm bg-white dark:bg-slate-900"
+                                >
+                                  <option value="all">Tümü (Misafir + Üye)</option>
+                                  <option value="guest">Yalnız Misafir</option>
+                                  <option value="authenticated">Yalnız Giriş Yapmış Üye</option>
+                                </select>
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium mb-1">Cihaz Görünürlüğü</p>
+                                <select
+                                  value={deviceVisibility}
+                                  onChange={(e) =>
+                                    setDeviceVisibility(e.target.value as 'all' | 'desktop' | 'mobile')
+                                  }
+                                  className="app-input w-full rounded-md border px-3 py-2 text-sm bg-white dark:bg-slate-900"
+                                >
+                                  <option value="all">Tüm Cihazlar</option>
+                                  <option value="desktop">Yalnız Masaüstü</option>
+                                  <option value="mobile">Yalnız Mobil</option>
+                                </select>
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium mb-1">Bağlı Kampanya Türü</p>
+                                <select
+                                  value={campaignType}
+                                  onChange={(e) => setCampaignType(e.target.value)}
+                                  className="app-input w-full rounded-md border px-3 py-2 text-sm bg-white dark:bg-slate-900"
+                                >
+                                  <option value="">Kampanya bağlı değil</option>
+                                  <option value="flash_sale">Flaş Fırsat</option>
+                                  <option value="coupon">Kupon</option>
+                                  <option value="shipping_campaign">Kargo Kampanyası</option>
+                                  <option value="bundle">Paket / Kombin</option>
+                                </select>
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium mb-1">Bağlı Kampanya ID</p>
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  value={campaignId}
+                                  onChange={(e) => setCampaignId(e.target.value)}
+                                  className="app-input"
+                                  placeholder="Opsiyonel (örn. 6)"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                  Yerleşim Konumları ({placements.length})
+                                </p>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() =>
+                                    setPlacements((prev) => [
+                                      ...prev,
+                                      {
+                                        slot_key: 'between_product_groups',
+                                        sort_order: prev.length,
+                                        columns: 3,
+                                        device_visibility: deviceVisibility,
+                                        target_audience: targetAudience,
+                                        status: 1,
+                                      },
+                                    ])
+                                  }
+                                >
+                                  + Konum Ekle
+                                </Button>
+                              </div>
+
+                              {placements.map((pl, idx) => (
+                                <div
+                                  key={idx}
+                                  className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end rounded-md border bg-white p-2.5 dark:bg-slate-950"
+                                >
+                                  <div className="md:col-span-5">
+                                    <p className="text-[11px] text-slate-500 mb-1">Gösterim Konumu</p>
+                                    <select
+                                      value={pl.slot_key}
+                                      onChange={(e) =>
+                                        setPlacements((prev) =>
+                                          prev.map((row, i) =>
+                                            i === idx ? { ...row, slot_key: e.target.value } : row,
+                                          ),
+                                        )
+                                      }
+                                      className="w-full rounded border px-2 py-1.5 text-xs bg-white dark:bg-slate-900"
+                                    >
+                                      {BANNER_SLOT_OPTIONS.map((opt) => (
+                                        <option key={opt.key} value={opt.key}>
+                                          {opt.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                  <div className="md:col-span-2">
+                                    <p className="text-[11px] text-slate-500 mb-1">Sıra</p>
+                                    <Input
+                                      type="number"
+                                      min={0}
+                                      value={pl.sort_order}
+                                      onChange={(e) =>
+                                        setPlacements((prev) =>
+                                          prev.map((row, i) =>
+                                            i === idx
+                                              ? { ...row, sort_order: Number(e.target.value || 0) }
+                                              : row,
+                                          ),
+                                        )
+                                      }
+                                      className="h-8 text-xs"
+                                    />
+                                  </div>
+                                  <div className="md:col-span-2">
+                                    <p className="text-[11px] text-slate-500 mb-1">Sütun (1-3)</p>
+                                    <select
+                                      value={pl.columns}
+                                      onChange={(e) =>
+                                        setPlacements((prev) =>
+                                          prev.map((row, i) =>
+                                            i === idx ? { ...row, columns: Number(e.target.value) } : row,
+                                          ),
+                                        )
+                                      }
+                                      className="w-full rounded border px-2 py-1.5 text-xs bg-white dark:bg-slate-900"
+                                    >
+                                      <option value={1}>1 Sütun</option>
+                                      <option value={2}>2 Sütun</option>
+                                      <option value={3}>3 Sütun</option>
+                                    </select>
+                                  </div>
+                                  <div className="md:col-span-2">
+                                    <p className="text-[11px] text-slate-500 mb-1">Cihaz</p>
+                                    <select
+                                      value={pl.device_visibility}
+                                      onChange={(e) =>
+                                        setPlacements((prev) =>
+                                          prev.map((row, i) =>
+                                            i === idx
+                                              ? {
+                                                  ...row,
+                                                  device_visibility: e.target.value as
+                                                    | 'all'
+                                                    | 'desktop'
+                                                    | 'mobile',
+                                                }
+                                              : row,
+                                          ),
+                                        )
+                                      }
+                                      className="w-full rounded border px-2 py-1.5 text-xs bg-white dark:bg-slate-900"
+                                    >
+                                      <option value="all">Tümü</option>
+                                      <option value="desktop">Masaüstü</option>
+                                      <option value="mobile">Mobil</option>
+                                    </select>
+                                  </div>
+                                  <div className="md:col-span-1 flex justify-end">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={placements.length <= 1}
+                                      onClick={() =>
+                                        setPlacements((prev) => prev.filter((_, i) => i !== idx))
+                                      }
+                                      className="h-8 px-2 text-xs text-red-600"
+                                    >
+                                      Sil
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
 
                           <div>

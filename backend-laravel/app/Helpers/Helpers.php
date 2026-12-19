@@ -824,8 +824,12 @@ if (!function_exists('couponUsedByCustomer')) {
 
 function applyCoupon(string $couponCode, float $orderAmount, ?int $customerId = null): array
 {
-    $coupon = CouponLine::with('coupon')->where('coupon_code', $couponCode)
-        ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE)->first();
+    $couponQuery = CouponLine::with('coupon')->where('coupon_code', $couponCode)
+        ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE);
+    if (\Illuminate\Support\Facades\DB::transactionLevel() > 0) {
+        $couponQuery->lockForUpdate();
+    }
+    $coupon = $couponQuery->first();
 
     if (!$coupon) {
         return [

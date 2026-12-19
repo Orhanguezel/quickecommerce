@@ -35,6 +35,24 @@ class AdminBannerResource extends JsonResource
             "order" => $this->display_order,
             "desktop_row" => $this->desktop_row,
             "desktop_columns" => $this->desktop_columns,
+            "mobile_image_url" => ImageModifier::generateImageUrl($this->mobile_image),
+            "starts_at" => $this->starts_at?->toIso8601String(),
+            "ends_at" => $this->ends_at?->toIso8601String(),
+            "target_audience" => $this->target_audience ?? "all",
+            "device_visibility" => $this->device_visibility ?? "all",
+            "campaign_type" => $this->campaign_type,
+            "campaign_id" => $this->campaign_id,
+            "placements" => $this->relationLoaded("placements")
+                ? $this->placements->map(fn ($p) => [
+                    "id" => $p->id,
+                    "slot_key" => $p->slot_key,
+                    "sort_order" => $p->sort_order,
+                    "columns" => $p->columns,
+                    "device_visibility" => $p->device_visibility,
+                    "target_audience" => $p->target_audience,
+                    "status" => $p->status,
+                ])->values()->all()
+                : [],
             "status" => $this->status,
         ];
     }

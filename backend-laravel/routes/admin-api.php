@@ -246,6 +246,8 @@ Route::group(['namespace' => 'Api\V1', 'middleware' => ['auth:sanctum']], functi
                 Route::put('update', [AdminBannerManageController::class, 'updateBanner']);
                 Route::patch('change-status', [AdminBannerManageController::class, 'changeBannerStatus']);
                 Route::delete('remove/{id}', [AdminBannerManageController::class, 'deleteBanner']);
+                Route::get('slots', [AdminBannerManageController::class, 'slots']);
+                Route::post('placements/reorder', [AdminBannerManageController::class, 'reorderPlacements']);
             });
         });
         // Customer Manage
