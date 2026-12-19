@@ -103,6 +103,7 @@ class OrderService
                         if (!empty($variant) && isset($variant->price)) {
 
                             // Step 1: Get unit base price (considering special price)
+                            $hasSpecialPrice = ($variant->special_price !== null && $variant->special_price > 0.00 && (float) $variant->special_price < (float) $variant->price);
                             $unitBasePrice = ($variant->special_price !== null && $variant->special_price > 0.00)
                                 ? $variant->special_price
                                 : $variant->price;
@@ -124,6 +125,10 @@ class OrderService
                                         ? ($unitBasePrice * $flashSale->discount_amount / 100)
                                         : $flashSale->discount_amount;
                                 }
+                            }
+
+                            if ($hasSpecialPrice || $discount > 0) {
+                                $hasDiscountedItems = true;
                             }
 
                             // Step 3: Final price after discount
@@ -152,7 +157,7 @@ class OrderService
             ];
             $total_discount_amount = 0;
             if (!empty($data['coupon_code']) && isset($data['coupon_code'])) {
-                $applied = applyCoupon($data['coupon_code'], $totalBasePrice, $customer_id);
+                $applied = applyCoupon($data['coupon_code'], $totalBasePrice, $customer_id, !empty($hasDiscountedItems));
                 if ($applied['success']) {
                     $total_order_amount = $applied['final_order_amount'];
                     $total_discount_amount = $applied['discount_amount'];

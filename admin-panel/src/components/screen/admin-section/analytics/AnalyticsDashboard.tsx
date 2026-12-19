@@ -6,7 +6,7 @@ import { useBaseService } from "@/modules/core/base.service";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle, BarChart3, ChevronLeft, ChevronRight, CircleDollarSign,
-  FlaskConical, LayoutDashboard, Megaphone, ShoppingBag, Store, Target,
+  FlaskConical, LayoutDashboard, Megaphone, ShoppingBag, Store, Tag, Target,
 } from "lucide-react";
 import { ReactNode, useState } from "react";
 
@@ -38,6 +38,29 @@ type CommerceData = {
   cohorts: Array<{ days: number; eligible_buyers: number; repeat_buyers: number; repeat_rate_pct: number }>;
 };
 type ExperimentRow = { key: string; name: string; status: string; variants: Array<{ variant_key: string; assigned: number; exposed: number; converted: number; conversion_rate: number }> };
+type PromotionsAnalyticsData = {
+  window_days: number;
+  inventory: {
+    active_coupons: number;
+    active_coupon_lines: number;
+    active_flash_sales: number;
+    active_flash_products: number;
+    active_shipping_campaigns: number;
+    shipping_campaigns: Array<{ id: number; title: string; min_order_value: number }>;
+    active_bundles: number;
+    active_banners: number;
+    active_banner_placements: number;
+  };
+  funding_breakdown: Array<{ funding_source: string; coupon_count: number; stackable_count: number }>;
+  coupon_performance: Array<{ coupon_code: string; orders: number; revenue: number; total_discount: number; avg_order_value: number; discount_rate_pct: number; funding_source: string }>;
+  funnel_summary: Record<"coupon_view" | "coupon_apply" | "shipping_threshold_crossed" | "coupon_threshold_crossed" | "banner_impression" | "banner_click" | "home_section_view" | "assistant_query", number>;
+};
+type BannersAnalyticsData = {
+  window_days: number;
+  by_slot: Array<{ slot_key: string; label: string; active_placements: number; impressions: number; clicks: number; ctr_pct: number; attributed_atc: number; attributed_orders: number }>;
+  by_banner: Array<{ banner_id: number; title: string; status: number; campaign_type: string | null; slots: string[]; impressions: number; clicks: number; ctr_pct: number }>;
+  by_home_section: Array<{ section_key: string; total_views: number; desktop_views: number; mobile_views: number }>;
+};
 type ActionItem = { priority: "Kritik" | "Yüksek" | "Orta"; title: string; evidence: string; recommendation: string };
 
 const fmt = (value: number) => value.toLocaleString("tr-TR");
@@ -60,7 +83,10 @@ const eventLabels = new Map([
   ["order_created", "Sipariş oluşturuldu"],
   ["payment_success", "Ödeme başarılı"],
   ["payment_failed", "Ödeme başarısız"],
+  ["banner_impression", "Tanıtım görseli görüntülendi"],
   ["banner_click", "Tanıtım görseline tıklandı"],
+  ["home_section_view", "Ana sayfa bölümü görüntülendi"],
+  ["assistant_query", "Alışveriş asistanı sorgusu"],
   ["coupon_view", "Kupon görüntülendi"],
   ["coupon_apply", "Kupon uygulandı"],
   ["recommendation_view", "Ürün önerisi gösterildi"],
@@ -87,17 +113,23 @@ export default function AnalyticsDashboard() {
   const ctrSvc = useBaseService<{ blocks: CtrRow[] }>(API_ENDPOINTS.ADMIN_ANALYTICS_RECOMMENDATION_CTR);
   const expSvc = useBaseService<{ experiments: ExperimentRow[] }>(API_ENDPOINTS.ADMIN_ANALYTICS_EXPERIMENTS);
   const commerceSvc = useBaseService<CommerceData>(API_ENDPOINTS.ADMIN_ANALYTICS_COMMERCE);
+  const promotionsSvc = useBaseService<PromotionsAnalyticsData>(API_ENDPOINTS.ADMIN_ANALYTICS_PROMOTIONS);
+  const bannersSvc = useBaseService<BannersAnalyticsData>(API_ENDPOINTS.ADMIN_ANALYTICS_BANNERS);
   const overviewQuery = useQuery({ queryKey: [API_ENDPOINTS.ADMIN_ANALYTICS_OVERVIEW, days], queryFn: () => overviewSvc.findAll({ days }), retry: false });
   const funnelQuery = useQuery({ queryKey: [API_ENDPOINTS.ADMIN_ANALYTICS_FUNNEL, days], queryFn: () => funnelSvc.findAll({ days }), retry: false });
   const ctrQuery = useQuery({ queryKey: [API_ENDPOINTS.ADMIN_ANALYTICS_RECOMMENDATION_CTR, days], queryFn: () => ctrSvc.findAll({ days }), retry: false });
   const expQuery = useQuery({ queryKey: [API_ENDPOINTS.ADMIN_ANALYTICS_EXPERIMENTS, days], queryFn: () => expSvc.findAll({ days }), retry: false });
   const commerceQuery = useQuery({ queryKey: [API_ENDPOINTS.ADMIN_ANALYTICS_COMMERCE, days], queryFn: () => commerceSvc.findAll({ days }), retry: false });
+  const promotionsQuery = useQuery({ queryKey: [API_ENDPOINTS.ADMIN_ANALYTICS_PROMOTIONS, days], queryFn: () => promotionsSvc.findAll({ days }), retry: false });
+  const bannersQuery = useQuery({ queryKey: [API_ENDPOINTS.ADMIN_ANALYTICS_BANNERS, days], queryFn: () => bannersSvc.findAll({ days }), retry: false });
   const overview = unwrap<OverviewData>(overviewQuery.data);
   const funnel = unwrap<FunnelData>(funnelQuery.data);
   const blocks = unwrap<{ blocks: CtrRow[] }>(ctrQuery.data)?.blocks ?? [];
   const experiments = unwrap<{ experiments: ExperimentRow[] }>(expQuery.data)?.experiments ?? [];
   const commerce = unwrap<CommerceData>(commerceQuery.data);
-  const queries = [overviewQuery, funnelQuery, ctrQuery, expQuery, commerceQuery];
+  const promotions = unwrap<PromotionsAnalyticsData>(promotionsQuery.data);
+  const bannerAnalytics = unwrap<BannersAnalyticsData>(bannersQuery.data);
+  const queries = [overviewQuery, funnelQuery, ctrQuery, expQuery, commerceQuery, promotionsQuery, bannersQuery];
   const loading = queries.some((query) => query.isLoading);
   const failed = queries.some((query) => query.isError);
 
@@ -125,6 +157,7 @@ export default function AnalyticsDashboard() {
             <Tab value="commerce" icon={<ShoppingBag className="h-4 w-4" />}>Ticari Hazırlık</Tab>
             <Tab value="funnel" icon={<BarChart3 className="h-4 w-4" />}>Dönüşüm Hunisi</Tab>
             <Tab value="traffic" icon={<Megaphone className="h-4 w-4" />}>Trafik &amp; İçerik</Tab>
+            <Tab value="promotions" icon={<Tag className="h-4 w-4" />}>Promosyon &amp; Banner ROI</Tab>
             <Tab value="experiments" icon={<FlaskConical className="h-4 w-4" />}>Tavsiye &amp; A/B</Tab>
           </TabsList>
         </div>
@@ -135,6 +168,9 @@ export default function AnalyticsDashboard() {
         <TabsContent value="commerce" className="space-y-6 pt-3">{commerce ? <CommerceSection commerce={commerce} /> : <Empty />}</TabsContent>
         <TabsContent value="funnel" className="space-y-6 pt-3">{funnel ? <FunnelSection funnel={funnel} /> : <Empty />}</TabsContent>
         <TabsContent value="traffic" className="space-y-6 pt-3">{overview ? <TrafficSection overview={overview} /> : <Empty />}</TabsContent>
+        <TabsContent value="promotions" className="space-y-6 pt-3">
+          {promotions || bannerAnalytics ? <PromotionsSection promotions={promotions} bannerAnalytics={bannerAnalytics} /> : <Empty />}
+        </TabsContent>
         <TabsContent value="experiments" className="space-y-6 pt-3"><ExperimentsSection blocks={blocks} experiments={experiments} /></TabsContent>
       </Tabs>
     </div>
@@ -219,6 +255,126 @@ function TrafficSection({ overview: o }: { overview: OverviewData }) {
 function ExperimentsSection({ blocks, experiments }: { blocks: CtrRow[]; experiments: ExperimentRow[] }) {
   return <><Table title="Tavsiye Bloğu Performansı" description="Gösterimden tıklama ve sepete eklemeye kadar blok verimliliği." empty="Henüz veri yok." headers={["Blok Tipi","Gösterim","Tıklama","Sepete Eklendi","CTR","Sepet Oranı"]} rows={blocks.map((x) => [x.block_type,fmt(x.shown),fmt(x.clicked),fmt(x.added),`%${x.ctr_pct}`,`%${x.atc_pct}`])} pageSize={8} />
     <section><Heading title="A/B Testleri" description="Aktif ve yakın zamanda tamamlanan deneylerin varyant performansı." />{experiments.length === 0 ? <Empty text="Aktif veya seçili dönemde biten deney bulunmuyor." /> : <div className="space-y-4">{experiments.map((exp) => <Card key={exp.key}><CardContent className="p-0"><div className="flex items-center justify-between gap-4 border-b p-4"><div className="min-w-0"><h3 className="truncate font-semibold">{exp.name}</h3><code className="text-xs text-muted-foreground">{exp.key}</code></div><span className="text-xs font-semibold uppercase text-muted-foreground">{exp.status}</span></div><div className="overflow-x-auto"><table className="min-w-[620px] w-full text-sm"><thead className="border-b bg-muted/40"><tr><th className="px-4 py-3 text-left">Varyant</th><th className="px-4 py-3 text-right">Atanan</th><th className="px-4 py-3 text-right">Maruz Kalan</th><th className="px-4 py-3 text-right">Dönüşen</th><th className="px-4 py-3 text-right">Dönüşüm</th></tr></thead><tbody>{exp.variants.map((v) => <tr key={v.variant_key} className="border-b last:border-0"><td className="px-4 py-3 font-mono text-xs">{v.variant_key}</td><td className="px-4 py-3 text-right">{fmt(v.assigned)}</td><td className="px-4 py-3 text-right">{fmt(v.exposed)}</td><td className="px-4 py-3 text-right">{fmt(v.converted)}</td><td className="px-4 py-3 text-right font-semibold text-blue-600">%{v.conversion_rate}</td></tr>)}</tbody></table></div></CardContent></Card>)}</div>}</section></>;
+}
+
+const fundingLabels: Record<string, string> = {
+  platform: "Platform",
+  seller: "Satıcı",
+  co_funded: "Ortak Finansman",
+  brand: "Marka",
+};
+
+function PromotionsSection({
+  promotions,
+  bannerAnalytics,
+}: {
+  promotions?: PromotionsAnalyticsData;
+  bannerAnalytics?: BannersAnalyticsData;
+}) {
+  const inv = promotions?.inventory;
+  const fs = promotions?.funnel_summary;
+  return (
+    <>
+      {inv && fs ? (
+        <section>
+          <Heading
+            title="Promotion Center Özeti"
+            description="Kupon, flaş fırsat, kargo kampanyası, paket/bundle, banner yerleşimi ve alışveriş asistanı sinyalleri tek görünümde."
+          />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric label="Aktif kupon kodu" value={inv.active_coupon_lines} />
+            <Metric label="Flaş fırsat ürünü" value={inv.active_flash_products} />
+            <Metric label="Kargo kampanyası" value={inv.active_shipping_campaigns} />
+            <Metric label="Aktif paket (Bundle)" value={inv.active_bundles} />
+            <Metric label="Aktif banner yerleşimi" value={inv.active_banner_placements} />
+            <Metric label="Banner gösterimi" value={fs.banner_impression} />
+            <Metric label="Banner tıklaması" value={fs.banner_click} />
+            <Metric label="Asistan sorgusu" value={fs.assistant_query} />
+          </div>
+        </section>
+      ) : null}
+
+      {promotions ? (
+        <section className="grid gap-6 xl:grid-cols-2">
+          <Table
+            title="Kupon Performansı & ROI"
+            description="Seçili dönemde ödenmiş gerçek siparişlerde kullanılan kuponların gelir ve indirim etkisi."
+            empty="Bu dönemde ödenmiş kuponlu sipariş bulunmuyor."
+            headers={["Kupon", "Sipariş", "Gelir", "İndirim", "İndirim %", "Finansman"]}
+            rows={promotions.coupon_performance.map((c) => [
+              c.coupon_code,
+              fmt(c.orders),
+              money(c.revenue),
+              money(c.total_discount),
+              `%${c.discount_rate_pct}`,
+              fundingLabels[c.funding_source] ?? c.funding_source,
+            ])}
+            pageSize={8}
+          />
+          <Table
+            title="Kampanya Finansman & Birleştirme Politikası"
+            description="Aktif kupon kampanyalarının finansman kaynağı ve indirimli ürünlerle birleştirilebilirlik dağılımı."
+            empty="Aktif kupon finansman kaydı yok."
+            headers={["Finansman Kaynağı", "Aktif Kampanya", "Birleştirilebilir"]}
+            rows={promotions.funding_breakdown.map((f) => [
+              fundingLabels[f.funding_source] ?? f.funding_source,
+              fmt(f.coupon_count),
+              fmt(f.stackable_count),
+            ])}
+          />
+        </section>
+      ) : null}
+
+      {bannerAnalytics ? (
+        <>
+          <Table
+            title="Ana Sayfa Banner Slot Performansı"
+            description="10 kanonik ana sayfa konumu bazında gösterim, tıklama, CTR ve aynı oturumda sepet/sipariş dönüşümü."
+            empty="Henüz banner slot verisi yok."
+            headers={["Konum (Slot)", "Aktif", "Gösterim", "Tıklama", "CTR", "Sepet Atfı", "Sipariş Atfı"]}
+            rows={bannerAnalytics.by_slot.map((s) => [
+              `${s.label} (${s.slot_key})`,
+              fmt(s.active_placements),
+              fmt(s.impressions),
+              fmt(s.clicks),
+              `%${s.ctr_pct}`,
+              fmt(s.attributed_atc),
+              fmt(s.attributed_orders),
+            ])}
+          />
+          <section className="grid gap-6 xl:grid-cols-2">
+            <Table
+              title="Banner Bazlı Performans"
+              description="Bannerların yerleşim konumları ve tıklama oranları."
+              empty="Banner kaydı bulunamadı."
+              headers={["Banner", "Konumlar", "Gösterim", "Tıklama", "CTR"]}
+              rows={bannerAnalytics.by_banner.map((b) => [
+                `#${b.banner_id} ${b.title}`,
+                b.slots.length ? b.slots.join(", ") : "-",
+                fmt(b.impressions),
+                fmt(b.clicks),
+                `%${b.ctr_pct}`,
+              ])}
+              pageSize={8}
+            />
+            <Table
+              title="Ana Sayfa Bölüm Görüntülemeleri"
+              description="Bölüm bazında masaüstü ve mobil görünürlük dağılımı."
+              empty="Henüz bölüm görüntüleme olayı birikmedi."
+              headers={["Bölüm", "Toplam", "Masaüstü", "Mobil"]}
+              rows={bannerAnalytics.by_home_section.map((sec) => [
+                sec.section_key,
+                fmt(sec.total_views),
+                fmt(sec.desktop_views),
+                fmt(sec.mobile_views),
+              ])}
+              pageSize={10}
+            />
+          </section>
+        </>
+      ) : null}
+    </>
+  );
 }
 
 function ActionCenter({ actions }: { actions: ActionItem[] }) {

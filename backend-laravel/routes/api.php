@@ -268,6 +268,8 @@ Route::group(['prefix' => 'v1/admin', 'middleware' => ['auth:sanctum', ApiAuthMi
         Route::get('/recommendation-ctr', [\App\Http\Controllers\Api\V1\Admin\AdminFunnelAnalyticsController::class, 'recommendationCtr']);
         Route::get('/search', [\App\Http\Controllers\Api\V1\Admin\SearchAnalyticsController::class, 'index']);
         Route::get('/experiments', [\App\Http\Controllers\Api\V1\Admin\AdminFunnelAnalyticsController::class, 'experiments']);
+        Route::get('/promotions', [\App\Http\Controllers\Api\V1\Admin\AdminFunnelAnalyticsController::class, 'promotions']);
+        Route::get('/banners', [\App\Http\Controllers\Api\V1\Admin\AdminFunnelAnalyticsController::class, 'banners']);
         Route::get('/commerce', [\App\Http\Controllers\Api\V1\Admin\AdminCommerceController::class, 'overview']);
     });
 

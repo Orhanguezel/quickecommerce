@@ -335,6 +335,307 @@ class AdminFunnelAnalyticsController extends Controller
         ]);
     }
 
+    /** GET /v1/admin/analytics/promotions?days=30 */
+    public function promotions(Request $request): JsonResponse
+    {
+        $days = $this->windowDays($request);
+        $since = Carbon::now()->subDays($days);
+        $now = Carbon::now();
+
+        $activeCoupons = (int) DB::table('coupons')->where('status', 1)->count();
+        $activeCouponLines = (int) DB::table('coupon_lines')
+            ->join('coupons', 'coupons.id', '=', 'coupon_lines.coupon_id')
+            ->where('coupon_lines.status', 1)
+            ->where('coupons.status', 1)
+            ->where(fn ($q) => $q->whereNull('coupon_lines.end_date')->orWhere('coupon_lines.end_date', '>=', $now))
+            ->count();
+        $activeFlashSales = (int) DB::table('flash_sales')
+            ->where('status', 1)
+            ->where('end_time', '>=', $now)
+            ->count();
+        $activeFlashProducts = (int) DB::table('flash_sale_products')
+            ->join('flash_sales', 'flash_sales.id', '=', 'flash_sale_products.flash_sale_id')
+            ->where('flash_sales.status', 1)
+            ->where('flash_sales.end_time', '>=', $now)
+            ->count();
+        $activeShippingCampaigns = DB::table('shipping_campaigns')
+            ->where('status', 1)
+            ->get(['id', 'title', 'min_order_value']);
+        $activeBundles = DB::getSchemaBuilder()->hasTable('bundles')
+            ? (int) DB::table('bundles')->where('status', 1)->whereNull('deleted_at')->count()
+            : 0;
+        $activeBanners = (int) DB::table('banners')->where('status', 1)->count();
+        $activePlacements = DB::getSchemaBuilder()->hasTable('banner_placements')
+            ? (int) DB::table('banner_placements')->where('status', 1)->count()
+            : 0;
+
+        $hasFundingCol = DB::getSchemaBuilder()->hasColumn('coupons', 'funding_source');
+        $hasStackableCol = DB::getSchemaBuilder()->hasColumn('coupons', 'stackable');
+
+        $fundingBreakdown = [];
+        if ($hasFundingCol) {
+            $fundingRows = DB::table('coupons')
+                ->where('status', 1)
+                ->select(
+                    'funding_source',
+                    DB::raw('COUNT(*) as coupon_count'),
+                    DB::raw($hasStackableCol ? 'SUM(CASE WHEN stackable = 1 THEN 1 ELSE 0 END) as stackable_count' : '0 as stackable_count')
+                )
+                ->groupBy('funding_source')
+                ->get();
+            foreach ($fundingRows as $row) {
+                $fundingBreakdown[] = [
+                    'funding_source' => (string) ($row->funding_source ?: 'platform'),
+                    'coupon_count' => (int) $row->coupon_count,
+                    'stackable_count' => (int) $row->stackable_count,
+                ];
+            }
+        }
+
+        // Paid non-test orders with coupons in window
+        $couponCodeToFunding = $hasFundingCol
+            ? DB::table('coupon_lines')
+                ->join('coupons', 'coupons.id', '=', 'coupon_lines.coupon_id')
+                ->pluck('coupons.funding_source', 'coupon_lines.coupon_code')
+                ->toArray()
+            : [];
+
+        $couponPerf = DB::table('order_masters')
+            ->where('created_at', '>=', $since)
+            ->where('payment_status', 'paid')
+            ->where(fn ($q) => $q->whereNull('is_test')->orWhere('is_test', 0))
+            ->whereNotNull('coupon_code')
+            ->where('coupon_code', '!=', '')
+            ->select(
+                'coupon_code',
+                DB::raw('COUNT(*) as orders'),
+                DB::raw('ROUND(SUM(COALESCE(paid_amount, order_amount, 0)), 2) as revenue'),
+                DB::raw('ROUND(SUM(COALESCE(coupon_discount_amount_admin, 0)), 2) as total_discount')
+            )
+            ->groupBy('coupon_code')
+            ->orderByDesc('orders')
+            ->limit(25)
+            ->get()
+            ->map(function ($r) use ($couponCodeToFunding) {
+                $rev = (float) $r->revenue;
+                $disc = (float) $r->total_discount;
+                $orders = (int) $r->orders;
+                return [
+                    'coupon_code' => (string) $r->coupon_code,
+                    'orders' => $orders,
+                    'revenue' => $rev,
+                    'total_discount' => $disc,
+                    'avg_order_value' => $orders > 0 ? round($rev / $orders, 2) : 0.0,
+                    'discount_rate_pct' => ($rev + $disc) > 0 ? round(($disc / ($rev + $disc)) * 100, 2) : 0.0,
+                    'funding_source' => (string) ($couponCodeToFunding[$r->coupon_code] ?? 'platform'),
+                ];
+            })
+            ->values();
+
+        // Human funnel events relevant to promotions & assistant
+        $promoEvents = FunnelEvent::query()
+            ->where('created_at', '>=', $since)
+            ->where('is_bot', false)
+            ->whereIn('event', [
+                'coupon_view',
+                'coupon_apply',
+                'shipping_threshold_crossed',
+                'coupon_threshold_crossed',
+                'banner_impression',
+                'banner_click',
+                'home_section_view',
+                'assistant_query',
+            ])
+            ->select('event', DB::raw('COUNT(*) as total'))
+            ->groupBy('event')
+            ->pluck('total', 'event');
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'window_days' => $days,
+                'inventory' => [
+                    'active_coupons' => $activeCoupons,
+                    'active_coupon_lines' => $activeCouponLines,
+                    'active_flash_sales' => $activeFlashSales,
+                    'active_flash_products' => $activeFlashProducts,
+                    'active_shipping_campaigns' => $activeShippingCampaigns->count(),
+                    'shipping_campaigns' => $activeShippingCampaigns,
+                    'active_bundles' => $activeBundles,
+                    'active_banners' => $activeBanners,
+                    'active_banner_placements' => $activePlacements,
+                ],
+                'funding_breakdown' => $fundingBreakdown,
+                'coupon_performance' => $couponPerf,
+                'funnel_summary' => [
+                    'coupon_view' => (int) ($promoEvents['coupon_view'] ?? 0),
+                    'coupon_apply' => (int) ($promoEvents['coupon_apply'] ?? 0),
+                    'shipping_threshold_crossed' => (int) ($promoEvents['shipping_threshold_crossed'] ?? 0),
+                    'coupon_threshold_crossed' => (int) ($promoEvents['coupon_threshold_crossed'] ?? 0),
+                    'banner_impression' => (int) ($promoEvents['banner_impression'] ?? 0),
+                    'banner_click' => (int) ($promoEvents['banner_click'] ?? 0),
+                    'home_section_view' => (int) ($promoEvents['home_section_view'] ?? 0),
+                    'assistant_query' => (int) ($promoEvents['assistant_query'] ?? 0),
+                ],
+            ],
+        ]);
+    }
+
+    /** GET /v1/admin/analytics/banners?days=30 */
+    public function banners(Request $request): JsonResponse
+    {
+        $days = $this->windowDays($request);
+        $since = Carbon::now()->subDays($days);
+
+        // 1. Slot-level banner impressions & clicks
+        $slotCounts = FunnelEvent::query()
+            ->where('created_at', '>=', $since)
+            ->where('is_bot', false)
+            ->whereIn('event', ['banner_impression', 'banner_click'])
+            ->whereNotNull('block_type')
+            ->select(
+                'block_type',
+                DB::raw("SUM(CASE WHEN event = 'banner_impression' THEN 1 ELSE 0 END) as impressions"),
+                DB::raw("SUM(CASE WHEN event = 'banner_click' THEN 1 ELSE 0 END) as clicks")
+            )
+            ->groupBy('block_type')
+            ->get()
+            ->keyBy('block_type');
+
+        // Session-level attribution: sessions that clicked a banner in slot X and also added to cart / ordered
+        $slotAttributedAtc = DB::table('funnel_events as bc')
+            ->join('funnel_events as atc', function ($join) use ($since) {
+                $join->on('atc.session_id', '=', 'bc.session_id')
+                    ->where('atc.event', '=', 'add_to_cart')
+                    ->where('atc.is_bot', '=', false)
+                    ->where('atc.created_at', '>=', $since)
+                    ->whereColumn('atc.created_at', '>=', 'bc.created_at');
+            })
+            ->where('bc.event', 'banner_click')
+            ->where('bc.is_bot', false)
+            ->where('bc.created_at', '>=', $since)
+            ->whereNotNull('bc.session_id')
+            ->whereNotNull('bc.block_type')
+            ->select('bc.block_type', DB::raw('COUNT(DISTINCT bc.session_id) as cnt'))
+            ->groupBy('bc.block_type')
+            ->pluck('cnt', 'bc.block_type');
+
+        $slotAttributedOrders = DB::table('funnel_events as bc')
+            ->join('funnel_events as ord', function ($join) use ($since) {
+                $join->on('ord.session_id', '=', 'bc.session_id')
+                    ->whereIn('ord.event', ['order_created', 'payment_success'])
+                    ->where('ord.is_bot', '=', false)
+                    ->where('ord.created_at', '>=', $since)
+                    ->whereColumn('ord.created_at', '>=', 'bc.created_at');
+            })
+            ->where('bc.event', 'banner_click')
+            ->where('bc.is_bot', false)
+            ->where('bc.created_at', '>=', $since)
+            ->whereNotNull('bc.session_id')
+            ->whereNotNull('bc.block_type')
+            ->select('bc.block_type', DB::raw('COUNT(DISTINCT bc.session_id) as cnt'))
+            ->groupBy('bc.block_type')
+            ->pluck('cnt', 'bc.block_type');
+
+        $placementCounts = DB::getSchemaBuilder()->hasTable('banner_placements')
+            ? DB::table('banner_placements')
+                ->where('status', 1)
+                ->select('slot_key', DB::raw('COUNT(*) as cnt'))
+                ->groupBy('slot_key')
+                ->pluck('cnt', 'slot_key')
+            : collect();
+
+        $bySlot = [];
+        foreach (\App\Support\BannerSlotRegistry::all() as $slot) {
+            $key = $slot['key'];
+            $row = $slotCounts->get($key);
+            $imp = (int) ($row->impressions ?? 0);
+            $clk = (int) ($row->clicks ?? 0);
+            $bySlot[] = [
+                'slot_key' => $key,
+                'label' => $slot['label'],
+                'active_placements' => (int) ($placementCounts[$key] ?? 0),
+                'impressions' => $imp,
+                'clicks' => $clk,
+                'ctr_pct' => $imp > 0 ? round(($clk / $imp) * 100, 2) : 0.0,
+                'attributed_atc' => (int) ($slotAttributedAtc[$key] ?? 0),
+                'attributed_orders' => (int) ($slotAttributedOrders[$key] ?? 0),
+            ];
+        }
+
+        // 2. Per-banner performance
+        $bannerStats = FunnelEvent::query()
+            ->where('created_at', '>=', $since)
+            ->where('is_bot', false)
+            ->whereIn('event', ['banner_impression', 'banner_click'])
+            ->selectRaw("CAST(JSON_UNQUOTE(JSON_EXTRACT(meta, '$.banner_id')) AS UNSIGNED) as banner_id")
+            ->selectRaw("SUM(CASE WHEN event = 'banner_impression' THEN 1 ELSE 0 END) as impressions")
+            ->selectRaw("SUM(CASE WHEN event = 'banner_click' THEN 1 ELSE 0 END) as clicks")
+            ->groupBy('banner_id')
+            ->get()
+            ->keyBy('banner_id');
+
+        $banners = DB::table('banners')
+            ->orderByDesc('status')
+            ->orderBy('display_order')
+            ->limit(50)
+            ->get(['id', 'title', 'status', 'campaign_type', 'starts_at', 'ends_at']);
+
+        $placementsByBanner = DB::getSchemaBuilder()->hasTable('banner_placements')
+            ? DB::table('banner_placements')->get(['banner_id', 'slot_key'])->groupBy('banner_id')
+            : collect();
+
+        $byBanner = $banners->map(function ($b) use ($bannerStats, $placementsByBanner) {
+            $stat = $bannerStats->get($b->id);
+            $imp = (int) ($stat->impressions ?? 0);
+            $clk = (int) ($stat->clicks ?? 0);
+            $slots = ($placementsByBanner->get($b->id) ?? collect())->pluck('slot_key')->unique()->values()->all();
+            return [
+                'banner_id' => (int) $b->id,
+                'title' => (string) $b->title,
+                'status' => (int) $b->status,
+                'campaign_type' => $b->campaign_type,
+                'slots' => $slots,
+                'impressions' => $imp,
+                'clicks' => $clk,
+                'ctr_pct' => $imp > 0 ? round(($clk / $imp) * 100, 2) : 0.0,
+            ];
+        })->values();
+
+        // 3. Homepage section views (desktop vs mobile)
+        $byHomeSection = FunnelEvent::query()
+            ->where('created_at', '>=', $since)
+            ->where('is_bot', false)
+            ->where('event', 'home_section_view')
+            ->whereNotNull('block_type')
+            ->select(
+                'block_type',
+                DB::raw('COUNT(*) as total_views'),
+                DB::raw("SUM(CASE WHEN COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta, '$.viewport')), device_type) = 'mobile' THEN 1 ELSE 0 END) as mobile_views"),
+                DB::raw("SUM(CASE WHEN COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta, '$.viewport')), device_type) != 'mobile' THEN 1 ELSE 0 END) as desktop_views")
+            )
+            ->groupBy('block_type')
+            ->orderByDesc('total_views')
+            ->get()
+            ->map(fn ($r) => [
+                'section_key' => (string) $r->block_type,
+                'total_views' => (int) $r->total_views,
+                'desktop_views' => (int) $r->desktop_views,
+                'mobile_views' => (int) $r->mobile_views,
+            ])
+            ->values();
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'window_days' => $days,
+                'by_slot' => $bySlot,
+                'by_banner' => $byBanner,
+                'by_home_section' => $byHomeSection,
+            ],
+        ]);
+    }
+
     private function windowDays(Request $request): int
     {
         return max(1, min(90, (int) $request->query('days', 30)));

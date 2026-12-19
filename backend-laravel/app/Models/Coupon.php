@@ -15,7 +15,13 @@ class Coupon extends Model
         'description',
         'image',
         'status',
+        'funding_source',
+        'stackable',
         'created_by'
+    ];
+
+    protected $casts = [
+        'stackable' => 'boolean',
     ];
     public $translationKeys = [
         'title',

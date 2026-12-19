@@ -822,99 +822,25 @@ if (!function_exists('couponUsedByCustomer')) {
     }
 }
 
-function applyCoupon(string $couponCode, float $orderAmount, ?int $customerId = null): array
+function applyCoupon(string $couponCode, float $orderAmount, ?int $customerId = null, bool $hasDiscountedItems = false): array
 {
-    $couponQuery = CouponLine::with('coupon')->where('coupon_code', $couponCode)
-        ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE);
-    if (\Illuminate\Support\Facades\DB::transactionLevel() > 0) {
-        $couponQuery->lockForUpdate();
-    }
-    $coupon = $couponQuery->first();
+    $evaluation = app(\App\Services\Promotion\PromotionEligibilityService::class)->evaluateCoupon(
+        couponCode: $couponCode,
+        orderAmount: $orderAmount,
+        customerId: $customerId,
+        hasDiscountedItems: $hasDiscountedItems,
+        lockForUpdate: true,
+    );
 
-    if (!$coupon) {
+    if (empty($evaluation['success']) || empty($evaluation['coupon_line'])) {
         return [
             'success' => false,
-            'message' => 'Coupon not found.',
+            'message' => $evaluation['message'] ?? 'Coupon not found.',
         ];
     }
 
-    // Kisiye ozel kupon (orn. sadakat cheki) yalnizca sahibinde calisir.
-    // Bu kontrol yoktu: siparis endpoint'ine baskasinin kupon kodu POST edilince
-    // indirim uygulaniyordu (checkCoupon sadece frontend'i koruyor).
-    if ($coupon->customer_id !== null && (int) $coupon->customer_id !== (int) $customerId) {
-        return [
-            'success' => false,
-            'message' => __('messages.coupon_does_not_belong'),
-        ];
-    }
-
-    // Kupon satiri VEYA ust kampanya pasifse gecersiz.
-    if ($coupon->status != 1 || $coupon->coupon?->status != 1) {
-        return [
-            'success' => false,
-            'message' => __('messages.coupon_inactive'),
-        ];
-    }
-
-    // Tarih araligi. Onceki kod `expires_at` okuyordu; CouponLine'da boyle bir
-    // kolon yok, yani ifade her zaman NULL donup suresi dolmus kupon gecebiliyordu.
-    if ($coupon->start_date && $coupon->start_date > now()) {
-        return [
-            'success' => false,
-            'message' => __('messages.coupon_inactive'),
-        ];
-    }
-
-    if ($coupon->end_date && $coupon->end_date < now()) {
-        return [
-            'success' => false,
-            'message' => __('messages.coupon_expired'),
-        ];
-    }
-
-    // usage_limit her kullanimda 1 azalan sayactir, NULL = sinirsiz.
-    // `null == 0` TRUE oldugu icin limiti bos kupon "limit doldu" veriyordu.
-    if ($coupon->usage_limit !== null && $coupon->usage_limit <= 0) {
-        return [
-            'success' => false,
-            'message' => 'Coupon usage limit reached.',
-        ];
-    }
-
-    // Müşteri başına tek kullanım (config'deki kodlar için — örn. AYRILMA5)
-    if (couponUsedByCustomer($couponCode, $customerId)) {
-        return [
-            'success' => false,
-            'message' => __('messages.coupon_already_used'),
-        ];
-    }
-
-    if ($orderAmount < $coupon->min_order_value) {
-        return [
-            'success' => false,
-            'message' => __('messages.coupon_min_order_amount', ['amount' => $coupon->min_order_value]),
-        ];
-    }
-
-    $discountAmount = 0;
-
-    if ($coupon->discount_type === 'percentage') {
-        $discountAmount = ($orderAmount / 100) * $coupon->discount;
-    } elseif ($coupon->discount_type === 'amount') {
-        $discountAmount = $coupon->discount;
-    } else {
-        return [
-            'success' => false,
-            'message' => __('messages.something_wrong'),
-        ];
-    }
-
-    // Apply max discount limit
-    $discountAmount = min($discountAmount, $coupon->max_discount ?? $discountAmount);
-
-    // Ensure the discount does not exceed the order total
-    $discountAmount = min($discountAmount, $orderAmount);
-    $finalOrderAmount = $orderAmount - $discountAmount;
+    /** @var CouponLine $coupon */
+    $coupon = $evaluation['coupon_line'];
 
     if ($coupon->usage_limit === null) {
         $coupon->increment('usage_count');
@@ -928,12 +854,14 @@ function applyCoupon(string $couponCode, float $orderAmount, ?int $customerId = 
 
     return [
         'success' => true,
-        'discount_amount' => round($discountAmount, 2),
-        'final_order_amount' => round($finalOrderAmount, 2),
-        'coupon_type' => $coupon->discount_type,
-        'discount_rate' => $coupon->discount,
-        'coupon_title' => $coupon->coupon->title ?? null,
-        'coupon_code' => $coupon->coupon_code,
+        'discount_amount' => $evaluation['discount_amount'],
+        'final_order_amount' => $evaluation['final_order_amount'],
+        'coupon_type' => $evaluation['coupon_type'],
+        'discount_rate' => $evaluation['discount_rate'],
+        'coupon_title' => $evaluation['coupon_title'] ?? null,
+        'coupon_code' => $evaluation['coupon_code'],
+        'funding_source' => $evaluation['funding_source'] ?? 'platform',
+        'stackable' => (bool) ($evaluation['stackable'] ?? false),
     ];
 }
 

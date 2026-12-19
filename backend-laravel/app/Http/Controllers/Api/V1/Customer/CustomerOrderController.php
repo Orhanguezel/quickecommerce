@@ -250,110 +250,40 @@ class CustomerOrderController extends Controller
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()], 422);
         }
-        // Retrieve the coupon by the provided coupon code
-        $coupon = CouponLine::where('coupon_code', $request->coupon_code)
-            ->where('coupon_code', '<>', AbandonedCartRecoveryOffer::LEGACY_CODE)->first();
-        // Handle the case where the coupon is not found
-        if (!$coupon) {
-            return response()->json([
-                'message' => __('messages.coupon_not_found'),
-            ], 404);
-        }
-        // Check if the coupon is restricted to a specific customer
-        if ($coupon->customer_id !== null) {
-            // If the coupon is tied to a specific customer, ensure the authenticated user is the same
-            if (!auth('api_customer')->check()) {
-                unauthorized_response();
-            }
+        $promotionService = app(\App\Services\Promotion\PromotionEligibilityService::class);
+        $hasDiscountedItems = $request->boolean('has_discounted_items')
+            || (is_array($request->input('product_ids')) && $promotionService->hasActiveDiscountedProducts($request->input('product_ids')));
 
-            // Check if the coupon is assigned to a specific customer and ensure it matches the authenticated customer
-            if ($coupon->customer_id && $coupon->customer_id !== auth('api_customer')->id()) {
-                return response()->json([
-                    'message' => __('messages.coupon_does_not_belong'),
-                ], 422);
-            }
+        $evaluation = $promotionService->evaluateCoupon(
+            couponCode: (string) $request->coupon_code,
+            orderAmount: (float) $request->sub_total,
+            customerId: auth('api_customer')->check() ? (int) auth('api_customer')->id() : null,
+            hasDiscountedItems: $hasDiscountedItems,
+            lockForUpdate: false,
+        );
+
+        if (empty($evaluation['success']) || empty($evaluation['coupon_line'])) {
+            return response()->json([
+                'message' => $evaluation['message'] ?? __('messages.coupon_not_found'),
+            ], (int) ($evaluation['http_status'] ?? 422));
         }
 
-        // Check if the coupon is active based on the start and end dates
-        if ($coupon->start_date && $coupon->start_date > now()) {
-            return response()->json([
-                'status' => false,
-                'message' => __('messages.coupon_inactive'),
-            ], 422);
-        }
+        /** @var CouponLine $coupon */
+        $coupon = $evaluation['coupon_line'];
 
-        if ($coupon->end_date && $coupon->end_date < now()) {
-            return response()->json([
-                'message' => __('messages.coupon_expired'),
-            ], 422);
-        }
-
-        // Kullanim limiti: usage_limit her kullanimda 1 azalan sayactir, NULL = sinirsiz.
-        // Onceden `== 0` idi; PHP'de `null == 0` TRUE oldugu icin limiti bos birakilan
-        // kupon "limit doldu" deyip hic calismiyordu.
-        if ($coupon->usage_limit !== null && $coupon->usage_limit <= 0) {
-            return response()->json([
-                'message' => __('messages.coupon_limit_reached'),
-            ], 422);
-        }
-        // Müşteri başına tek kullanım (config'deki kodlar için — örn. AYRILMA5)
-        if (couponUsedByCustomer($coupon->coupon_code, auth('api_customer')->id())) {
-            return response()->json([
-                'message' => __('messages.coupon_already_used'),
-            ], 422);
-        }
-        // Kupon satiri VEYA ust kampanya pasifse kupon gecersiz. Onceden `&&` idi;
-        // kampanya kapatilsa bile satir aktif kaldigi surece kupon calismaya devam
-        // ediyordu. `?->` ust kampanya silinmisse 500 yerine "pasif" dondurur.
-        if ($coupon->status != 1 || $coupon->coupon?->status != 1) {
-            return response()->json([
-                'message' => __('messages.coupon_inactive'),
-            ], 422);
-        }
-
-
-        // check min_order status — both sub_total and min_order_value are in the same currency (TRY)
-        if ($request->sub_total < $coupon->min_order_value) {
-            return response()->json([
-                'message' => __('messages.coupon_min_order_amount', [
-                    'amount' => amount_with_symbol_format_for_response($coupon->min_order_value, $request->currency_code),
-                    ]),
-            ], 422);
-        }
-
-        $sub_total = $request->sub_total;
-        $final_amount_after_removing_coupon_discount = 0;
-        $discount_amount = 0;
-        if ($coupon->discount_type == 'percentage') {
-            $discount_amount = $sub_total / 100 * $coupon->discount;
-            $final_amount_after_removing_coupon_discount = $sub_total - $discount_amount;
-        } elseif ($coupon->discount_type == 'amount') {
-            $discount_amount = $coupon->discount;
-            $final_amount_after_removing_coupon_discount = $sub_total - $discount_amount;
-        } else {
-            return response()->json([
-                'message' => __('messages.something_wrong'),
-            ], 500);
-        }
-        // Ust indirim siniri: bos veya 0 birakildiysa sinir yoktur. Onceden kosulsuz
-        // karsilastiriliyordu; max_discount NULL olan kuponda `$x > null` her zaman
-        // TRUE oldugu icin indirim sessizce 0 TL'ye kirpiliyordu.
-        if ($coupon->max_discount > 0 && $discount_amount > $coupon->max_discount) {
-            $discount_amount = $coupon->max_discount;
-            $final_amount_after_removing_coupon_discount = $sub_total - $discount_amount;
-        }
-        // If all checks pass, return the coupon's discount details
         return response()->json([
             'message' => __('messages.coupon_applied'),
             'coupon' => [
-                'title' => $coupon->coupon->title,
+                'title' => $evaluation['coupon_title'],
                 'discount_amount' => $coupon->discount,
                 'max_discount' => $coupon->max_discount,
                 'min_order_value' => $coupon->min_order_value,
                 'discount_type' => $coupon->discount_type,
                 'code' => $coupon->coupon_code,
-                'discounted_amount' => $discount_amount,
-                'final_amount' => $final_amount_after_removing_coupon_discount,
+                'discounted_amount' => $evaluation['discount_amount'],
+                'final_amount' => $evaluation['final_order_amount'],
+                'funding_source' => $evaluation['funding_source'],
+                'stackable' => $evaluation['stackable'],
             ]
         ]);
     }
