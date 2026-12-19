@@ -364,11 +364,16 @@ class AiChatService
             $parts[] = "== İlgili Ürünler / Related Products ==\n" . $productContext;
         }
 
-        // Order context (if authenticated customer)
+        // Order & personal shopping context (if authenticated customer)
         if ($customerId) {
             $orderContext = $this->buildOrderContext($customerId);
             if ($orderContext) {
                 $parts[] = "== Müşteri Siparişleri / Customer Orders ==\n" . $orderContext;
+            }
+
+            $personalContext = $this->buildPersonalShoppingContext($customerId);
+            if ($personalContext) {
+                $parts[] = "== Müşteri Favori, Kupon ve Puan Özeti ==\n" . $personalContext;
             }
         }
 
@@ -614,6 +619,93 @@ class AiChatService
 
         return implode("\n", $lines)
             . "\n\nNOT: Yukarıda bir siparişin iptal/iade sebebi belirtilmişse, müşteri sorduğunda bu sebebi açıkça ve nazikçe söyle (örn. tedarikçide stok kalmadığı için iptal edildiyse bunu belirt). Sebep belirtilmemişse uydurma.";
+    }
+
+    /**
+     * Build grounded wishlist, coupon, and loyalty context for authenticated customer (KVKK minimal PII).
+     */
+    private function buildPersonalShoppingContext(int $customerId): string
+    {
+        $lines = [];
+
+        try {
+            $wishlistProducts = \DB::table('wishlists')
+                ->join('products', 'products.id', '=', 'wishlists.product_id')
+                ->where('wishlists.customer_id', $customerId)
+                ->orderByDesc('wishlists.created_at')
+                ->limit(5)
+                ->pluck('products.name')
+                ->filter()
+                ->values()
+                ->all();
+
+            if (! empty($wishlistProducts)) {
+                $lines[] = 'Favori ürünler: ' . implode(', ', $wishlistProducts);
+            }
+        } catch (\Throwable $e) {
+            // Non-fatal context enrichment
+        }
+
+        try {
+            $loyalty = app(\App\Services\Loyalty\LoyaltyService::class);
+            $available = $loyalty->balance($customerId);
+            $pending = $loyalty->pendingBalance($customerId);
+            if ($available > 0 || $pending > 0) {
+                $lines[] = "Sadakat puanı: kullanılabilir {$available} puan, beklemede {$pending} puan.";
+            }
+        } catch (\Throwable $e) {
+            // Non-fatal context enrichment
+        }
+
+        try {
+            $now = now();
+            $coupons = \DB::table('coupon_lines')
+                ->join('coupons', 'coupons.id', '=', 'coupon_lines.coupon_id')
+                ->where('coupon_lines.status', 1)
+                ->where('coupons.status', 1)
+                ->where(function ($q) use ($customerId) {
+                    $q->whereNull('coupon_lines.customer_id')
+                        ->orWhere('coupon_lines.customer_id', 0)
+                        ->orWhere('coupon_lines.customer_id', $customerId);
+                })
+                ->where(function ($q) use ($now) {
+                    $q->whereNull('coupon_lines.start_date')
+                        ->orWhere('coupon_lines.start_date', '<=', $now);
+                })
+                ->where(function ($q) use ($now) {
+                    $q->whereNull('coupon_lines.end_date')
+                        ->orWhere('coupon_lines.end_date', '>=', $now);
+                })
+                ->where(function ($q) {
+                    $q->whereNull('coupon_lines.usage_limit')
+                        ->orWhere('coupon_lines.usage_limit', '<=', 0)
+                        ->orWhereColumn('coupon_lines.usage_count', '<', 'coupon_lines.usage_limit');
+                })
+                ->limit(5)
+                ->get(['coupon_lines.coupon_code', 'coupon_lines.discount_type', 'coupon_lines.discount', 'coupon_lines.min_order_value']);
+
+            if ($coupons->isNotEmpty()) {
+                $formatted = $coupons->map(function ($c) {
+                    $val = $c->discount_type === 'percentage'
+                        ? '%' . round((float) $c->discount)
+                        : round((float) $c->discount) . ' TL';
+                    $min = (float) ($c->min_order_value ?? 0) > 0
+                        ? ' (min ' . round((float) $c->min_order_value) . ' TL)'
+                        : '';
+                    return "{$c->coupon_code}: {$val}{$min}";
+                })->implode('; ');
+                $lines[] = "Kullanılabilir aktif kuponlar: {$formatted}";
+            }
+        } catch (\Throwable $e) {
+            // Non-fatal context enrichment
+        }
+
+        if (empty($lines)) {
+            return '';
+        }
+
+        return implode("\n", $lines)
+            . "\nNOT: Yalnızca yukarıda listelenen doğrulanmış kupon, puan ve favori bilgilerini paylaş; yeni kupon kodu veya puan bakiyesi uydurma.";
     }
 
     /**

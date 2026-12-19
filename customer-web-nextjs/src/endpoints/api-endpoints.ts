@@ -172,4 +172,5 @@ export const API_ENDPOINTS = {
   AI_CHAT_SEND: "/customer/ai-chat/send",
   AI_CHAT_GUEST_SEND: "/ai-chat/send",
   AI_CHAT_HISTORY: "/customer/ai-chat/history",
+  HOME_PERSONAL_SUMMARY: "/home/personal-summary",
 } as const;

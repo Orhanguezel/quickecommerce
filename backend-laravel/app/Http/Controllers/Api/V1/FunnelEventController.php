@@ -35,6 +35,7 @@ class FunnelEventController extends Controller
         'banner_impression',
         'banner_click',
         'home_section_view',
+        'assistant_query',
         'coupon_view',
         'coupon_apply',
         'recommendation_view',

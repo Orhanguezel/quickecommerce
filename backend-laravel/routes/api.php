@@ -289,4 +289,10 @@ Route::group(['prefix' => 'v1/admin', 'middleware' => ['auth:sanctum', ApiAuthMi
 
 });
 
+Route::middleware(['auth:api_customer', 'check.customer.account.status'])
+    ->prefix('v1/home')
+    ->group(function () {
+        Route::get('personal-summary', [\App\Http\Controllers\Api\V1\Customer\PersonalHomeController::class, 'summary']);
+    });
+
 Route::prefix('v1')->group(base_path('routes/whatsapp-api.php'));

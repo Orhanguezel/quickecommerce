@@ -16,6 +16,7 @@ import { CountdownTimer } from "@/components/home/countdown-timer";
 import { InfiniteProductsSection } from "@/components/home/infinite-products-section";
 import { RecentlyViewedSection } from "@/components/home/recently-viewed-section";
 import { BannerSlot } from "@/components/home/banner-section";
+import { PersonalAssistantSection } from "@/components/home/personal-assistant-section";
 import { useThemeConfig } from "@/modules/theme/use-theme-config";
 import { useBannerQuery, useBannerSlotsQuery } from "@/modules/banner/banner.action";
 import { Link } from "@/i18n/routing";
@@ -626,6 +627,12 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
               <BannerSlot slotKey="hero_side_cards" layout="hero-side" />
             )}
             <BannerSlot slotKey="above_categories" />
+            {isMobileViewport && (
+              <>
+                <PersonalAssistantSection />
+                <BannerSlot slotKey="below_assistant" />
+              </>
+            )}
           </>
         );
       case "category":
@@ -641,7 +648,12 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
               </section>
             ) : null}
             <BannerSlot slotKey="below_categories" />
-            <BannerSlot slotKey="below_assistant" />
+            {!isMobileViewport && (
+              <>
+                <PersonalAssistantSection />
+                <BannerSlot slotKey="below_assistant" />
+              </>
+            )}
           </>
         );
       case "flash_sale":

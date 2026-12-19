@@ -16,7 +16,9 @@ export function ChatWidget() {
     messages,
     sessionId,
     isTyping,
+    pendingPrompt,
     toggle,
+    consumePendingPrompt,
     addMessage,
     setTyping,
     clearMessages,
@@ -32,8 +34,8 @@ export function ChatWidget() {
     ? `https://wa.me/${supportPhone.slice(1)}?text=${encodeURIComponent(t("whatsapp_message"))}`
     : null;
 
-  const handleSend = async () => {
-    const trimmed = input.trim();
+  const sendPrompt = async (rawText: string) => {
+    const trimmed = rawText.trim();
     if (!trimmed || isTyping) return;
 
     addMessage({ role: "user", content: trimmed });
@@ -59,6 +61,18 @@ export function ChatWidget() {
       setTyping(false);
     }
   };
+
+  const handleSend = () => sendPrompt(input);
+
+  // Auto-send queued prompt triggered from homepage PersonalAssistantSection
+  useEffect(() => {
+    if (!isOpen || !pendingPrompt || isTyping) return;
+    const queued = consumePendingPrompt();
+    if (queued) {
+      void sendPrompt(queued);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, pendingPrompt, isTyping]);
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -101,8 +115,8 @@ export function ChatWidget() {
       {/* Chat Panel - Bottom Left */}
       {isOpen && (
         <div className="fixed bottom-6 left-6 z-40 flex h-[480px] w-[350px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl bg-card shadow-2xl border">
-          {/* Header with gradient */}
-          <div className="relative overflow-hidden bg-gradient-to-r from-blue-500 to-purple-600 px-4 py-4">
+          {/* Header with Premium Hybrid brand forest gradient */}
+          <div className="relative overflow-hidden bg-gradient-to-r from-brand-forest to-primary px-4 py-4">
             <div className="relative flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
