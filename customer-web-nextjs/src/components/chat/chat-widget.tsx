@@ -4,13 +4,14 @@ import { useState, useRef, useEffect } from "react";
 import { Bot, X, Send, Trash2, Sparkles, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { isOrderCenterPath } from "@/config/routes";
+import { isLegalDocumentPath, isOrderCenterPath } from "@/config/routes";
 import { useChatWidgetStore } from "@/stores/chat-widget-store";
 import { useAiChatSendMutation, useAiChatStatusQuery } from "@/modules/ai-chat/ai-chat.service";
 
 export function ChatWidget() {
   const t = useTranslations("chat_widget");
   const pathname = usePathname();
+  const hidden = isOrderCenterPath(pathname) || isLegalDocumentPath(pathname);
   const {
     isOpen,
     messages,
@@ -28,7 +29,7 @@ export function ChatWidget() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const sendMutation = useAiChatSendMutation();
-  const { data: chatStatus } = useAiChatStatusQuery(isOpen && !isOrderCenterPath(pathname));
+  const { data: chatStatus } = useAiChatStatusQuery(isOpen && !hidden);
   const supportPhone = chatStatus?.whatsapp_support_phone;
   const whatsappUrl = supportPhone && /^\+[1-9]\d{7,14}$/.test(supportPhone)
     ? `https://wa.me/${supportPhone.slice(1)}?text=${encodeURIComponent(t("whatsapp_message"))}`
@@ -86,7 +87,7 @@ export function ChatWidget() {
     }
   }, [isOpen]);
 
-  if (isOrderCenterPath(pathname)) return null;
+  if (hidden) return null;
 
   return (
     <>

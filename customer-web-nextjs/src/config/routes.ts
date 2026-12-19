@@ -50,3 +50,7 @@ export const ROUTES = {
 export function isOrderCenterPath(pathname: string) {
   return /^\/(?:[a-z]{2}\/)?(?:siparislerim|siparis\/[1-9][0-9]*)\/?$/.test(pathname);
 }
+
+export function isLegalDocumentPath(pathname: string) {
+  return /^\/(?:[a-z]{2}\/)?(?:cerez-politikasi|mesafeli-satis-sozlesmesi|satici-sozlesmesi|on-bilgilendirme-formu)\/?$/.test(pathname);
+}
