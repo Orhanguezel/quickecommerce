@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Api\V1\FrontendController;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +11,60 @@ use Tests\TestCase;
 
 class ProductCategoryListPerformanceAndLegalPagesTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    public function test_nested_media_and_translations_are_resolved_before_caching(): void
+    {
+        $prefix = uniqid('nested-', true);
+        $insert = static function (string $suffix, ?int $parentId) use ($prefix): int {
+            return DB::table('product_category')->insertGetId([
+                'category_name' => $prefix . $suffix,
+                'category_slug' => $prefix . $suffix,
+                'type' => 'physical',
+                'status' => 1,
+                'parent_id' => $parentId,
+                'category_thumb' => '999999991',
+                'category_banner' => '999999992',
+            ]);
+        };
+        $parent = $insert('parent', null);
+        $root = $insert('root', $parent);
+        $branch = $insert('branch', $root);
+        for ($i = 0; $i < 10; $i++) {
+            $insert("leaf-$i", $branch);
+        }
+        DB::table('translations')->insert([
+            'translatable_type' => \App\Models\ProductCategory::class,
+            'translatable_id' => $branch,
+            'language' => 'tr',
+            'key' => 'category_name',
+            'value' => 'Translated branch',
+        ]);
+
+        $request = Request::create('/api/v1/product-category/list', 'GET', [
+            'language' => 'tr', 'parent_id' => $parent, '_test' => $prefix,
+        ]);
+        $controller = app(FrontendController::class);
+        $queries = 0;
+        DB::listen(static function () use (&$queries): void {
+            $queries++;
+        });
+        $cold = $controller->productCategoryList($request);
+        $this->assertSame(200, $cold->getStatusCode());
+        $this->assertSame('MISS', $cold->headers->get('X-Category-Cache'));
+        $this->assertLessThanOrEqual(12, $queries);
+        $child = $cold->getData(true)['data'][0]['children'][0];
+        $this->assertSame('Translated branch', $child['label']);
+        $this->assertCount(10, $child['children']);
+        $this->assertSame([], com_attachment_preload_store());
+
+        $queries = 0;
+        $warm = $controller->productCategoryList($request);
+        $this->assertSame('HIT', $warm->headers->get('X-Category-Cache'));
+        $this->assertSame($cold->getContent(), $warm->getContent());
+        $this->assertSame(0, $queries);
+    }
+
     public function test_product_category_list_avoids_n_plus_one_queries_on_cold_cache(): void
     {
         $cacheBuster = 'perf-test-' . uniqid('', true);
@@ -40,7 +95,7 @@ class ProductCategoryListPerformanceAndLegalPagesTest extends TestCase
         );
 
         $cacheVersion = Cache::get('public-catalog:version', '1');
-        Cache::forget('public_product_category_list:' . $cacheVersion . ':' . md5(json_encode($request->query())));
+        Cache::forget('public_product_category_list:v2:' . $cacheVersion . ':' . md5(json_encode($request->query())));
     }
 
     public function test_product_category_list_flat_mode_avoids_n_plus_one_queries(): void
@@ -69,7 +124,7 @@ class ProductCategoryListPerformanceAndLegalPagesTest extends TestCase
         );
 
         $cacheVersion = Cache::get('public-catalog:version', '1');
-        Cache::forget('public_product_category_list:' . $cacheVersion . ':' . md5(json_encode($request->query())));
+        Cache::forget('public_product_category_list:v2:' . $cacheVersion . ':' . md5(json_encode($request->query())));
     }
 
     public function test_ensure_legal_cms_pages_migration_exposes_all_four_slugs(): void

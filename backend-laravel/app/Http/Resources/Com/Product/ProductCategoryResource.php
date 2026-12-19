@@ -29,7 +29,7 @@ class ProductCategoryResource extends JsonResource
             'category_name' => $locales['category_name']['value'] ?? $this->category_name,
             'type' => $this->type,
             'parent_id' => $this->parent_id,
-            'children' => ProductChildCategoryResource::collection($this->childrenRecursive),
+            'children' => ProductChildCategoryResource::collection($this->childrenRecursive)->resolve($request),
             'category_slug' => $locales['category_slug']['value'] ?? $this->category_slug,
             'category_banner' => $this->category_banner,
             'category_thumb' => $this->category_thumb,

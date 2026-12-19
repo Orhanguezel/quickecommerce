@@ -2167,7 +2167,7 @@ class FrontendController extends Controller
             $parentId = $request->parent_id;
             $hasProducts = $request->boolean('has_products', false);
             $cacheVersion = Cache::get('public-catalog:version', '1');
-            $cacheKey = 'public_product_category_list:' . $cacheVersion . ':'
+            $cacheKey = 'public_product_category_list:v2:' . $cacheVersion . ':'
                 . md5(json_encode($request->query()));
 
             if ($request->isMethod('GET') && Cache::has($cacheKey)) {
