@@ -11,7 +11,7 @@ import {
   useWishlistToggleMutation,
 } from "@/modules/wishlist/wishlist.service";
 import Image from "next/image";
-import { Star, Heart, Eye, Zap, Flame, Award, PackageX } from "lucide-react";
+import { Star, Heart, Eye, Zap, Flame, Award, PackageX, Truck, Store, Layers } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePrice } from "@/hooks/use-price";
 import { useRef } from "react";
@@ -178,20 +178,28 @@ export function ProductCard({
   const ratingNum = Number(product.rating) || 0;
   const reviewCount = product.review_count || 0;
 
+  /* ── Real metadata signals (strictly from real API fields — never fabricated) ── */
+  const brandName = product.brand_name?.trim() || null;
+  const sellerName = (product.store_name || product.store?.name || product.store?.store_name || "").trim() || null;
+  const variantCount = typeof product.variant_count === "number" ? product.variant_count : (product.singleVariant?.length ?? 0);
+  const hasMultipleVariants = variantCount > 1;
+  const hasFreeShipping = Boolean(product.free_shipping);
+  const deliveryTimeText = product.delivery_time_text?.trim() || null;
+
   /* ── Best seller check ── */
   const isBestSeller = (product.order_count ?? 0) >= 10;
 
-  /* ── Featured badge (shared) ── */
+  /* ── Featured badge (shared) — Premium Hybrid limited violet (<5% area) ── */
   const featuredBadge = product.is_featured ? (
-    <span className="absolute left-2 top-2.5 z-10 flex items-center gap-1 rounded bg-gradient-to-r from-blue-700 to-blue-500 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
+    <span className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-md bg-promo-violet px-1.5 py-0.5 text-[10px] font-bold text-promo-violet-foreground shadow-sm">
       <Award className="h-2.5 w-2.5" />
       Sporcunun Seçimi
     </span>
   ) : null;
 
-  /* ── Best seller badge (shared) ── */
+  /* ── Best seller badge (shared) — Forest green brand accent ── */
   const bestSellerBadge = isBestSeller ? (
-    <span className={`absolute left-2 ${product.is_featured ? "top-7" : "top-2.5"} z-10 flex items-center gap-1 rounded bg-gradient-to-r from-orange-600 to-amber-500 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm`}>
+    <span className={`absolute left-2 ${product.is_featured ? "top-7" : "top-2"} z-10 flex items-center gap-1 rounded-md bg-brand-forest px-1.5 py-0.5 text-[10px] font-bold text-brand-forest-foreground shadow-sm`}>
       <Flame className="h-2.5 w-2.5" />
       Çok Satan
     </span>
@@ -213,10 +221,10 @@ export function ProductCard({
     flashSaleFixedDiscountText ??
     (displayDiscountPct > 0 ? `%${displayDiscountPct}` : null);
 
-  /* ── Discount badge (shared) ── */
+  /* ── Discount badge (shared) — Premium Hybrid high-contrast Orange CTA (#EA580C) ── */
   const discountBadge =
     isInStock && hasDiscount && discountText ? (
-      <span className="absolute right-2 top-2.5 z-10 flex items-center gap-0.5 rounded bg-red-700 px-1.5 py-0.5 text-xs font-bold text-white">
+      <span className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-md bg-cta-orange px-1.5 py-0.5 text-[11px] font-extrabold text-cta-orange-foreground shadow-sm">
         {flashSaleDiscountPct != null && <Zap className="h-2.5 w-2.5 fill-white" />}
         {discountText}
       </span>
@@ -224,19 +232,19 @@ export function ProductCard({
 
   /* ── Flash sale strip (bottom of image, grid only) ── */
   const flashSaleStrip = isInStock && product.flash_sale ? (
-    <div className="absolute bottom-0 left-0 right-0 z-10 flex items-center justify-center gap-1.5 bg-gradient-to-r from-red-600 to-orange-500 py-1.5">
+    <div className="absolute bottom-0 left-0 right-0 z-10 flex items-center justify-center gap-1.5 bg-gradient-to-r from-[#EA580C] to-[#DC2626] py-1">
       <Zap className="h-3 w-3 fill-white text-white" />
-      <span className="text-[11px] font-bold uppercase tracking-wider text-white">
-        Flash Satış
+      <span className="text-[10px] font-bold uppercase tracking-wider text-white">
+        Flash Fırsat
       </span>
     </div>
   ) : null;
 
   /* ── Flash sale badge (list variant) ── */
   const flashSaleListBadge = isInStock && product.flash_sale ? (
-    <div className="absolute bottom-0 left-0 right-0 z-10 flex items-center justify-center gap-1 bg-gradient-to-r from-red-600 to-orange-500 py-1">
+    <div className="absolute bottom-0 left-0 right-0 z-10 flex items-center justify-center gap-1 bg-gradient-to-r from-[#EA580C] to-[#DC2626] py-1">
       <Zap className="h-2.5 w-2.5 fill-white text-white" />
-      <span className="text-[11px] font-bold uppercase text-white">Flash</span>
+      <span className="text-[10px] font-bold uppercase text-white">Flash</span>
     </div>
   ) : null;
 
@@ -262,7 +270,7 @@ export function ProductCard({
           ? "130px"
           : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
       }
-      className="absolute inset-0 h-full w-full object-cover"
+      className="absolute inset-0 h-full w-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.03]"
       onError={() => setImageError(true)}
     />
   ) : (
@@ -395,12 +403,45 @@ export function ProductCard({
 
         {/* Info */}
         <div className="flex flex-1 flex-col justify-between p-3.5">
-          <div className="space-y-1.5">
+          <div className="space-y-1">
+            {brandName && (
+              <p className="truncate text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                {brandName}
+              </p>
+            )}
             <h3 className="line-clamp-1 text-sm font-semibold text-foreground">
               {product.name}
             </h3>
-            <StarRating rating={ratingNum} count={reviewCount} />
-            {stockLabel}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <StarRating rating={ratingNum} count={reviewCount} />
+              {sellerName && (
+                <span className="inline-flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+                  <Store className="h-3 w-3 shrink-0" />
+                  {sellerName}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {stockLabel}
+              {hasFreeShipping && (
+                <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  <Truck className="h-2.5 w-2.5" />
+                  Ücretsiz Kargo
+                </span>
+              )}
+              {!hasFreeShipping && deliveryTimeText && (
+                <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <Truck className="h-2.5 w-2.5" />
+                  {deliveryTimeText}
+                </span>
+              )}
+              {hasMultipleVariants && (
+                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <Layers className="h-2.5 w-2.5" />
+                  {variantCount} Seçenek
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="flex items-end justify-between">
@@ -413,23 +454,21 @@ export function ProductCard({
   }
 
   /* ════════════════════════════════════
-     GRID VARIANT — vertical card
+     GRID VARIANT — vertical card (Premium Hybrid)
      ════════════════════════════════════ */
   return (
     <Link
       href={`/urun/${product.slug}`}
       title={product.name}
       onClick={handleProductClick}
-      className={`group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-all duration-200 hover:border-primary/50 hover:shadow-lg ${
-        compact ? "h-full w-full" : "h-[380px] w-[260px] shrink-0"
+      className={`group relative flex flex-col overflow-hidden rounded-xl border border-border/90 bg-card transition-all duration-200 hover:border-primary/50 hover:shadow-lg ${
+        compact ? "h-full w-full" : "w-[172px] shrink-0 sm:w-[224px] lg:w-[244px]"
       }`}
     >
-      {/* Image Area */}
+      {/* Image Area — consistent 1:1 ratio on airy white surface */}
       <div
         ref={imageRef}
-        className={`relative w-full overflow-hidden bg-muted ${
-          compact ? "aspect-[3/4]" : "flex-1"
-        }`}
+        className="relative aspect-square w-full overflow-hidden bg-white dark:bg-slate-900/60"
       >
         {productImage}
         {featuredBadge}
@@ -438,43 +477,80 @@ export function ProductCard({
         {flashSaleStrip}
         {outOfStockOverlay}
 
-        {/* Hover action buttons */}
-        <div className="absolute bottom-11 left-0 right-0 z-20 flex items-center justify-center gap-2 opacity-0 transition-all duration-200 group-hover:opacity-100">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border bg-card shadow-sm">
+        {/* Touch-friendly Wishlist button (always visible on mobile, subtle on desktop) */}
+        <button
+          onClick={handleWishlistToggle}
+          type="button"
+          aria-label={isWishlisted ? t("remove_from_wishlist") : t("add_to_wishlist")}
+          title={isWishlisted ? t("remove_from_wishlist") : t("add_to_wishlist")}
+          disabled={wishlistToggle.isPending || wishlistRemove.isPending}
+          className={`absolute bottom-2 right-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-border/80 bg-card/95 shadow-sm transition-all sm:opacity-0 sm:group-hover:opacity-100 ${
+            isWishlisted ? "!opacity-100 border-red-200" : ""
+          } ${isInStock && product.flash_sale ? "bottom-7" : "bottom-2"}`}
+        >
+          <Heart
+            className={`h-3.5 w-3.5 ${
+              isWishlisted
+                ? "fill-red-500 text-red-500"
+                : "text-muted-foreground"
+            }`}
+          />
+        </button>
+
+        {/* Desktop quick-view hint */}
+        <div className="pointer-events-none absolute bottom-2 left-2 z-20 hidden items-center opacity-0 transition-opacity duration-200 sm:flex sm:group-hover:opacity-100">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full border bg-card/95 shadow-sm">
             <Eye className="h-3.5 w-3.5 text-muted-foreground" />
           </span>
-          {isAuthenticated && (
-            <button
-              onClick={handleWishlistToggle}
-              type="button"
-              aria-label={isWishlisted ? t("remove_from_wishlist") : t("add_to_wishlist")}
-              title={isWishlisted ? t("remove_from_wishlist") : t("add_to_wishlist")}
-              disabled={wishlistToggle.isPending || wishlistRemove.isPending}
-              className="flex h-8 w-8 items-center justify-center rounded-md border bg-card shadow-sm"
-            >
-              <Heart
-                className={`h-3.5 w-3.5 ${
-                  isWishlisted
-                    ? "fill-red-500 text-red-500"
-                    : "text-muted-foreground"
-                }`}
-              />
-            </button>
-          )}
         </div>
       </div>
 
       {/* Info Section */}
-      <div className="flex flex-col gap-1 p-2 sm:gap-1.5 sm:p-3">
-        <h3 className="line-clamp-2 text-xs font-semibold text-foreground sm:line-clamp-1 sm:text-sm">
-          {product.name}
-        </h3>
+      <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5 sm:p-3">
+        <div className="space-y-1">
+          {brandName && (
+            <p className="truncate text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {brandName}
+            </p>
+          )}
 
-        <StarRating rating={ratingNum} count={reviewCount} />
+          <h3 className="line-clamp-2 min-h-[2rem] text-xs font-semibold leading-snug text-foreground sm:min-h-[2.25rem] sm:text-[13px]">
+            {product.name}
+          </h3>
 
-        {stockLabel}
+          <StarRating rating={ratingNum} count={reviewCount} />
 
-        <div className="flex items-end justify-between pt-0.5">
+          {sellerName && (
+            <p className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+              <Store className="h-3 w-3 shrink-0 text-primary/70" />
+              <span className="truncate">{sellerName}</span>
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {stockLabel}
+            {hasFreeShipping && (
+              <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <Truck className="h-2.5 w-2.5" />
+                Ücretsiz Kargo
+              </span>
+            )}
+            {!hasFreeShipping && deliveryTimeText && (
+              <span className="inline-flex items-center gap-0.5 truncate text-[10px] text-muted-foreground">
+                <Truck className="h-2.5 w-2.5 shrink-0" />
+                <span className="truncate">{deliveryTimeText}</span>
+              </span>
+            )}
+            {hasMultipleVariants && (
+              <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <Layers className="h-2.5 w-2.5" />
+                {variantCount} Seçenek
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-end justify-between gap-1.5 border-t border-border/50 pt-2">
           {priceDisplay}
           {cartIconButton}
         </div>

@@ -29,6 +29,7 @@ export type FunnelEventName =
   | "payment_failed"
   | "banner_impression"
   | "banner_click"
+  | "home_section_view"
   | "coupon_view"
   | "coupon_apply"
   | "recommendation_view"

@@ -120,7 +120,7 @@ export function HeroSliderVariant1({ sliders }: HeroSliderProps) {
     <section className="relative overflow-hidden" aria-label="Hero slider">
       <div
         ref={viewportRef}
-        className="touch-pan-y overflow-hidden rounded-lg bg-muted"
+        className="touch-pan-y overflow-hidden rounded-2xl bg-muted shadow-sm"
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
@@ -189,7 +189,7 @@ export function HeroSliderVariant1({ sliders }: HeroSliderProps) {
                     <Link
                       href={slide.redirect_url}
                       title={slide.button_text || slide.title}
-                      className="mt-7 inline-flex max-w-full w-fit items-center justify-center gap-2 rounded-[4px] bg-primary px-5 py-3 text-sm font-extrabold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:px-6"
+                      className="mt-6 inline-flex max-w-full w-fit items-center justify-center gap-2 rounded-full bg-cta-orange px-5 py-3 text-sm font-extrabold text-cta-orange-foreground shadow-md transition-all hover:-translate-y-0.5 hover:bg-cta-orange-hover hover:shadow-lg sm:px-6"
                     >
                       <span className="min-w-0 truncate">{slide.button_text}</span>
                       <ArrowRight className="h-4 w-4 shrink-0" />

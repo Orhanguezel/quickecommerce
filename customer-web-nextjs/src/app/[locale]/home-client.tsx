@@ -20,8 +20,82 @@ import { useThemeConfig } from "@/modules/theme/use-theme-config";
 import { useBannerQuery, useBannerSlotsQuery } from "@/modules/banner/banner.action";
 import { Link } from "@/i18n/routing";
 import Image from "next/image";
-import { Fragment, useRef, type ReactNode } from "react";
-import { Zap, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Zap } from "lucide-react";
+import { useAuthStore } from "@/stores/auth-store";
+import { trackFunnelEvent } from "@/lib/funnel-tracker";
+import {
+  isBuyPayCampaignCategory,
+  isDisplayableProductCategory,
+  sortCategoriesForNavigation,
+} from "@/modules/site/category-utils";
+
+const SEEN_HOME_SECTIONS = new Set<string>();
+
+function TrackedHomeSection({
+  sectionKey,
+  isMobile,
+  children,
+}: {
+  sectionKey: string;
+  isMobile: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const dedupeKey = `${sectionKey}:${isMobile ? "mobile" : "desktop"}`;
+    if (SEEN_HOME_SECTIONS.has(dedupeKey)) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          if (!SEEN_HOME_SECTIONS.has(dedupeKey)) {
+            SEEN_HOME_SECTIONS.add(dedupeKey);
+            trackFunnelEvent({
+              event: "home_section_view",
+              block_type: sectionKey,
+              meta: {
+                section_key: sectionKey,
+                viewport: isMobile ? "mobile" : "desktop",
+              },
+            });
+          }
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [sectionKey, isMobile]);
+
+  return (
+    <div ref={ref} data-home-section={sectionKey}>
+      {children}
+    </div>
+  );
+}
+
+const DEFAULT_MOBILE_PRIORITY: HomeSectionKey[] = [
+  "slider",
+  "flash_sale_products",
+  "flash_sale",
+  "product_featured",
+  "product_top_selling",
+  "category",
+  "banner_section",
+  "product_latest",
+  "popular_product_section",
+  "top_stores_section",
+  "recently_viewed_section",
+  "blog_section",
+  "all_products_section",
+  "newsletters_section",
+];
 
 function FlashSaleProductsCarousel({ 
   products, 
@@ -109,6 +183,8 @@ interface HomeLayoutBlock {
   type: HomeSectionKey;
   instance?: number;
   enabled_disabled?: "on" | "off";
+  device_visibility?: "all" | "desktop" | "mobile";
+  target_audience?: "all" | "guest" | "authenticated";
   config?: {
     banner_span?: 4 | 6 | 12;
     flash_sale_span?: 4 | 6 | 12;
@@ -231,11 +307,33 @@ function getFlashDealProductsHref(deal: FlashDeal): string {
 
 export function HomePageClient({ data, translations: t }: HomePageClientProps) {
   const { homeConfig } = useThemeConfig();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { banners, isPending: isBannerLoading } = useBannerQuery();
   const { placements: slotPlacements } = useBannerSlotsQuery();
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
   const hasExplicitSlotPlacements = Object.values(slotPlacements).some(
     (items) => Array.isArray(items) && items.length > 0
   );
+  const hasHeroSideCards = (slotPlacements.hero_side_cards?.length ?? 0) > 0;
+
+  const mobileQuickCategories = useMemo(() => {
+    return data.categories
+      .filter((cat) => cat.parent_id === null)
+      .filter((cat) => !isBuyPayCampaignCategory(cat))
+      .filter(isDisplayableProductCategory)
+      .sort(sortCategoriesForNavigation)
+      .slice(0, 12);
+  }, [data.categories]);
+
   const flashSaleProductsScrollRef = useRef<HTMLDivElement>(null);
 
   const scrollFlashSaleProducts = (direction: "left" | "right") => {
@@ -265,7 +363,7 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
     const dateB = Date.parse(b.created_at || "");
     return (Number.isFinite(dateB) ? dateB : 0) - (Number.isFinite(dateA) ? dateA : 0);
   });
-  const baseOrderedBlocks: HomeLayoutBlock[] =
+  const baseDesktopBlocks: HomeLayoutBlock[] =
     (homeConfig.layoutBlocks as HomeLayoutBlock[])?.length
       ? (homeConfig.layoutBlocks as HomeLayoutBlock[])
       : ((homeConfig.sectionOrder as HomeSectionKey[]) || []).map((type, idx) => ({
@@ -273,7 +371,28 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
           type,
           instance: 1,
         }));
-  const orderedBlocks = normalizeHomeBlockOrder(baseOrderedBlocks);
+
+  const customMobileBlocks = (homeConfig.mobileLayoutBlocks as HomeLayoutBlock[]) || [];
+
+  const orderedBlocks = useMemo(() => {
+    const sourceBlocks = isMobileViewport
+      ? customMobileBlocks.length > 0
+        ? customMobileBlocks
+        : [...baseDesktopBlocks].sort((a, b) => {
+            const idxA = DEFAULT_MOBILE_PRIORITY.indexOf(a.type);
+            const idxB = DEFAULT_MOBILE_PRIORITY.indexOf(b.type);
+            return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+          })
+      : normalizeHomeBlockOrder(baseDesktopBlocks);
+
+    return sourceBlocks.filter((block) => {
+      if (block.device_visibility === "desktop" && isMobileViewport) return false;
+      if (block.device_visibility === "mobile" && !isMobileViewport) return false;
+      if (block.target_audience === "guest" && isAuthenticated) return false;
+      if (block.target_audience === "authenticated" && !isAuthenticated) return false;
+      return true;
+    });
+  }, [baseDesktopBlocks, customMobileBlocks, isMobileViewport, isAuthenticated]);
 
   const repeatableTypes: HomeSectionKey[] = ["flash_sale", "banner_section", "blog_section"];
 
@@ -490,8 +609,22 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
       case "slider":
         return (
           <>
-            {homeConfig.isSliderEnabled ? <HeroSlider sliders={data.sliders} /> : null}
-            <BannerSlot slotKey="hero_side_cards" />
+            {homeConfig.isSliderEnabled ? (
+              hasHeroSideCards ? (
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-4">
+                  <div className="lg:col-span-8">
+                    <HeroSlider sliders={data.sliders} />
+                  </div>
+                  <div className="lg:col-span-4">
+                    <BannerSlot slotKey="hero_side_cards" layout="hero-side" />
+                  </div>
+                </div>
+              ) : (
+                <HeroSlider sliders={data.sliders} />
+              )
+            ) : (
+              <BannerSlot slotKey="hero_side_cards" layout="hero-side" />
+            )}
             <BannerSlot slotKey="above_categories" />
           </>
         );
@@ -777,26 +910,60 @@ export function HomePageClient({ data, translations: t }: HomePageClientProps) {
         i += 1;
       }
       renderedBlocks.push(
-        renderRepeatableGroup(
-          current.type as "flash_sale" | "banner_section" | "blog_section",
-          group,
-          `${current.type}_${group[0]?.id || i}`
-        )
+        <TrackedHomeSection
+          key={`${current.type}_${group[0]?.id || i}`}
+          sectionKey={current.type}
+          isMobile={isMobileViewport}
+        >
+          {renderRepeatableGroup(
+            current.type as "flash_sale" | "banner_section" | "blog_section",
+            group,
+            `${current.type}_${group[0]?.id || i}`
+          )}
+        </TrackedHomeSection>
       );
       continue;
     }
     renderedBlocks.push(
-      <Fragment key={current.id || `${current.type}_${current.instance || 1}_${i}`}>
+      <TrackedHomeSection
+        key={current.id || `${current.type}_${current.instance || 1}_${i}`}
+        sectionKey={current.type}
+        isMobile={isMobileViewport}
+      >
         {renderSingleSection(current)}
-      </Fragment>
+      </TrackedHomeSection>
     );
   }
 
   return (
-    <div className="container space-y-4 py-3">
-      <h1 className="sr-only">{t.site_h1}</h1>
-      {renderedBlocks}
-      <BannerSlot slotKey="page_bottom" />
+    <div className="bg-surface-page/70 dark:bg-background">
+      <div className="container space-y-4 py-3 sm:space-y-5 sm:py-4">
+        <h1 className="sr-only">{t.site_h1}</h1>
+        {mobileQuickCategories.length > 0 && (
+          <nav
+            aria-label="Hızlı kategori erişimi"
+            className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 scrollbar-hide md:hidden"
+          >
+            <Link
+              href="/urunler"
+              className="shrink-0 snap-start rounded-full bg-brand-forest px-3.5 py-1.5 text-xs font-bold text-brand-forest-foreground shadow-sm"
+            >
+              Tümü
+            </Link>
+            {mobileQuickCategories.map((cat) => (
+              <Link
+                key={cat.id}
+                href={`/kategori/${cat.category_slug}`}
+                className="shrink-0 snap-start rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-sm transition-colors active:border-primary active:text-primary"
+              >
+                {cat.category_name}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {renderedBlocks}
+        <BannerSlot slotKey="page_bottom" />
+      </div>
     </div>
   );
 }

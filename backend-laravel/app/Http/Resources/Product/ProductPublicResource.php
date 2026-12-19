@@ -59,7 +59,12 @@ class ProductPublicResource extends JsonResource
             'flash_sale' => $this->isInFlashDeal(),
             'is_featured' => (bool)$this->is_featured,
             'order_count' => $this->order_count ?? 0,
-            'category_name' => new ProductCategoryByIdPublicResource($this->category)
+            'category_name' => new ProductCategoryByIdPublicResource($this->category),
+            'brand_name' => $this->whenLoaded('brand', fn() => $this->brand?->brand_name),
+            'store_name' => $this->whenLoaded('store', fn() => $this->store?->name),
+            'free_shipping' => (bool) ($this->free_shipping ?? false),
+            'delivery_time_text' => $this->delivery_time_text ?: null,
+            'variant_count' => $this->variants->count(),
         ];
     }
 }

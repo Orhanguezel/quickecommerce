@@ -2004,6 +2004,7 @@ class FrontendController extends Controller
             ->with([
                 'variants' => fn ($query) => $this->applySellableVariantScope($query),
                 'store',
+                'brand',
                 'category',
                 'related_translations',
                 'flashSaleProduct.flashSale',

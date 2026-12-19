@@ -93,6 +93,47 @@ export function useThemeConfig() {
       ? section[0]?.enabled_disabled === "on"
       : false;
 
+  const normalizeBlockList = (raw: unknown): Array<{
+    id: string;
+    type: string;
+    instance: number;
+    enabled_disabled: "on" | "off";
+    device_visibility: "all" | "desktop" | "mobile";
+    target_audience: "all" | "guest" | "authenticated";
+    config: Record<string, unknown>;
+  }> => {
+    if (!Array.isArray(raw) || !raw.length) return [];
+
+    const allowed = new Set<string>(DEFAULT_HOME_SECTION_ORDER);
+    const blocks = raw
+      .filter((item) => item && typeof item === "object" && typeof item.type === "string")
+      .filter((item) => allowed.has(item.type))
+      .map((item, idx: number) => ({
+        id: String(item.id || `${item.type}__${idx + 1}`),
+        type: String(item.type),
+        instance: Number(item.instance || 1),
+        enabled_disabled: (item?.enabled_disabled === "off" ? "off" : "on") as "on" | "off",
+        device_visibility: (
+          item?.device_visibility === "desktop" || item?.device_visibility === "mobile"
+            ? item.device_visibility
+            : "all"
+        ) as "all" | "desktop" | "mobile",
+        target_audience: (
+          item?.target_audience === "guest" || item?.target_audience === "authenticated"
+            ? item.target_audience
+            : "all"
+        ) as "all" | "guest" | "authenticated",
+        config: (item.config || {}) as Record<string, unknown>,
+      }));
+
+    const uniqueIds = new Set<string>();
+    return blocks.filter((item) => {
+      if (uniqueIds.has(item.id)) return false;
+      uniqueIds.add(item.id);
+      return true;
+    });
+  };
+
   const normalizedLayoutBlocks = (() => {
     const raw = Array.isArray(homePage?.layout_blocks)
       ? homePage!.layout_blocks!
@@ -100,35 +141,23 @@ export function useThemeConfig() {
         ? defaultHomePage!.layout_blocks!
         : [];
 
-    if (!raw.length) {
-      return DEFAULT_HOME_LAYOUT_BLOCKS;
-    }
-
-    const allowed = new Set(DEFAULT_HOME_SECTION_ORDER);
-    const blocks = raw
-      .filter((item) => item && typeof item === "object" && typeof item.type === "string")
-      .filter((item) => allowed.has(item.type as (typeof DEFAULT_HOME_SECTION_ORDER)[number]))
-      .map((item, idx: number) => ({
-        id: String(item.id || `${item.type}__${idx + 1}`),
-        type: item.type,
-        instance: Number(item.instance || 1),
-        enabled_disabled: item?.enabled_disabled === "off" ? "off" : "on",
-        config: item.config || {},
-      }));
-
-    const uniqueIds = new Set<string>();
-    const deduped = blocks.filter((item) => {
-      if (uniqueIds.has(item.id)) return false;
-      uniqueIds.add(item.id);
-      return true;
-    });
-
+    const deduped = normalizeBlockList(raw);
     return deduped.length ? deduped : DEFAULT_HOME_LAYOUT_BLOCKS;
+  })();
+
+  const normalizedMobileLayoutBlocks = (() => {
+    const raw = Array.isArray(homePage?.mobile_layout_blocks)
+      ? homePage!.mobile_layout_blocks!
+      : Array.isArray(defaultHomePage?.mobile_layout_blocks)
+        ? defaultHomePage!.mobile_layout_blocks!
+        : [];
+    return normalizeBlockList(raw);
   })();
 
   // Ana Sayfa Accessor'ları
   const homeConfig = {
     layoutBlocks: normalizedLayoutBlocks,
+    mobileLayoutBlocks: normalizedMobileLayoutBlocks,
     sectionOrder: (() => {
       const configured: string[] = Array.isArray(homePage?.section_order)
         ? homePage!.section_order!.filter((item): item is string => typeof item === "string")

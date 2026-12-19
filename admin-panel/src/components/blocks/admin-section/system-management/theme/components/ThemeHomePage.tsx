@@ -56,11 +56,16 @@ type FlashSaleSpan = 4 | 6 | 12;
 type BlogSpan = 4 | 6 | 12;
 type TopStoresSpan = 4 | 6 | 12;
 
+type DeviceVisibility = "all" | "desktop" | "mobile";
+type TargetAudience = "all" | "guest" | "authenticated";
+
 type LayoutBlock = {
   id: string;
   type: LayoutBlockType;
   instance: number;
   enabled_disabled: "on" | "off";
+  device_visibility?: DeviceVisibility;
+  target_audience?: TargetAudience;
   config?: {
     banner_span?: BannerSpan;
     flash_sale_span?: FlashSaleSpan;
@@ -216,6 +221,8 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
   const [layoutBlocks, setLayoutBlocks] = useState<LayoutBlock[]>(
     getDefaultLayoutBlocks()
   );
+  const [mobileLayoutBlocks, setMobileLayoutBlocks] = useState<LayoutBlock[]>([]);
+  const [activeViewportTab, setActiveViewportTab] = useState<"desktop" | "mobile">("desktop");
   const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
   const [dragOverBlockId, setDragOverBlockId] = useState<string | null>(null);
   const [sliderNumber, setSliderNumber] = useState<string>("1");
@@ -237,6 +244,14 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
               type,
               instance: Math.max(1, Number(item.instance || 1)),
               enabled_disabled: item?.enabled_disabled === "off" ? "off" : "on",
+              device_visibility:
+                item?.device_visibility === "desktop" || item?.device_visibility === "mobile"
+                  ? item.device_visibility
+                  : "all",
+              target_audience:
+                item?.target_audience === "guest" || item?.target_audience === "authenticated"
+                  ? item.target_audience
+                  : "all",
               config:
                 type === "banner_section"
                   ? {
@@ -405,6 +420,11 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
     setLayoutBlocks(
       normalizeLayoutBlocks(homeDefault?.layout_blocks, homeDefault?.section_order)
     );
+    setMobileLayoutBlocks(
+      Array.isArray(homeDefault?.mobile_layout_blocks) && homeDefault.mobile_layout_blocks.length > 0
+        ? normalizeLayoutBlocks(homeDefault.mobile_layout_blocks, undefined)
+        : []
+    );
     setSliderNumber(homeDefault?.slider?.[0]?.slider_number || "1");
     if (Object.keys((allData as any).translations || {}).length > 0) {
       // translations
@@ -484,44 +504,79 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
     setToggles((prev) => ({ ...prev, [key]: prev[key] === "on" ? "" : "on" }));
   };
 
+  const activeBlocks =
+    activeViewportTab === "mobile" && mobileLayoutBlocks.length > 0
+      ? mobileLayoutBlocks
+      : layoutBlocks;
+
+  const setActiveBlocks = (updater: (prev: LayoutBlock[]) => LayoutBlock[]) => {
+    if (activeViewportTab === "mobile") {
+      setMobileLayoutBlocks((prev) => {
+        const base = prev.length > 0 ? prev : layoutBlocks.map((b) => ({ ...b, id: `m_${b.id}` }));
+        return updater(base);
+      });
+      return;
+    }
+    setLayoutBlocks(updater);
+  };
+
+  const initCustomMobileLayout = () => {
+    setMobileLayoutBlocks(
+      layoutBlocks.map((block) => ({
+        ...block,
+        id: block.id.startsWith("m_") ? block.id : `m_${block.id}`,
+      }))
+    );
+  };
+
+  const resetCustomMobileLayout = () => {
+    setMobileLayoutBlocks([]);
+  };
+
   const moveBlock = (fromId: string, toId: string) => {
     if (fromId === toId) return;
-    const list = [...layoutBlocks];
-    const fromIndex = list.findIndex((b) => b.id === fromId);
-    const toIndex = list.findIndex((b) => b.id === toId);
-    if (fromIndex < 0 || toIndex < 0) return;
-    const [moved] = list.splice(fromIndex, 1);
-    list.splice(toIndex, 0, moved);
-    setLayoutBlocks(list);
+    setActiveBlocks((prev) => {
+      const list = [...prev];
+      const fromIndex = list.findIndex((b) => b.id === fromId);
+      const toIndex = list.findIndex((b) => b.id === toId);
+      if (fromIndex < 0 || toIndex < 0) return prev;
+      const [moved] = list.splice(fromIndex, 1);
+      list.splice(toIndex, 0, moved);
+      return list;
+    });
   };
 
   const addBlock = (type: LayoutBlockType) => {
     if (!REPEATABLE_BLOCKS.includes(type)) return;
-    const maxInstance = layoutBlocks
-      .filter((b) => b.type === type)
-      .reduce((max, b) => Math.max(max, b.instance), 0);
-    const nextInstance = maxInstance + 1;
-    setLayoutBlocks((prev) => [
-      ...prev,
-      {
-        id: `${type}__${Date.now()}_${nextInstance}`,
-        type,
-        instance: nextInstance,
-        enabled_disabled: "on",
-        config:
-          type === "banner_section"
-            ? { banner_span: 4 }
-            : type === "flash_sale"
-              ? { flash_sale_span: 6 }
-              : type === "blog_section"
-                ? { blog_span: 4 }
-                : undefined,
-      },
-    ]);
+    setActiveBlocks((prev) => {
+      const maxInstance = prev
+        .filter((b) => b.type === type)
+        .reduce((max, b) => Math.max(max, b.instance), 0);
+      const nextInstance = maxInstance + 1;
+      return [
+        ...prev,
+        {
+          id: `${activeViewportTab === "mobile" ? "m_" : ""}${type}__${Date.now()}_${nextInstance}`,
+          type,
+          instance: nextInstance,
+          enabled_disabled: "on",
+          device_visibility: activeViewportTab === "mobile" ? "mobile" : "all",
+          target_audience: "all",
+          config:
+            type === "banner_section"
+              ? { banner_span: 4 }
+              : type === "flash_sale"
+                ? { flash_sale_span: 6 }
+                : type === "blog_section"
+                  ? { blog_span: 4 }
+                  : undefined,
+        },
+      ];
+    });
   };
 
   const removeBlock = (id: string) => {
-    setLayoutBlocks((prev) => {
+    setActiveBlocks((prev) => {
       const block = prev.find((b) => b.id === id);
       if (!block || !REPEATABLE_BLOCKS.includes(block.type)) return prev;
       return prev.filter((b) => b.id !== id);
@@ -531,7 +586,7 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
   const updateBlockInstance = (id: string, value: string) => {
     const parsed = Number.parseInt(value, 10);
     const instance = Number.isNaN(parsed) ? 1 : Math.max(1, parsed);
-    setLayoutBlocks((prev) =>
+    setActiveBlocks((prev) =>
       prev.map((block) =>
         block.id === id
           ? {
@@ -544,7 +599,7 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
   };
 
   const toggleBlockEnabled = (id: string) => {
-    setLayoutBlocks((prev) =>
+    setActiveBlocks((prev) =>
       prev.map((block) =>
         block.id === id
           ? {
@@ -556,13 +611,29 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
     );
   };
 
+  const updateBlockDeviceVisibility = (id: string, value: DeviceVisibility) => {
+    setActiveBlocks((prev) =>
+      prev.map((block) =>
+        block.id === id ? { ...block, device_visibility: value } : block
+      )
+    );
+  };
+
+  const updateBlockTargetAudience = (id: string, value: TargetAudience) => {
+    setActiveBlocks((prev) =>
+      prev.map((block) =>
+        block.id === id ? { ...block, target_audience: value } : block
+      )
+    );
+  };
+
   const updateBannerSpan = (id: string, value: string) => {
     const parsed = Number.parseInt(value, 10);
     const bannerSpan = BANNER_SPAN_OPTIONS.includes(parsed as BannerSpan)
       ? (parsed as BannerSpan)
       : 4;
 
-    setLayoutBlocks((prev) =>
+    setActiveBlocks((prev) =>
       prev.map((block) =>
         block.id === id && block.type === "banner_section"
           ? {
@@ -583,7 +654,7 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
       ? (parsed as FlashSaleSpan)
       : 6;
 
-    setLayoutBlocks((prev) =>
+    setActiveBlocks((prev) =>
       prev.map((block) =>
         block.id === id && block.type === "flash_sale"
           ? {
@@ -604,7 +675,7 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
       ? (parsed as BlogSpan)
       : 4;
 
-    setLayoutBlocks((prev) =>
+    setActiveBlocks((prev) =>
       prev.map((block) =>
         block.id === id && block.type === "blog_section"
           ? {
@@ -625,7 +696,7 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
       ? (parsed as TopStoresSpan)
       : 12;
 
-    setLayoutBlocks((prev) =>
+    setActiveBlocks((prev) =>
       prev.map((block) =>
         block.id === id && block.type === "top_stores_section"
           ? {
@@ -656,7 +727,7 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
       currentRepeatableType = null;
     };
 
-    layoutBlocks.forEach((block) => {
+    activeBlocks.forEach((block) => {
       const span =
         block.type === "banner_section"
           ? block.config?.banner_span || 4
@@ -695,7 +766,7 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
 
     flushRow();
     return rows;
-  }, [layoutBlocks]);
+  }, [activeBlocks]);
 
   // 2) Submit — build clean payload (theme_data + translations)
   const onSubmit = (values: PageSettingsFormDataHome) => {
@@ -730,6 +801,26 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
         type: block.type,
         instance: block.instance,
         enabled_disabled: block.enabled_disabled === "off" ? "off" : "on",
+        device_visibility: block.device_visibility || "all",
+        target_audience: block.target_audience || "all",
+        config:
+          block.type === "banner_section"
+            ? { banner_span: block.config?.banner_span || 4 }
+            : block.type === "flash_sale"
+              ? { flash_sale_span: block.config?.flash_sale_span || 6 }
+              : block.type === "blog_section"
+                ? { blog_span: block.config?.blog_span || 4 }
+              : block.type === "top_stores_section"
+                ? { top_stores_span: block.config?.top_stores_span || 12 }
+            : undefined,
+      })),
+      mobile_layout_blocks: mobileLayoutBlocks.map((block) => ({
+        id: block.id,
+        type: block.type,
+        instance: block.instance,
+        enabled_disabled: block.enabled_disabled === "off" ? "off" : "on",
+        device_visibility: block.device_visibility || "all",
+        target_audience: block.target_audience || "all",
         config:
           block.type === "banner_section"
             ? { banner_span: block.config?.banner_span || 4 }
@@ -944,10 +1035,69 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
               <div className="space-y-4">
                 {isDf && (
                   <Card className="p-4">
-                    <h3 className="text-lg font-semibold mb-3">
-                      Blok Akışı
-                    </h3>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-lg font-semibold">
+                          Ana Sayfa Bölüm Yönetimi (Masaüstü & Mobil)
+                        </h3>
+                        <p className="text-xs text-gray-500">
+                          Her bölümün sırasını, cihaz görünürlüğünü ve hedef kitlesini yönetin.
+                        </p>
+                      </div>
+                      <div className="inline-flex rounded-lg border bg-gray-100 p-1 text-xs font-medium">
+                        <button
+                          type="button"
+                          onClick={() => setActiveViewportTab("desktop")}
+                          className={`rounded-md px-3 py-1.5 transition-colors ${
+                            activeViewportTab === "desktop"
+                              ? "bg-white text-emerald-800 shadow-sm"
+                              : "text-gray-600 hover:text-gray-900"
+                          }`}
+                        >
+                          Masaüstü (1440px)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveViewportTab("mobile")}
+                          className={`rounded-md px-3 py-1.5 transition-colors ${
+                            activeViewportTab === "mobile"
+                              ? "bg-white text-emerald-800 shadow-sm"
+                              : "text-gray-600 hover:text-gray-900"
+                          }`}
+                        >
+                          Mobil (375px)
+                          {mobileLayoutBlocks.length > 0 ? " · Özel" : ""}
+                        </button>
+                      </div>
+                    </div>
+
                     <div className="space-y-2 border rounded p-4">
+                      {activeViewportTab === "mobile" && (
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+                          <span>
+                            {mobileLayoutBlocks.length > 0
+                              ? "Özel mobil bölüm sırası aktif. Sürükle-bırak değişiklikleri yalnız mobil görünümü etkiler."
+                              : "Mobil görünüm şu an varsayılan mobil öncelik düzenini kullanıyor. Özelleştirerek ayrı mobil sırası tanımlayabilirsiniz."}
+                          </span>
+                          {mobileLayoutBlocks.length === 0 ? (
+                            <button
+                              type="button"
+                              onClick={initCustomMobileLayout}
+                              className="rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800"
+                            >
+                              Mobil Sırasını Özelleştir
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={resetCustomMobileLayout}
+                              className="rounded-md border border-emerald-700 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                            >
+                              Varsayılan Mobile Sıfırla
+                            </button>
+                          )}
+                        </div>
+                      )}
                       <p className="text-sm text-gray-600">
                         Blokları sürükleyip bırakarak sıralayabilirsin. Banner ve
                         Flash Sale bloklarını birden fazla ekleyebilirsin.
@@ -975,7 +1125,7 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
                           + Blog Bloğu
                         </button>
                       </div>
-                      {layoutBlocks.map((block, index) => (
+                      {activeBlocks.map((block, index) => (
                         <div
                           key={block.id}
                           draggable
@@ -994,7 +1144,7 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
                             setDraggedBlockId(null);
                             setDragOverBlockId(null);
                           }}
-                          className={`flex items-center justify-between rounded border px-3 py-2 bg-white cursor-move ${
+                          className={`flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 bg-white cursor-move ${
                             dragOverBlockId === block.id
                               ? "border-blue-500 bg-blue-50"
                               : ""
@@ -1018,11 +1168,41 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
                               {block.enabled_disabled === "on" ? "Aktif" : "Pasif"}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Switch
                               checked={block.enabled_disabled === "on"}
                               onCheckedChange={() => toggleBlockEnabled(block.id)}
                             />
+                            <select
+                              aria-label="Cihaz görünürlüğü"
+                              value={block.device_visibility || "all"}
+                              onChange={(e) =>
+                                updateBlockDeviceVisibility(
+                                  block.id,
+                                  e.target.value as DeviceVisibility
+                                )
+                              }
+                              className="app-input h-8 rounded border px-2 text-xs"
+                            >
+                              <option value="all">Tüm Cihazlar</option>
+                              <option value="desktop">Yalnız Masaüstü</option>
+                              <option value="mobile">Yalnız Mobil</option>
+                            </select>
+                            <select
+                              aria-label="Hedef kitle"
+                              value={block.target_audience || "all"}
+                              onChange={(e) =>
+                                updateBlockTargetAudience(
+                                  block.id,
+                                  e.target.value as TargetAudience
+                                )
+                              }
+                              className="app-input h-8 rounded border px-2 text-xs"
+                            >
+                              <option value="all">Tüm Kitle</option>
+                              <option value="guest">Yalnız Misafir</option>
+                              <option value="authenticated">Yalnız Üye</option>
+                            </select>
                             {REPEATABLE_BLOCKS.includes(block.type) && (
                               <Input
                                 type="number"
@@ -1100,10 +1280,15 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
                       ))}
                       <div className="pt-2">
                         <p className="text-sm font-medium mb-1">
-                          Önizleme Sırası
+                          Önizleme Sırası ({activeViewportTab === "mobile" ? "Mobil" : "Masaüstü"})
                         </p>
                         <p className="text-sm text-gray-600">
-                          {layoutBlocks
+                          {activeBlocks
+                            .filter((b) =>
+                              activeViewportTab === "mobile"
+                                ? b.device_visibility !== "desktop"
+                                : b.device_visibility !== "mobile"
+                            )
                             .map(
                               (block) =>
                                 `${SECTION_LABELS[block.type]}${
@@ -1117,37 +1302,72 @@ const ThemeHomePage: React.FC<ThemeHomePageProps> = ({
                       </div>
                       <div className="pt-2">
                         <p className="text-sm font-medium mb-2">
-                          12-Grid Satır Önizleme
+                          {activeViewportTab === "mobile"
+                            ? "Mobil (375px) Yerleşim Önizlemesi"
+                            : "12-Grid Masaüstü Satır Önizleme"}
                         </p>
-                        <div className="space-y-2">
-                          {previewRows.map((row, rowIndex) => (
-                            <div
-                              key={`preview_row_${rowIndex}`}
-                              className="grid grid-cols-12 gap-2 rounded border p-2 bg-gray-50"
-                            >
-                              {row.map((block, blockIndex) => (
+                        {activeViewportTab === "mobile" ? (
+                          <div className="mx-auto max-w-[375px] space-y-2 rounded-2xl border-2 border-slate-300 bg-slate-50 p-3 shadow-inner">
+                            <div className="rounded-lg bg-emerald-900 px-3 py-1.5 text-center text-[11px] font-semibold text-white">
+                              Logo · Arama · Sepet + Yatay Kategori Çipleri
+                            </div>
+                            {activeBlocks
+                              .filter((b) => b.device_visibility !== "desktop")
+                              .map((block, idx) => (
                                 <div
-                                  key={`preview_block_${block.id}_${blockIndex}`}
-                                  className="rounded border bg-white px-2 py-1.5 text-xs font-medium text-gray-700"
-                                  style={{
-                                    gridColumn: `span ${block.span} / span ${block.span}`,
-                                  }}
+                                  key={`mob_prev_${block.id}_${idx}`}
+                                  className={`flex items-center justify-between rounded-lg border px-2.5 py-2 text-xs font-medium ${
+                                    block.enabled_disabled === "on"
+                                      ? "bg-white text-slate-800"
+                                      : "bg-slate-100 text-slate-400 line-through"
+                                  }`}
                                 >
-                                  {SECTION_LABELS[block.type]}
-                                  {REPEATABLE_BLOCKS.includes(block.type)
-                                    ? ` #${block.instance}`
-                                    : ""}
-                                  <span className="ml-1 text-[10px] font-semibold text-slate-500">
-                                    {block.enabled_disabled === "on" ? "[Açık]" : "[Kapalı]"}
+                                  <span>
+                                    {idx + 1}. {SECTION_LABELS[block.type]}
                                   </span>
-                                  <span className="ml-1 text-gray-400">
-                                    ({block.span}/12)
+                                  <span className="text-[10px] text-slate-500">
+                                    {block.target_audience === "guest"
+                                      ? "Misafir"
+                                      : block.target_audience === "authenticated"
+                                        ? "Üye"
+                                        : "Tümü"}
                                   </span>
                                 </div>
                               ))}
-                            </div>
-                          ))}
-                        </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            {previewRows.map((row, rowIndex) => (
+                              <div
+                                key={`preview_row_${rowIndex}`}
+                                className="grid grid-cols-12 gap-2 rounded border p-2 bg-gray-50"
+                              >
+                                {row
+                                  .filter((b) => b.device_visibility !== "mobile")
+                                  .map((block, blockIndex) => (
+                                    <div
+                                      key={`preview_block_${block.id}_${blockIndex}`}
+                                      className="rounded border bg-white px-2 py-1.5 text-xs font-medium text-gray-700"
+                                      style={{
+                                        gridColumn: `span ${block.span} / span ${block.span}`,
+                                      }}
+                                    >
+                                      {SECTION_LABELS[block.type]}
+                                      {REPEATABLE_BLOCKS.includes(block.type)
+                                        ? ` #${block.instance}`
+                                        : ""}
+                                      <span className="ml-1 text-[10px] font-semibold text-slate-500">
+                                        {block.enabled_disabled === "on" ? "[Açık]" : "[Kapalı]"}
+                                      </span>
+                                      <span className="ml-1 text-gray-400">
+                                        ({block.span}/12)
+                                      </span>
+                                    </div>
+                                  ))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </Card>

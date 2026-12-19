@@ -72,7 +72,7 @@ export function ProductSection({
       <div className="relative">
         <div
           ref={scrollRef}
-          className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide"
+          className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 scrollbar-hide sm:gap-3.5"
         >
           {products.map((product, index) => (
             <ProductCard

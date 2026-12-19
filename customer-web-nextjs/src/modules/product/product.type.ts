@@ -21,6 +21,11 @@ export interface Product {
   max_cart_qty?: number;
   singleVariant?: ProductVariant[];
   default_variant_id?: number;
+  variant_count?: number;
+  brand_name?: string | null;
+  store_name?: string | null;
+  free_shipping?: boolean;
+  delivery_time_text?: string | null;
   category_name?: {
     id: number;
     category_name: string;
@@ -28,7 +33,8 @@ export interface Product {
   };
   store?: {
     id: number;
-    store_name: string;
+    name?: string;
+    store_name?: string;
     slug: string;
   };
 }

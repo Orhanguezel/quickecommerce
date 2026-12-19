@@ -72,6 +72,8 @@ export interface ThemeHomeLayoutBlock {
   type: ThemeHomeBlockType;
   instance?: number;
   enabled_disabled?: "on" | "off";
+  device_visibility?: "all" | "desktop" | "mobile";
+  target_audience?: "all" | "guest" | "authenticated";
   config?: {
     banner_span?: 4 | 6 | 12;
     flash_sale_span?: 4 | 6 | 12;
@@ -83,6 +85,7 @@ export interface ThemeHomeLayoutBlock {
 // Ana Sayfa
 export interface ThemeHomePage {
   layout_blocks?: ThemeHomeLayoutBlock[];
+  mobile_layout_blocks?: ThemeHomeLayoutBlock[];
   section_order?: string[];
   slider: [ThemeSliderSection];
   category: [ThemeSectionConfig];

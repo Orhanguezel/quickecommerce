@@ -10,29 +10,39 @@
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
+    /* Premium Hybrid brand & semantic tokens (Sportoonline) */
+    --surface-page: 210 40% 98%; /* #F8FAFC */
+    --brand-forest: 143 61% 20%; /* #14532D */
+    --brand-forest-foreground: 0 0% 100%;
+    --cta-orange: 21 90% 48%; /* #EA580C */
+    --cta-orange-hover: 21 90% 40%; /* #C2410C */
+    --cta-orange-foreground: 0 0% 100%;
+    --promo-violet: 262 83% 58%; /* #7C3AED - strictly <5% surface */
+    --promo-violet-foreground: 0 0% 100%;
+
     /* Primary and accent colors are set dynamically by ThemeProvider */
-    --primary: 142 71% 45%; /* Default fallback #22C55E - will be overridden */
+    --primary: 142 72% 29%; /* Default Premium Hybrid #15803D (WCAG AA 5.0:1) */
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 142 64% 29%; /* Default fallback #15803D - will be overridden */
+    --accent: 143 61% 20%; /* #14532D */
     --accent-foreground: 210 40% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 142 71% 45%;
-    --radius: 0.5rem;
+    --ring: 142 72% 29%;
+    --radius: 0.75rem;
 
     /* Header colors — fallbacks, overridden by ThemeProvider from DB */
-    --header-topbar-bg: 142 64% 29%; /* ROW 1: #15803D */
+    --header-topbar-bg: 143 61% 20%; /* ROW 1: #14532D Forest Green */
     --header-topbar-text: 0 0% 100%;
     --header-main-bg: 0 0% 100%; /* ROW 2: #FFFFFF */
     --header-nav-bg: 140 50% 96%; /* ROW 3: light green tint */
     --header-nav-text: 215 25% 17%; /* ROW 3 text: #1E293B */
-    --header-nav-button-bg: 142 71% 45%; /* All Categories: #22C55E */
+    --header-nav-button-bg: 142 72% 29%; /* All Categories: #15803D */
     --header-nav-button-text: 0 0% 100%;
 
     /* Footer colors — fallbacks, overridden by ThemeProvider from DB */
@@ -41,6 +51,15 @@
   }
 
   .dark {
+    --surface-page: 222.2 84% 4.9%;
+    --brand-forest: 143 56% 24%;
+    --brand-forest-foreground: 0 0% 100%;
+    --cta-orange: 21 90% 52%;
+    --cta-orange-hover: 21 90% 44%;
+    --cta-orange-foreground: 0 0% 100%;
+    --promo-violet: 263 70% 62%;
+    --promo-violet-foreground: 0 0% 100%;
+
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
     --card: 222.2 84% 4.9%;

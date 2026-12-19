@@ -52,6 +52,20 @@ const config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        "surface-page": "hsl(var(--surface-page))",
+        "brand-forest": {
+          DEFAULT: "hsl(var(--brand-forest))",
+          foreground: "hsl(var(--brand-forest-foreground))",
+        },
+        "cta-orange": {
+          DEFAULT: "hsl(var(--cta-orange))",
+          hover: "hsl(var(--cta-orange-hover))",
+          foreground: "hsl(var(--cta-orange-foreground))",
+        },
+        "promo-violet": {
+          DEFAULT: "hsl(var(--promo-violet))",
+          foreground: "hsl(var(--promo-violet-foreground))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

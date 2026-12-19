@@ -50,7 +50,12 @@ class  PopularProductPublicResource extends JsonResource
             'wishlist' => auth('api_customer')->check() ? $this->wishlist : false, // Check if the customer is logged in,
             'rating' => number_format((float)$this->rating, 2, '.', ''),
             'review_count' => $this->review_count,
-            'flash_sale' => $this->isInFlashDeal()
+            'flash_sale' => $this->isInFlashDeal(),
+            'brand_name' => $this->whenLoaded('brand', fn() => $this->brand?->brand_name),
+            'store_name' => $this->whenLoaded('store', fn() => $this->store?->name),
+            'free_shipping' => (bool) ($this->free_shipping ?? false),
+            'delivery_time_text' => $this->delivery_time_text ?: null,
+            'variant_count' => $this->variants->count(),
         ];
     }
 }

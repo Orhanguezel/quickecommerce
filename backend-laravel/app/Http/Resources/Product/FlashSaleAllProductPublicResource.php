@@ -59,6 +59,11 @@ class FlashSaleAllProductPublicResource extends JsonResource
                 ? round((($firstVariant->price - $firstVariant->special_price) / $firstVariant->price) * 100, 2)
                 : 0,
             'flash_sale' => $this->product?->isInFlashDeal(),
+            'brand_name' => $this->product?->relationLoaded('brand') ? $this->product->brand?->brand_name : null,
+            'store_name' => $this->product?->store?->name,
+            'free_shipping' => (bool) ($this->product?->free_shipping ?? false),
+            'delivery_time_text' => $this->product?->delivery_time_text ?: null,
+            'variant_count' => $filteredVariants->count(),
         ];
     }
 }

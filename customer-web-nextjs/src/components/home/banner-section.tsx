@@ -159,9 +159,11 @@ function BannerCard({
 export function BannerSlot({
   slotKey,
   className = "",
+  layout = "default",
 }: {
   slotKey: BannerSlotKey;
   className?: string;
+  layout?: "default" | "hero-side";
 }) {
   const { placements, isPending } = useBannerSlotsQuery();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -177,21 +179,51 @@ export function BannerSlot({
 
   if (items.length === 0) return null;
 
+  if (layout === "hero-side") {
+    return (
+      <section
+        data-banner-slot={slotKey}
+        aria-label={`Hero yan kampanya kartları (${slotKey})`}
+        className={`grid grid-cols-2 gap-2.5 lg:grid-cols-1 lg:gap-3 ${className}`.trim()}
+      >
+        {items.slice(0, 2).map((item) => (
+          <div key={item.placement_id} className={visibilityClass(item.device_visibility)}>
+            <BannerCard
+              banner={item}
+              tall={false}
+              slotKey={slotKey}
+              placementId={item.placement_id}
+            />
+          </div>
+        ))}
+      </section>
+    );
+  }
+
   const maxCols = Math.min(3, Math.max(1, items[0]?.columns ?? items.length));
+  const useMobileSnap = items.length > 1;
   const gridClass =
     items.length === 1 || maxCols === 1
-      ? "grid-cols-1"
+      ? "grid grid-cols-1"
       : maxCols === 2 || items.length === 2
-        ? "grid-cols-1 md:grid-cols-2"
-        : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
+        ? useMobileSnap
+          ? "flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 scrollbar-hide md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:pb-0"
+          : "grid grid-cols-1 md:grid-cols-2"
+        : useMobileSnap
+          ? "flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 scrollbar-hide md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:pb-0"
+          : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
 
   return (
     <section
+      data-banner-slot={slotKey}
       aria-label={`Kampanya bannerları (${slotKey})`}
-      className={`grid gap-4 ${gridClass} ${className}`.trim()}
+      className={`${gridClass} gap-4 ${className}`.trim()}
     >
       {items.map((item) => (
-        <div key={item.placement_id} className={visibilityClass(item.device_visibility)}>
+        <div
+          key={item.placement_id}
+          className={`${useMobileSnap ? "w-[84vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none md:shrink" : ""} ${visibilityClass(item.device_visibility)}`.trim()}
+        >
           <BannerCard
             banner={item}
             tall={items.length === 1 || maxCols === 1}

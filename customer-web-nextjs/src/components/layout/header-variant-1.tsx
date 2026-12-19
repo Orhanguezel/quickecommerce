@@ -210,6 +210,11 @@ export function HeaderVariant1() {
                 {t('support.support')}
               </Link>
             </div>
+            <div className="hidden xl:flex items-center gap-3 text-[11px] font-semibold tracking-wide text-white/95">
+              <span>499 TL Üzeri Ücretsiz Kargo</span>
+              <span className="h-3 w-px bg-white/30" />
+              <span>iyzico 256-bit 3D Güvenli Ödeme</span>
+            </div>
             <div className="flex items-center gap-5">
               {/* "Kuponlar" topbar'dan kaldırıldı — alt nav'da zaten var */}
               <Link href={ROUTES.BLOG} className="transition-opacity hover:opacity-80">
