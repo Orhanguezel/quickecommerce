@@ -4,6 +4,13 @@
 > 5 günlük trafik raporu + ayrı nginx log, Geliver Türkçe il/ilçe fix + #113,
 > Google Places API, admin sipariş detayı/fatura adres + isim + temiz format.
 
+## Müşteri mağazası kontrolü — 20 Aralık 2026
+
+- [~] [Adreslerim ve eski bağlantılar](https://github.com/Orhanguezel/quickecommerce/commit/57a078906) için yerel kabul geçti. Canlıda 20 Aralık 14.40 UTC öncesindeki 24 saatte Siparişlerim kaynaklı 16 adet `/tr/adreslerim` 404'ü görüldü. Eski adresin 308 ile Hesabım içindeki adres sekmesine gitmesi, girişten sonra aynı sekmeye dönüş, 390 ve 1440 pikselde Siparişlerim'den adres listesine geçiş, yeni adres formu ve API hatasından sonra yeniden deneme yerelde doğrulandı. Apple simgeleri, eski site haritası adı ve güncel katalogda satılabilir karşılığı bulunan eski kategori bağlantıları da test edildi. Mesajlar ve bildirimler başlıkları Türkçeleştirildi.
+- [~] [WhatsApp Business simgesi](https://github.com/Orhanguezel/quickecommerce/commit/ae51483ed) için kayıtlı hat ve son bağlantı kontrolü doğrulandı. Canlı uygulama yapılandırmasında mesajlaşma kapalı ve ayrı WhatsApp kuyruk işçisi gözlenmedi. Sadece simge yayınlanacaksa kurulum yapılandırmasında `WHATSAPP_STOREFRONT_ENABLED=true` seçilir. Ayar verilmezse önceki `WHATSAPP_ENABLED` seçimi geçerlidir. Otomatik mesajlaşma ve kuyruk bu ayarla açılmaz. İki ekran boyutunda yerel düğme hedefi ve tıklanabilirliği doğrulandı. Dışarıya mesaj gönderilmedi.
+- [X] Yerel üretim derlemesi, altı Bun testi ve yedi dosyada 78 PHPUnit testi (521 doğrulama) geçti. Değişen dosyalarda ESLint hatası yok. Hesap formunda önceden bulunan bir uyarı ve genel taramada 73 hata, 28 uyarı var. Canlı ana sayfanın 52 iç yolundan 51'i HTTP 200, Siparişlerim oturumsuz istekte girişe 307 döndürdü.
+- [ ] Yayın onayından sonra etkin sürüm ve mağaza yapılandırması doğrulanacak. Canlı hesap, mobil menü ve WhatsApp bağlantısı yeniden kontrol edilecek. Eski `/tr/image/cache/catalog/` istekleri için doğrulanmış medya eşlemesi ve katalogda karşılığı olmayan eski yollar ayrıca incelenecek. Taranan 52 sayfada bu eski görsel yollarına bağlantı görülmedi.
+
 ## Yönetim paneli
 
 - [X] 2026-12-07 — Sol menü kaydırma çubuğu Chrome'da 2 pikselden 14 piksele çıkarıldı. Koyu mavi kanal ve açık mavi tutamaç canlı panelde göründü ve fareyle tutup yukarı çekme doğrulandı. Hikâye #3 geri okundu. [PR #70](https://github.com/Orhanguezel/quickecommerce/pull/70).
