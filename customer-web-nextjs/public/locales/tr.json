@@ -18,6 +18,7 @@
     "loading": "Yükleniyor...",
     "no_data": "Veri bulunamadı",
     "error": "Bir hata oluştu",
+    "retry": "Tekrar dene",
     "save": "Kaydet",
     "cancel": "İptal",
     "delete": "Sil",
@@ -72,6 +73,27 @@
   "floating_actions": {
     "whatsapp": "WhatsApp ile iletişim",
     "scroll_top": "Sayfanın başına dön"
+  },
+  "notification": {
+    "title": "Bildirimlerim",
+    "no_notifications": "Henüz bildiriminiz yok.",
+    "mark_as_read": "Okundu olarak işaretle",
+    "all": "Tümü",
+    "unread": "Okunmamış",
+    "read": "Okunmuş",
+    "order_notification": "Sipariş bildirimi"
+  },
+  "chat": {
+    "messages": "Mesajlarım",
+    "stores": "Mağazalar",
+    "deliverymen": "Kuryeler",
+    "no_conversations": "Henüz mesajınız yok.",
+    "type_message": "Mesajınızı yazın",
+    "send": "Gönder",
+    "search_contacts": "Kişi ara",
+    "select_conversation": "Mesajları görmek için bir görüşme seçin.",
+    "online": "Çevrimiçi",
+    "attach_file": "Dosya ekle"
   },
   "home": {
     "hero_title": "En İyi Fırsatlar Burada",
@@ -353,6 +375,7 @@
     "add_address": "Yeni Adres Ekle",
     "edit_address": "Adresi Düzenle",
     "no_addresses": "Kayıtlı adresiniz bulunmuyor. Lütfen yeni bir adres ekleyin.",
+    "address_load_error": "Kayıtlı adresleriniz yüklenemedi.",
     "address_saved": "Adres başarıyla kaydedildi.",
     "address_type": "Adres Tipi",
     "address_type_home": "Ev",

@@ -1,6 +1,7 @@
 "use client";
 
 import { AUTH_TOKEN_KEY, AUTH_USER } from "@/lib/constants";
+import { customerLoginUrl } from "@/config/routes";
 import { getApiBaseUrl } from "@/lib/api-url";
 import { type ApiResponse } from "@/types";
 import axios, {
@@ -63,10 +64,7 @@ export const useBaseService = <DataType, InputType = unknown>(
           !originalRequest.url?.endsWith("/customer/refresh-token")
         ) {
           originalRequest._retry = true;
-          const orderPath = pathname.match(/^\/[a-z]{2}(\/siparis\/[1-9][0-9]*|\/siparislerim)$/)?.[1];
-          const loginUrl = orderPath
-            ? `/${locale}/giris?redirect=${encodeURIComponent(orderPath + window.location.search + window.location.hash)}`
-            : `/${locale}/giris`;
+          const loginUrl = customerLoginUrl(locale, pathname, window.location.search, window.location.hash);
 
           const oldToken = Cookies.get(AUTH_TOKEN_KEY) || "";
 

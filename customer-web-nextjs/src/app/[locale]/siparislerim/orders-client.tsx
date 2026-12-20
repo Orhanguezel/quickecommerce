@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, CheckCircle2, ChevronDown, FileText, MoreHorizontal, Package, RotateCw, Search, Star, Truck } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronDown, FileText, MapPin, MoreHorizontal, Package, RotateCw, Search, Star, Truck } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/button";
@@ -132,7 +132,13 @@ export function OrdersClient({ translations: t }: { translations: Record<string,
     <OrderCenterLayout>
       <div className={styles.columns}>
         <div className="min-w-0">
-          <h1 className="mb-5 text-3xl font-bold tracking-tight sm:text-4xl">{t.my_orders}</h1>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t.my_orders}</h1>
+            <Link href={ROUTES.ADDRESSES} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline lg:hidden">
+              <MapPin className="size-4" aria-hidden="true" />
+              {t.addresses}
+            </Link>
+          </div>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(145px,26%)]">
             <form className="flex min-w-0 items-center rounded-[10px] border border-[#c6d6cc] bg-white" role="search" onSubmit={(event) => {
               event.preventDefault();

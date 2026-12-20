@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { ROUTES } from "./src/config/routes";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -22,6 +23,21 @@ const nextConfig: NextConfig = {
       {
         source: "/",
         destination: "/tr",
+        permanent: true,
+      },
+      {
+        source: "/:locale/adreslerim",
+        destination: `/:locale${ROUTES.ADDRESSES}`,
+        permanent: true,
+      },
+      {
+        source: "/adreslerim",
+        destination: `/tr${ROUTES.ADDRESSES}`,
+        permanent: true,
+      },
+      {
+        source: "/sitemap-index.xml",
+        destination: "/sitemap_index.xml",
         permanent: true,
       },
       {
@@ -98,6 +114,11 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      // The public proxy prefixes static Apple icon requests with /tr.
+      {
+        source: "/tr/apple/:icon(apple-touch-icon-\\d+x\\d+(?:-dark)?\\.png)",
+        destination: "/apple/:icon",
+      },
       {
         source: "/api/proxy/:path*",
         destination: `${apiUrl}/:path*`,

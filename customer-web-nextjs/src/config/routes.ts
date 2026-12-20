@@ -37,7 +37,7 @@ export const ROUTES = {
   ORDERS: "/siparislerim",
   ORDER_DETAIL: (id: string) => `/siparis/${id}`,
   WISHLIST: "/favorilerim",
-  ADDRESSES: "/adreslerim",
+  ADDRESSES: "/hesabim?tab=addresses",
   WALLET: "/cuzdan",
   SUPPORT: "/destek",
 
@@ -46,6 +46,18 @@ export const ROUTES = {
   CHECKOUT: "/odeme",
   ORDER_SUCCESS: "/siparis-basarili",
 } as const;
+
+export function customerLoginUrl(locale: string, pathname: string, search: string, hash = "") {
+  const login = `/${locale}${ROUTES.LOGIN}`;
+  const path = pathname.replace(/^\/[a-z]{2}(?=\/)/, "");
+  if (path === ROUTES.PROFILE && new URLSearchParams(search).get("tab") === "addresses") {
+    return `${login}?redirect=${encodeURIComponent(`/${locale}${ROUTES.ADDRESSES}`)}`;
+  }
+  if (isOrderCenterPath(path)) {
+    return `${login}?redirect=${encodeURIComponent(path + search + hash)}`;
+  }
+  return login;
+}
 
 export function isOrderCenterPath(pathname: string) {
   return /^\/(?:[a-z]{2}\/)?(?:siparislerim|siparis\/[1-9][0-9]*)\/?$/.test(pathname);

@@ -30,12 +30,14 @@ export default async function OrdersPage({ params }: Props) {
     redirect({ href: { pathname: ROUTES.LOGIN, query: { redirect: ROUTES.ORDERS } }, locale });
   }
   const orderT = await getTranslations({ locale, namespace: "order" });
+  const accountT = await getTranslations({ locale, namespace: "account" });
   const commonT = await getTranslations({ locale, namespace: "common" });
 
   return (
     <OrdersClient
       translations={{
         my_orders: orderT("my_orders"),
+        addresses: accountT("addresses"),
         order_number: orderT("order_number"),
         order_date: orderT("order_date"),
         status: orderT("status"),

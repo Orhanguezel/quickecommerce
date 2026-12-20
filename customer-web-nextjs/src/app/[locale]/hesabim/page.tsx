@@ -62,6 +62,8 @@ export default async function AccountPage({ params }: Props) {
         no_recently_viewed: accountT("no_recently_viewed"),
         clear_history: accountT("clear_history"),
         no_addresses: checkoutT("no_addresses"),
+        address_load_error: checkoutT("address_load_error"),
+        retry: commonT("retry"),
         address_saved: checkoutT("address_saved"),
         add_address: checkoutT("add_address"),
         address_type: checkoutT("address_type"),

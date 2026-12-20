@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Link } from "@/i18n/routing";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
-import { ROUTES } from "@/config/routes";
+import { customerLoginUrl, ROUTES } from "@/config/routes";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCurrencyStore } from "@/stores/currency-store";
 import {
@@ -206,8 +206,12 @@ export function AccountClient({ translations: t }: Props) {
     isError: profileError,
     refetch: refetchProfile,
   } = useProfileQuery(hasAuthToken);
-  const { data: addresses, isLoading: addressesLoading } =
-    useAddressListQuery(hasAuthToken);
+  const {
+    data: addresses,
+    isLoading: addressesLoading,
+    isError: addressesError,
+    refetch: refetchAddresses,
+  } = useAddressListQuery(hasAuthToken);
 
   // Order queries & mutations
   const { data: ordersData, isLoading: ordersLoading } = useOrderListQuery({
@@ -288,8 +292,8 @@ export function AccountClient({ translations: t }: Props) {
     logout();
     Cookies.remove(AUTH_USER);
     localStorage.removeItem("expires_at");
-    router.replace(`/${locale}/giris`);
-  }, [locale, logout, mounted, router]);
+    router.replace(customerLoginUrl(locale, ROUTES.PROFILE, searchParams.toString()));
+  }, [locale, logout, mounted, router, searchParams]);
 
   useEffect(() => {
     const tab = searchParams.get("tab");
@@ -861,6 +865,7 @@ export function AccountClient({ translations: t }: Props) {
                   <Button
                     variant="outline"
                     size="sm"
+                    disabled={addressesLoading || addressesError}
                     onClick={() => {
                       resetAddressForm();
                       // Pre-fill email and phone from profile for new address
@@ -917,6 +922,13 @@ export function AccountClient({ translations: t }: Props) {
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   {t.loading}
+                </div>
+              ) : addressesError ? (
+                <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+                  {t.address_load_error}
+                  <Button variant="outline" size="sm" onClick={() => refetchAddresses()}>
+                    {t.retry}
+                  </Button>
                 </div>
               ) : (
                 <>

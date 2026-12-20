@@ -24,6 +24,12 @@ class CustomerOrderCenterTest extends TestCase
 
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
+        // FeedbackNotificationService looks up an admin when a review is created.
+        Schema::create('users', function (Blueprint $table) {
+            $table->id();
+            $table->string('activity_scope');
+            $table->softDeletes();
+        });
         Schema::create('order_masters', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('customer_id');
