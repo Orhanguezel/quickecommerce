@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Resources\Com\SiteGeneralInfoResource;
 use App\Models\WhatsappConnection;
 use App\Models\WhatsappMessage;
 use App\Models\WhatsappWebhookEvent;
@@ -271,6 +272,51 @@ class WhatsappTest extends TestCase
         $event->update(['payload' => $payload, 'status' => 'pending']);
         $processor->process($event->id);
         $this->assertSame('read', $m->fresh()->status);
+    }
+
+    public function test_storefront_link_does_not_enable_whatsapp_sending_or_expose_private_settings(): void
+    {
+        config(['whatsapp.enabled' => false, 'whatsapp.storefront_enabled' => null]);
+        $c = $this->connection();
+        $c->update(['health' => [...$c->health, 'display_phone_number' => '+1 202 555 0123']]);
+        $settings = fn () => (new SiteGeneralInfoResource([]))->resolve(request());
+        $this->assertNull($settings()['whatsapp_business_phone']);
+        $this->assertArrayNotHasKey('com_google_recaptcha_v3_secret_key', $settings());
+
+        config(['whatsapp.storefront_enabled' => true]);
+        $this->assertSame('+12025550123', $settings()['whatsapp_business_phone']);
+        $this->assertSame('channel_disabled', app(WhatsappSender::class)->gate($this->message($c), $c));
+        config(['whatsapp.enabled' => true, 'whatsapp.storefront_enabled' => false]);
+        $this->assertNull($settings()['whatsapp_business_phone']);
+        config(['whatsapp.storefront_enabled' => null]);
+        $this->assertSame('+12025550123', $settings()['whatsapp_business_phone']);
+        Http::assertNothingSent();
+    }
+
+    public function test_storefront_only_shows_a_fresh_available_line_for_the_current_installation(): void
+    {
+        config(['whatsapp.storefront_enabled' => true]);
+        $phone = fn () => (new SiteGeneralInfoResource([]))->resolve(request())['whatsapp_business_phone'];
+        $this->assertNull($phone());
+        $c = $this->connection();
+        $health = [...$c->health, 'display_phone_number' => '+1 202 555 0199'];
+        $c->update(['health' => $health]);
+        $this->assertSame('+12025550199', $phone());
+        foreach ([
+            ['enabled' => false],
+            ['subscribed' => false],
+            ['checked_at' => now()->subMinutes(config('whatsapp.health_ttl_minutes') + 1)],
+            ['health' => [...$health, 'connected' => false]],
+            ['health' => [...$health, 'messaging_status' => 'BLOCKED']],
+            ['health' => [...$health, 'display_phone_number' => 'invalid']],
+            ['environment' => 'other-installation'],
+        ] as $change) {
+            $c->update($change);
+            $this->assertNull($phone());
+            $c->update(['enabled' => true, 'subscribed' => true, 'checked_at' => now(), 'health' => $health,
+                'environment' => app()->environment()]);
+        }
+        Http::assertNothingSent();
     }
 
     public function test_pilot_and_kill_switch_prevent_network_requests(): void

@@ -37,7 +37,6 @@ class SiteGeneralInfoResource extends JsonResource
             'com_user_login_otp' => com_option_get('com_user_login_otp'),
             'com_user_email_verification' => com_option_get('com_user_email_verification'),
             'com_google_recaptcha_v3_site_key' => com_option_get('com_google_recaptcha_v3_site_key'),
-            'com_google_recaptcha_v3_secret_key' => com_option_get('com_google_recaptcha_v3_secret_key'),
             'com_google_recaptcha_enable_disable' => com_option_get('com_google_recaptcha_enable_disable'),
             'otp_login_enabled_disable' => com_option_get('otp_login_enabled_disable'),
             'com_google_login_enabled' => com_option_get('com_google_login_enabled'),
@@ -65,12 +64,22 @@ class SiteGeneralInfoResource extends JsonResource
     }
     private function whatsappBusinessPhone(): ?string
     {
-        if (!config('whatsapp.enabled')) {
+        // Linking to the verified line does not authorize outbound API messages.
+        $showLink = config('whatsapp.storefront_enabled') ?? config('whatsapp.enabled');
+        if ($showLink !== true) {
             return null;
         }
 
         try {
-            $number = WhatsappConnection::current()?->health['display_phone_number'] ?? null;
+            $connection = WhatsappConnection::current();
+            if (! $connection?->enabled || ! $connection->subscribed
+                || ! ($connection->health['connected'] ?? false)
+                || ($connection->health['messaging_status'] ?? null) !== 'AVAILABLE'
+                || ! $connection->checked_at?->gte(now()->subMinutes(config('whatsapp.health_ttl_minutes')))) {
+                return null;
+            }
+
+            $number = $connection->health['display_phone_number'] ?? null;
 
             return is_string($number) ? WhatsappPhone::normalize($number) : null;
         } catch (QueryException | ValidationException) {

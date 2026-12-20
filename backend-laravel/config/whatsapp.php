@@ -2,6 +2,7 @@
 
 return [
     'enabled' => (bool) env('WHATSAPP_ENABLED', false),
+    'storefront_enabled' => env('WHATSAPP_STOREFRONT_ENABLED'),
     'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v23.0'),
     'callback_url' => env('WHATSAPP_CALLBACK_URL', rtrim(env('APP_URL', ''), '/').'/api/v1/webhooks/whatsapp'),
     'queue' => 'whatsapp',
