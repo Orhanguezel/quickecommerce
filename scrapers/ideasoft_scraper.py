@@ -50,6 +50,11 @@ SCRAPER_API_KEY = os.environ.get("SCRAPER_API_KEY", "")
 SCRAPER_FALLBACK_URL = os.environ.get("SCRAPER_FALLBACK_URL", "").rstrip("/")
 SCRAPER_FALLBACK_API_KEY = os.environ.get("SCRAPER_FALLBACK_API_KEY", "")
 SCRAPER_TIMEOUT = int(os.environ.get("SCRAPER_TIMEOUT", "90"))
+# Ulasilamayan kaynak saatlerce denenmez: 2026-12-22'de proteinavm 20 saatte 96/96
+# basarisiz istekle hem zinciri hem yedek scraper sunucusunun CPU'sunu kilitledi.
+MAX_CONSECUTIVE_FAILURES = int(os.environ.get("SCRAPER_MAX_CONSECUTIVE_FAILURES", "5"))
+MAX_FALLBACK_FAILURES = int(os.environ.get("SCRAPER_MAX_FALLBACK_FAILURES", "3"))
+_fallback_failures = 0
 
 
 @dataclass
@@ -93,6 +98,7 @@ def _scrape_endpoint(base_url: str, api_key: str, payload: dict) -> tuple[dict |
 
 def scrape(url: str, mode: str = "stealthy", solve_cf: bool = True) -> ScrapeResult:
     """Scrape with transient retries and an isolated-service fallback."""
+    global _fallback_failures
     if not SCRAPER_URL or not SCRAPER_API_KEY:
         return ScrapeResult(False, None, None, "scraper_env_missing")
 
@@ -115,6 +121,7 @@ def scrape(url: str, mode: str = "stealthy", solve_cf: bool = True) -> ScrapeRes
         SCRAPER_FALLBACK_URL
         and SCRAPER_FALLBACK_API_KEY
         and SCRAPER_FALLBACK_URL != SCRAPER_URL
+        and _fallback_failures < MAX_FALLBACK_FAILURES
     )
     if primary_failed and fallback_ready:
         fallback_data, fallback_error = _scrape_endpoint(
@@ -122,6 +129,12 @@ def scrape(url: str, mode: str = "stealthy", solve_cf: bool = True) -> ScrapeRes
             SCRAPER_FALLBACK_API_KEY,
             payload,
         )
+        if fallback_data is not None and fallback_data.get("success"):
+            _fallback_failures = 0
+        else:
+            _fallback_failures += 1
+            if _fallback_failures == MAX_FALLBACK_FAILURES:
+                print("  yedek scraper art arda basarisiz, bu calismada kapatildi", flush=True)
         if fallback_data is not None:
             data = fallback_data
             last_error = fallback_error
@@ -604,6 +617,7 @@ def run(site_base: str, output_file: str, vendor: str, default_category: str,
     products: list[dict] = []
     failed: list[str] = []
     started = time.time()
+    unreachable = 0
     for i, url in enumerate(urls, 1):
         res = scrape(url, mode="stealthy")
         # 429 (Too Many Requests) — Cloudflare/site rate-limit'i: artan bekleme
@@ -620,7 +634,12 @@ def run(site_base: str, output_file: str, vendor: str, default_category: str,
         if not res.ok or not res.html:
             failed.append(url)
             print(f"  [{i}/{len(urls)}] FAIL: {url[-50:]} ({res.error})", flush=True)
+            unreachable += 1
+            if unreachable >= MAX_CONSECUTIVE_FAILURES:
+                print(f"HATA: art arda {unreachable} sayfa alinamadi, kaynak birakildi.", file=sys.stderr)
+                raise SystemExit(75)
             continue
+        unreachable = 0
         product = parse_product(res.html, url, vendor, default_category)
         if not product or not product.get("original_price"):
             failed.append(url)

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tum scraperlar + sync chain — gunluk cron entry
 set -uo pipefail
+export LC_ALL=C.UTF-8
 
 cd /var/www/quikecommerce
 DATE=$(date +%Y%m%d)
@@ -57,6 +58,15 @@ send_tg() {
     -d "disable_web_page_preview=true" > /dev/null
 }
 
+# Ayni anda tek tarama zinciri calisir. Kilit surec bitince kendiliginden kalkar.
+exec 9>"${SCRAPER_LOCK_FILE:-/run/lock/quikecommerce-scrapers.lock}"
+if ! flock -n 9; then
+  echo "FAIL: onceki tarama zinciri hala calisiyor, bu calisma atlandi: $(date -Iseconds)" >&2
+  send_tg "🚨 <b>Scraper atlandi — ${DATE}</b>
+Onceki tarama zinciri hala calisiyor."
+  exit 75
+fi
+
 FAIL_COUNT=0
 FAIL_LIST=""
 
@@ -90,10 +100,12 @@ run_scraper() {
     _surl="$LOCAL_SCRAPER_URL"; _skey="$LOCAL_SCRAPER_API_KEY"
     echo "  (yerel stealth servis kullaniliyor: $name)"
   fi
+  # Tek kaynak zincirin geri kalanini bekletemez (en uzun olagan sure ~3,5 saat).
+  local limit=(timeout -k 30 "${SCRAPER_MAX_SECONDS:-18000}")
   if [ -n "$extra_args" ]; then
-    SCRAPER_URL="$_surl" SCRAPER_API_KEY="$_skey" SCRAPER_FALLBACK_URL="$_fallback_url" SCRAPER_FALLBACK_API_KEY="$_fallback_key" $VENV "$script_path" $extra_args
+    SCRAPER_URL="$_surl" SCRAPER_API_KEY="$_skey" SCRAPER_FALLBACK_URL="$_fallback_url" SCRAPER_FALLBACK_API_KEY="$_fallback_key" "${limit[@]}" $VENV "$script_path" $extra_args
   else
-    SCRAPER_URL="$_surl" SCRAPER_API_KEY="$_skey" SCRAPER_FALLBACK_URL="$_fallback_url" SCRAPER_FALLBACK_API_KEY="$_fallback_key" $VENV "$script_path"
+    SCRAPER_URL="$_surl" SCRAPER_API_KEY="$_skey" SCRAPER_FALLBACK_URL="$_fallback_url" SCRAPER_FALLBACK_API_KEY="$_fallback_key" "${limit[@]}" $VENV "$script_path"
   fi
   local exit=$?
   local end_ts=$(date +%s)
