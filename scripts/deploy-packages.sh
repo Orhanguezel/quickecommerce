@@ -12,7 +12,7 @@ APP=/var/www/quikecommerce
 MODE="${1:-yayin}"
 case "$MODE" in yayin|--yalniz-dene) ;; *) echo "Bilinmeyen seçenek: $MODE" >&2; exit 2 ;; esac
 [[ "$SERVER" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "Geçersiz sunucu adı" >&2; exit 2; }
-gate() { "$ROOT/../calisma-plani/yayin-kapisi" "${LOLA_ARAC:?LOLA_ARAC gerekli}" >/dev/null; }
+gate() { "$ROOT/../calisma-plani/yayin-kapisi" "${LOLA_ARAC:?LOLA_ARAC gerekli}" "$SERVER" >/dev/null; }
 remote() { ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 "$SERVER" "$@"; }
 
 gate

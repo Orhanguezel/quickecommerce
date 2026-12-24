@@ -29,7 +29,7 @@ while IFS=$'\t' read -r status f; do
 done < <(git diff --no-renames --name-status "$base" "$head" -- scrapers)
 (( ${#files[@]} )) || { echo 'No scraper change.'; exit 0; }
 git archive "$head" -- "${files[@]}" > "$work/pack/code.tar"
-if [[ $action == --apply ]]; then "$plan/yayin-kapisi" "${LOLA_ARAC:?}" > /dev/null; fi
+if [[ $action == --apply ]]; then "$plan/yayin-kapisi" "${LOLA_ARAC:?}" "$host" > /dev/null; fi
 tar -C "$work/pack" -cf - . | ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=8 "$host" "action=$action"$'\n'"$(cat <<'REMOTE'
 export LC_ALL=C
 set -euo pipefail

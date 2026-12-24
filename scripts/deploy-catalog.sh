@@ -10,7 +10,7 @@ build=${3:?tested BUILD_ID}
 [[ $base =~ ^[0-9a-f]{40}$ && $target =~ ^[0-9a-f]{40}$ && $build =~ ^[a-zA-Z0-9_-]+$ ]]
 host=${SPORTO_SSH_HOST:-vps-sportoonline}
 plan=${LOLA_CALISMA_PLANI:-../calisma-plani}
-gate() { "$plan/yayin-kapisi" "${LOLA_ARAC:?}" >/dev/null; }
+gate() { "$plan/yayin-kapisi" "${LOLA_ARAC:?}" "$host" >/dev/null; }
 gate
 test "$(git branch --show-current)" = main
 test -z "$(git status --porcelain)"
