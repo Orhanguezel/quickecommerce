@@ -5,6 +5,7 @@ namespace Spatie\MediaLibrary\Conversions;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\InvalidConversion;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -58,8 +59,8 @@ class ConversionCollection extends Collection
             return;
         }
 
-        /** @var \Spatie\MediaLibrary\HasMedia $model */
-        $model = new $modelName;
+        /** @var HasMedia $model */
+        $model = app($modelName);
 
         /*
          * In some cases the user might want to get the actual model
@@ -67,7 +68,7 @@ class ConversionCollection extends Collection
          * properties. This will causes extra queries.
          */
         if ($model->registerMediaConversionsUsingModelInstance && $media->model) {
-            /** @var \Spatie\MediaLibrary\HasMedia $model */
+            /** @var HasMedia $model */
             $model = $media->model;
 
             $model->mediaConversions = [];

@@ -29,8 +29,8 @@ class PerformManipulationsAction
 
         File::copy($imageFile, $conversionTempFile);
 
-        $supportedFormats = ['jpg', 'jpeg', 'pjpg', 'png', 'gif', 'webp'];
-        if ($conversion->shouldKeepOriginalImageFormat() && in_array($media->extension, $supportedFormats)) {
+        $supportedFormats = ['jpg', 'jpeg', 'pjpg', 'png', 'gif', 'webp', 'avif'];
+        if ($conversion->shouldKeepOriginalImageFormat() && in_array(strtolower($media->extension), $supportedFormats)) {
             $conversion->format($media->extension);
         }
 

@@ -79,18 +79,19 @@ abstract class AsymmetricKey
     private static $invisiblePlugins = [];
 
     /**
-     * Available Engines
-     *
-     * @var boolean[]
-     */
-    protected static $engines = [];
-
-    /**
      * Key Comment
      *
      * @var null|string
      */
     private $comment;
+
+    /**
+     * OpenSSL configuration file name.
+     *
+     * @see self::createKey()
+     * @var ?string
+     */
+    protected static $configFile;
 
     /**
      * @param string $type
@@ -117,6 +118,10 @@ abstract class AsymmetricKey
         if (!isset(self::$zero)) {
             self::$zero = new BigInteger(0);
             self::$one = new BigInteger(1);
+        }
+
+        if (!isset(self::$configFile)) {
+            self::$configFile = dirname(__FILE__) . '/../../openssl.cnf';
         }
 
         self::loadPlugins('Keys');
@@ -163,7 +168,11 @@ abstract class AsymmetricKey
         $components['format'] = $format;
         $components['secret'] = isset($components['secret']) ? $components['secret'] : '';
         $comment = isset($components['comment']) ? $components['comment'] : null;
-        $new = static::onLoad($components);
+        try {
+            $new = static::onLoad($components);
+        } catch (\Exception $e) {
+            throw new NoKeyLoadedException('Unable to read key');
+        }
         $new->format = $format;
         $new->comment = $comment;
         return $new instanceof PrivateKey ?
@@ -364,6 +373,18 @@ abstract class AsymmetricKey
     }
 
     /**
+     * Sets the OpenSSL config file path
+     *
+     * Set to the empty string to use the default config file
+     *
+     * @param string $val
+     */
+    public static function setOpenSSLConfigPath($val)
+    {
+        self::$configFile = $val;
+    }
+
+    /**
      * Add a fileformat plugin
      *
      * The plugin needs to either already be loaded or be auto-loadable.
@@ -419,34 +440,28 @@ abstract class AsymmetricKey
     }
 
     /**
-     * Tests engine validity
-     *
+     * Force engine (useful for unit testing)
      */
-    public static function useBestEngine()
+    public static function forceEngine($engine = null)
     {
-        static::$engines = [
-            'PHP' => true,
-            'OpenSSL' => extension_loaded('openssl'),
-            // this test can be satisfied by either of the following:
-            // http://php.net/manual/en/book.sodium.php
-            // https://github.com/paragonie/sodium_compat
-            'libsodium' => function_exists('sodium_crypto_sign_keypair')
-        ];
-
-        return static::$engines;
+        if (!isset($engine)) {
+            static::$forcedEngine = null;
+            return;
+        }
+        switch ($engine) {
+            case 'PHP':
+            case 'OpenSSL':
+            case 'libsodium':
+                static::$forcedEngine = $engine;
+                break;
+            default:
+                throw new \InvalidArgumentException('Valid engines are null, PHP, OpenSSL or libsodium');
+        }
     }
 
-    /**
-     * Flag to use internal engine only (useful for unit testing)
-     *
-     */
-    public static function useInternalEngine()
+    public static function getForcedEngine()
     {
-        static::$engines = [
-            'PHP' => true,
-            'OpenSSL' => false,
-            'libsodium' => false
-        ];
+        return static::$forcedEngine;
     }
 
     /**
@@ -577,5 +592,43 @@ abstract class AsymmetricKey
         return $z2->compare(self::$zero) < 0 ?
             $this->int2octets($z1) :
             $this->int2octets($z2);
+    }
+
+    /**
+     * Makes a nonce have a fixed bit length
+     *
+     * Exponentiation and scalar multiplication loop over each bit of the nonce so if it has leading zeros then
+     * they'll finish faster. Over enough signatures that's enough to recover the private key. Adding the order (once or
+     * twice) doesn't change the result but does make it so that the bit length is always the same.
+     *
+     * @link https://eprint.iacr.org/2011/232 Remote Timing Attacks are Still Practical
+     * @param BigInteger $k
+     * @param BigInteger $order
+     * @return BigInteger
+     */
+    protected static function padNonce(BigInteger $k, BigInteger $order)
+    {
+        $once = $k->add($order);
+        $twice = $once->add($order);
+        return $once->getLength() > $order->getLength() ? $once : $twice;
+    }
+
+    /**
+     * Computes the modular inverse of a nonce
+     *
+     * How long modInverse() takes depends on the number being inverted so a random multiple of the nonce is inverted, instead
+     *
+     * @link https://en.wikipedia.org/wiki/Blinding_(cryptography)
+     * @param BigInteger $k
+     * @param BigInteger $order
+     * @return BigInteger
+     */
+    protected static function invertNonce(BigInteger $k, BigInteger $order)
+    {
+        $one = new BigInteger(1);
+        $blind = BigInteger::randomRange($one, $order->subtract($one));
+        list(, $blinded) = $k->multiply($blind)->divide($order);
+        list(, $kinv) = $blinded->modInverse($order)->multiply($blind)->divide($order);
+        return $kinv;
     }
 }

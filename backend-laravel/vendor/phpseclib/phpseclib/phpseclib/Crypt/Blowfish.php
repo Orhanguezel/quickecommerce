@@ -88,7 +88,7 @@
  *
  * # Credit
  *
- * phpseclib's bcrypt implementation is based losely off of OpenSSH's implementation:
+ * phpseclib's bcrypt implementation is based loosely off of OpenSSH's implementation:
  *
  * https://github.com/openssh/openssh-portable/blob/master/openbsd-compat/bcrypt_pbkdf.c
  *
@@ -448,8 +448,8 @@ class Blowfish extends BlockCipher
     protected static function initialize_static_variables()
     {
         if (is_float(self::$sbox[0x200])) {
-            self::$sbox = array_map('intval', self::$sbox);
-            self::$parray = array_map('intval', self::$parray);
+            self::$sbox = array_map([self::class, 'safe_intval'], self::$sbox);
+            self::$parray = array_map([self::class, 'safe_intval'], self::$parray);
         }
 
         parent::initialize_static_variables();

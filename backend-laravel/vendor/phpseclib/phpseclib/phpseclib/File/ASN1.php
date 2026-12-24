@@ -131,6 +131,8 @@ abstract class ASN1
      */
     private static $encoded;
 
+    private static $use64BitOIDHandling;
+
     /**
      * Type mapping table for the ANY type.
      *
@@ -190,6 +192,7 @@ abstract class ASN1
      *
      * @param Element|string $encoded
      * @return ?array
+     * @changed in phpseclib 4.0.0
      */
     public static function decodeBER($encoded)
     {
@@ -217,13 +220,23 @@ abstract class ASN1
      * @param string $encoded
      * @param int $start
      * @param int $encoded_pos
+     * @param int $end
+     * @param int $depth
      * @return array|bool
      */
-    private static function decode_ber($encoded, $start = 0, $encoded_pos = 0)
+    private static function decode_ber($encoded, $start = 0, $encoded_pos = 0, $end = null, $depth = 0)
     {
+        if ($depth > 128) {
+            return false;
+        }
+
+        if ($end === null) {
+            $end = strlen($encoded);
+        }
+
         $current = ['start' => $start];
 
-        if (!isset($encoded[$encoded_pos])) {
+        if ($encoded_pos >= $end) {
             return false;
         }
         $type = ord($encoded[$encoded_pos++]);
@@ -236,7 +249,7 @@ abstract class ASN1
             $tag = 0;
             // process septets (since the eighth bit is ignored, it's not an octet)
             do {
-                if (!isset($encoded[$encoded_pos])) {
+                if ($encoded_pos >= $end) {
                     return false;
                 }
                 $temp = ord($encoded[$encoded_pos++]);
@@ -255,7 +268,7 @@ abstract class ASN1
         $start += $startOffset;
 
         // Length, as discussed in paragraph 8.1.3 of X.690-0207.pdf#page=13
-        if (!isset($encoded[$encoded_pos])) {
+        if ($encoded_pos >= $end) {
             return false;
         }
         $length = ord($encoded[$encoded_pos++]);
@@ -263,11 +276,14 @@ abstract class ASN1
         if ($length == 0x80) { // indefinite length
             // "[A sender shall] use the indefinite form (see 8.1.3.6) if the encoding is constructed and is not all
             //  immediately available." -- paragraph 8.1.3.2.c
-            $length = strlen($encoded) - $encoded_pos;
+            $length = $end - $encoded_pos;
         } elseif ($length & 0x80) { // definite length, long form
             // technically, the long form of the length can be represented by up to 126 octets (bytes), but we'll only
             // support it up to four.
             $length &= 0x7F;
+            if ($length > $end - $encoded_pos) {
+                return false;
+            }
             $temp = substr($encoded, $encoded_pos, $length);
             $encoded_pos += $length;
             // tags of indefinte length don't really have a header length; this length includes the tag
@@ -278,12 +294,15 @@ abstract class ASN1
             $current += ['headerlength' => 2];
         }
 
-        if ($length > (strlen($encoded) - $encoded_pos)) {
+        if ($length > ($end - $encoded_pos)) {
             return false;
         }
 
-        $content = substr($encoded, $encoded_pos, $length);
-        $content_pos = 0;
+        // $content isn't a copy of the content: copying it at every level of a deeply nested structure would make the
+        // memory used grow with the square of the depth
+        $content = $encoded;
+        $content_pos = $encoded_pos;
+        $content_end = $encoded_pos + $length;
 
         // at this point $length can be overwritten. it's only accurate for definite length things as is
 
@@ -305,7 +324,7 @@ abstract class ASN1
                     return [
                         'type'     => $class,
                         'constant' => $tag,
-                        'content'  => $content,
+                        'content'  => substr($content, $content_pos, $length),
                         'length'   => $length + $start - $current['start']
                     ] + $current;
                 }
@@ -313,13 +332,13 @@ abstract class ASN1
                 $newcontent = [];
                 $remainingLength = $length;
                 while ($remainingLength > 0) {
-                    $temp = self::decode_ber($content, $start, $content_pos);
+                    $temp = self::decode_ber($content, $start, $content_pos, $content_end, $depth + 1);
                     if ($temp === false) {
                         break;
                     }
                     $length = $temp['length'];
                     // end-of-content octets - see paragraph 8.1.5
-                    if (substr($content, $content_pos + $length, 2) == "\0\0") {
+                    if ($content_end - ($content_pos + $length) >= 2 && substr($content, $content_pos + $length, 2) == "\0\0") {
                         $length += 2;
                         $start += $length;
                         $newcontent[] = $temp;
@@ -349,7 +368,7 @@ abstract class ASN1
         switch ($tag) {
             case self::TYPE_BOOLEAN:
                 // "The contents octets shall consist of a single octet." -- paragraph 8.2.1
-                if ($constructed || strlen($content) != 1) {
+                if ($constructed || $content_end - $content_pos != 1) {
                     return false;
                 }
                 $current['content'] = (bool) ord($content[$content_pos]);
@@ -359,7 +378,7 @@ abstract class ASN1
                 if ($constructed) {
                     return false;
                 }
-                $current['content'] = new BigInteger(substr($content, $content_pos), -256);
+                $current['content'] = new BigInteger(substr($content, $content_pos, $content_end - $content_pos), -256);
                 break;
             case self::TYPE_REAL: // not currently supported
                 return false;
@@ -368,13 +387,13 @@ abstract class ASN1
                 // the number of unused bits in the final subsequent octet. The number shall be in the range zero to
                 // seven.
                 if (!$constructed) {
-                    $current['content'] = substr($content, $content_pos);
+                    $current['content'] = substr($content, $content_pos, $content_end - $content_pos);
                 } else {
-                    $temp = self::decode_ber($content, $start, $content_pos);
+                    $temp = self::decode_ber($content, $start, $content_pos, $content_end, $depth + 1);
                     if ($temp === false) {
                         return false;
                     }
-                    $length -= (strlen($content) - $content_pos);
+                    $length -= ($content_end - $content_pos);
                     $last = count($temp) - 1;
                     for ($i = 0; $i < $last; $i++) {
                         // all subtags should be bit strings
@@ -392,12 +411,12 @@ abstract class ASN1
                 break;
             case self::TYPE_OCTET_STRING:
                 if (!$constructed) {
-                    $current['content'] = substr($content, $content_pos);
+                    $current['content'] = substr($content, $content_pos, $content_end - $content_pos);
                 } else {
                     $current['content'] = '';
                     $length = 0;
-                    while (substr($content, $content_pos, 2) != "\0\0") {
-                        $temp = self::decode_ber($content, $length + $start, $content_pos);
+                    while ($content_end - $content_pos < 2 || substr($content, $content_pos, 2) != "\0\0") {
+                        $temp = self::decode_ber($content, $length + $start, $content_pos, $content_end, $depth + 1);
                         if ($temp === false) {
                             return false;
                         }
@@ -409,14 +428,14 @@ abstract class ASN1
                         $current['content'] .= $temp['content'];
                         $length += $temp['length'];
                     }
-                    if (substr($content, $content_pos, 2) == "\0\0") {
+                    if ($content_end - $content_pos >= 2 && substr($content, $content_pos, 2) == "\0\0") {
                         $length += 2; // +2 for the EOC
                     }
                 }
                 break;
             case self::TYPE_NULL:
                 // "The contents octets shall not contain any octets." -- paragraph 8.8.2
-                if ($constructed || strlen($content)) {
+                if ($constructed || $content_end > $content_pos) {
                     return false;
                 }
                 break;
@@ -427,15 +446,14 @@ abstract class ASN1
                 }
                 $offset = 0;
                 $current['content'] = [];
-                $content_len = strlen($content);
-                while ($content_pos < $content_len) {
+                while ($content_pos < $content_end) {
                     // if indefinite length construction was used and we have an end-of-content string next
                     // see paragraphs 8.1.1.3, 8.1.3.2, 8.1.3.6, 8.1.5, and (for an example) 8.6.4.2
-                    if (!isset($current['headerlength']) && substr($content, $content_pos, 2) == "\0\0") {
+                    if (!isset($current['headerlength']) && $content_end - $content_pos >= 2 && substr($content, $content_pos, 2) == "\0\0") {
                         $length = $offset + 2; // +2 for the EOC
                         break 2;
                     }
-                    $temp = self::decode_ber($content, $start + $offset, $content_pos);
+                    $temp = self::decode_ber($content, $start + $offset, $content_pos, $content_end, $depth + 1);
                     if ($temp === false) {
                         return false;
                     }
@@ -448,7 +466,7 @@ abstract class ASN1
                 if ($constructed) {
                     return false;
                 }
-                $current['content'] = self::decodeOID(substr($content, $content_pos));
+                $current['content'] = self::decodeOID(substr($content, $content_pos, $content_end - $content_pos));
                 if ($current['content'] === false) {
                     return false;
                 }
@@ -484,14 +502,14 @@ abstract class ASN1
                 if ($constructed) {
                     return false;
                 }
-                $current['content'] = substr($content, $content_pos);
+                $current['content'] = substr($content, $content_pos, $content_end - $content_pos);
                 break;
             case self::TYPE_UTC_TIME:
             case self::TYPE_GENERALIZED_TIME:
                 if ($constructed) {
                     return false;
                 }
-                $current['content'] = self::decodeTime(substr($content, $content_pos), $tag);
+                $current['content'] = self::decodeTime(substr($content, $content_pos, $content_end - $content_pos), $tag);
                 break;
             default:
                 return false;
@@ -514,6 +532,7 @@ abstract class ASN1
      * @param array $mapping
      * @param array $special
      * @return array|bool|Element|string|null
+     * @changed in phpseclib 4.0.0
      */
     public static function asn1map(array $decoded, $mapping, $special = [])
     {
@@ -536,7 +555,7 @@ abstract class ASN1
             case $mapping['type'] == self::TYPE_CHOICE:
                 foreach ($mapping['children'] as $key => $option) {
                     switch (true) {
-                        case isset($option['constant']) && $option['constant'] == $decoded['constant']:
+                        case isset($option['constant']) && isset($decoded['constant']) && $option['constant'] == $decoded['constant']:
                         case !isset($option['constant']) && $option['type'] == $decoded['type']:
                             $value = self::asn1map($decoded, $option, $special);
                             break;
@@ -616,10 +635,19 @@ abstract class ASN1
                             if (isset($constant) && isset($temp['constant'])) {
                                 // Can only match if constants and class match.
                                 $maymatch = $constant == $temp['constant'] && $childClass == $tempClass;
-                            } else {
+                            } elseif (!isset($constant) && !isset($temp['constant'])) {
                                 // Can only match if no constant expected and type matches or is generic.
                                 $maymatch = !isset($child['constant']) && array_search($child['type'], [$temp['type'], self::TYPE_ANY, self::TYPE_CHOICE]) !== false;
+                            } else {
+                                $maymatch = false;
                             }
+                        } elseif (isset($child['constant'])) {
+                            // a CHOICE that is itself tagged is identified by that tag. its alternatives
+                            // can't be used to tell it apart from a sibling with the same CHOICE definition
+                            // (eg. issuerLogo [1] / subjectLogo [2] in RFC 9399's LogotypeExtn).
+                            $maymatch = isset($temp['constant']) &&
+                                $child['constant'] == $temp['constant'] &&
+                                $temp['type'] == self::CLASS_CONTEXT_SPECIFIC;
                         }
                     }
 
@@ -692,6 +720,11 @@ abstract class ASN1
                                 // Can only match if no constant expected and type matches or is generic.
                                 $maymatch = !isset($child['constant']) && array_search($child['type'], [$temp['type'], self::TYPE_ANY, self::TYPE_CHOICE]) !== false;
                             }
+                        } elseif (isset($child['constant'])) {
+                            // see the comment in the TYPE_SEQUENCE case
+                            $maymatch = isset($temp['constant']) &&
+                                $child['constant'] == $temp['constant'] &&
+                                $tempClass == self::CLASS_CONTEXT_SPECIFIC;
                         }
 
                         if ($maymatch) {
@@ -840,6 +873,7 @@ abstract class ASN1
      * @param array $mapping
      * @param array $special
      * @return string
+     * @changed in phpseclib 4.0.0
      */
     public static function encodeDER($source, $mapping, $special = [])
     {
@@ -1141,11 +1175,24 @@ abstract class ASN1
                 $value = chr($tag) . self::encodeLength(strlen($value)) . $value;
                 $tag = ($mapping['class'] << 6) | 0x20 | $mapping['cast'];
             } else {
-                $tag = ($mapping['class'] << 6) | (ord($temp[0]) & 0x20) | $mapping['cast'];
+                $tag = ($mapping['class'] << 6) | ($tag & 0x20) | $mapping['cast'];
             }
         }
 
         return chr($tag) . self::encodeLength(strlen($value)) . $value;
+    }
+
+    public static function enable64BitOIDHandling()
+    {
+        if (PHP_INT_SIZE === 4) {
+            throw new \RuntimeException('64-bit OID handling is unavailable on 32-bit PHP installs');
+        }
+        self::$use64BitOIDHandling = true;
+    }
+
+    public static function disable64BitOIDHandling()
+    {
+        self::$use64BitOIDHandling = false;
     }
 
     /**
@@ -1155,6 +1202,7 @@ abstract class ASN1
      *
      * @param string $content
      * @return string
+     * @changed in phpseclib 4.0.0
      */
     public static function decodeOID($content)
     {
@@ -1165,12 +1213,16 @@ abstract class ASN1
             $eighty = new BigInteger(80);
         }
 
+        if (!isset(self::$use64BitOIDHandling)) {
+            self::$use64BitOIDHandling = PHP_INT_SIZE === 8;
+        }
+
         $oid = [];
         $pos = 0;
         $len = strlen($content);
         // see https://github.com/openjdk/jdk/blob/2deb318c9f047ec5a4b160d66a4b52f93688ec42/src/java.base/share/classes/sun/security/util/ObjectIdentifier.java#L55
-        if ($len > 4096) {
-            //throw new \RuntimeException("Object identifier size is limited to 4096 bytes ($len bytes present)");
+        if ($len > 128) {
+            //throw new \RuntimeException("Object identifier size is limited to 128 bytes ($len bytes present)");
             return false;
         }
 
@@ -1179,13 +1231,50 @@ abstract class ASN1
         }
 
         $n = new BigInteger();
-        while ($pos < $len) {
-            $temp = ord($content[$pos++]);
-            $n = $n->bitwise_leftShift(7);
-            $n = $n->bitwise_or(new BigInteger($temp & 0x7F));
-            if (~$temp & 0x80) {
-                $oid[] = $n;
-                $n = new BigInteger();
+        $subn = $numBytes = 0;
+        if (self::$use64BitOIDHandling) {
+            $prefix = '';
+            while ($pos < $len) {
+                $temp = ord($content[$pos++]);
+                $subn <<= 7;
+                $subn |= ($temp & 0x7F);
+                $numBytes++;
+                $endByte = ~$temp & 0x80;
+                if ($numBytes === PHP_INT_SIZE) {
+                    $prefix .= substr(pack('J', $subn), 1); // we're basically left shifting by 7 bytes
+                    $subn = $numBytes = 0;
+                    if ($endByte) {
+                        $oid[] = new BigInteger($prefix, 256);
+                        $prefix = '';
+                    }
+                } elseif ($endByte) {
+                    if (strlen($prefix)) {
+                        $arc = new BigInteger($prefix, 256);
+                        $arc = $arc->bitwise_leftShift($numBytes * 7);
+                        $oid[] = $arc->bitwise_or(new BigInteger($subn));
+                        $prefix = '';
+                    } else {
+                        $oid[] = new BigInteger($subn);
+                    }
+                    $subn = $numBytes = 0;
+                }
+            }
+        } else {
+            while ($pos < $len) {
+                $temp = ord($content[$pos++]);
+                $subn <<= 7;
+                $subn |= ($temp & 0x7F);
+                $numBytes++;
+                $endByte = ~$temp & 0x80;
+                if ($numBytes === PHP_INT_SIZE || $endByte) {
+                    $n = $n->bitwise_leftShift($numBytes * 7);
+                    $n = $n->bitwise_or(new BigInteger($subn));
+                    $subn = $numBytes = 0;
+                    if ($endByte) {
+                        $oid[] = $n;
+                        $n = new BigInteger();
+                    }
+                }
             }
         }
         $part1 = array_shift($oid);
@@ -1272,6 +1361,7 @@ abstract class ASN1
      * @param string $content
      * @param int $tag
      * @return \DateTime|false
+     * @changed in phpseclib 4.0.0
      */
     private static function decodeTime($content, $tag)
     {
@@ -1282,6 +1372,11 @@ abstract class ASN1
            GeneralizedTime:
            http://tools.ietf.org/html/rfc5280#section-4.1.2.5.2
            http://www.obj-sys.com/asn1tutorial/node14.html */
+
+        // DateTime::createFromFormat() throws a ValueError (an \Error, not an \Exception) on NUL bytes
+        if (strpos($content, "\0") !== false) {
+            return false;
+        }
 
         $format = 'YmdHis';
 
@@ -1317,6 +1412,7 @@ abstract class ASN1
      * Sets the time / date format for asn1map().
      *
      * @param string $format
+     * @removed in phpseclib 4.0.0
      */
     public static function setTimeFormat($format)
     {
@@ -1330,6 +1426,7 @@ abstract class ASN1
      * Previously loaded OIDs are retained.
      *
      * @param array $oids
+     * @changed in phpseclib 4.0.0
      */
     public static function loadOIDs(array $oids)
     {
@@ -1344,6 +1441,7 @@ abstract class ASN1
      * Previously loaded filters are not retained.
      *
      * @param array $filters
+     * @removed in phpseclib 4.0.0
      */
     public static function setFilters(array $filters)
     {
@@ -1360,6 +1458,7 @@ abstract class ASN1
      * @param int $from
      * @param int $to
      * @return string
+     * @removed in phpseclib 4.0.0
      */
     public static function convert($in, $from = self::TYPE_UTF8_STRING, $to = self::TYPE_UTF8_STRING)
     {
@@ -1466,8 +1565,13 @@ abstract class ASN1
      */
     public static function extractBER($str)
     {
+        // DER and BER can hold bytes that look like PEM, but PEM has no control characters besides whitespace
+        if (is_string($str) && preg_match('#[\x00-\x08\x0B\x0C\x0E-\x1F]#', $str)) {
+            return $str;
+        }
+
         /* X.509 certs are assumed to be base64 encoded but sometimes they'll have additional things in them
-         * above and beyond the ceritificate.
+         * above and beyond the certificate.
          * ie. some may have the following preceding the -----BEGIN CERTIFICATE----- line:
          *
          * Bag Attributes
@@ -1475,16 +1579,18 @@ abstract class ASN1
          * subject=/O=organization/OU=org unit/CN=common name
          * issuer=/O=organization/CN=common name
          */
+        // a match always starts at the first dash of a run, so the (?<!-)s below don't change what's removed;
+        // they stop PCRE from trying every other dash too, which takes quadratic time on PHP < 7.2 or without PCRE's JIT
         if (strlen($str) > ini_get('pcre.backtrack_limit')) {
             $temp = $str;
         } else {
             $temp = preg_replace('#.*?^-+[^-]+-+[\r\n ]*$#ms', '', $str, 1);
-            $temp = preg_replace('#-+END.*[\r\n ]*.*#ms', '', $temp, 1);
+            $temp = preg_replace('#(?<!-)-+END.*[\r\n ]*.*#ms', '', $temp, 1);
         }
         // remove new lines
         $temp = str_replace(["\r", "\n", ' '], '', $temp);
         // remove the -----BEGIN CERTIFICATE----- and -----END CERTIFICATE----- stuff
-        $temp = preg_replace('#^-+[^-]+-+|-+[^-]+-+$#', '', $temp);
+        $temp = preg_replace('#^-+[^-]+-+|(?<!-)-+[^-]+-+$#', '', $temp);
         $temp = preg_match('#^[a-zA-Z\d/+]*={0,2}$#', $temp) ? Strings::base64_decode($temp) : false;
         return $temp != false ? $temp : $str;
     }
@@ -1516,7 +1622,7 @@ abstract class ASN1
      * of phpseclib may not be unmapped in the next version, so apps that are looking at this OID may not be able
      * to work from version to version.
      *
-     * This method will return the OID if a name is passed to it and if no mapping is avialable it'll assume that
+     * This method will return the OID if a name is passed to it and if no mapping is available it'll assume that
      * what's being passed to it already is an OID and return that instead. A few examples.
      *
      * getOID('2.16.840.1.101.3.4.2.1') == '2.16.840.1.101.3.4.2.1'
@@ -1525,6 +1631,7 @@ abstract class ASN1
      *
      * @param string $name
      * @return string
+     * @removed in phpseclib 4.0.0
      */
     public static function getOID($name)
     {

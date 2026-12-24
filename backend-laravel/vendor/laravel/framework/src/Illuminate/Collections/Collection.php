@@ -1808,11 +1808,12 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
     /**
      * Flatten a multi-dimensional associative array with dots.
      *
+     * @param  int  $depth
      * @return static
      */
-    public function dot()
+    public function dot($depth = INF)
     {
-        return new static(Arr::dot($this->all()));
+        return new static(Arr::dot($this->all(), '', $depth));
     }
 
     /**
@@ -1834,8 +1835,22 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      */
     public function unique($key = null, $strict = false)
     {
-        if (is_null($key) && $strict === false) {
+        if ($key === null && $strict === false) {
             return new static(array_unique($this->items, SORT_REGULAR));
+        }
+
+        if ($key === null && $strict === true) {
+            $canUseFastPath = true;
+            foreach ($this->items as $item) {
+                if (! is_string($item)) {
+                    $canUseFastPath = false;
+                    break;
+                }
+            }
+
+            if ($canUseFastPath) {
+                return new static(array_unique($this->items, SORT_STRING));
+            }
         }
 
         $callback = $this->valueRetriever($key);

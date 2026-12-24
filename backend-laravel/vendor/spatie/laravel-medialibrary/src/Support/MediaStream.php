@@ -50,11 +50,7 @@ class MediaStream implements Responsable
                 }
 
                 if ($item instanceof Collection) {
-                    return $item->reduce(function (array $carry, Media $media) {
-                        $carry[] = $media;
-
-                        return $carry;
-                    }, []);
+                    return array_values(array_map(fn (Media $media) => $media, $item->all()));
                 }
 
                 return $item;
@@ -127,11 +123,27 @@ class MediaStream implements Responsable
         $extension = pathinfo($fileName, PATHINFO_EXTENSION);
         $fileNameWithoutExtension = pathinfo($fileName, PATHINFO_FILENAME);
 
+        if ($extension === '') {
+            return "{$fileNameWithoutExtension} ({$count})";
+        }
+
         return "{$fileNameWithoutExtension} ({$count}).{$extension}";
     }
 
     protected function getZipFileNamePrefix(Collection $mediaItems, int $currentIndex): string
     {
-        return $mediaItems[$currentIndex]->hasCustomProperty('zip_filename_prefix') ? $mediaItems[$currentIndex]->getCustomProperty('zip_filename_prefix') : '';
+        $media = $mediaItems[$currentIndex];
+
+        if (! $media->hasCustomProperty('zip_filename_prefix')) {
+            return '';
+        }
+
+        $prefix = str_replace('\\', '/', (string) $media->getCustomProperty('zip_filename_prefix'));
+
+        $prefix = collect(explode('/', $prefix))
+            ->reject(fn (string $segment) => $segment === '.' || $segment === '..')
+            ->implode('/');
+
+        return ltrim($prefix, '/');
     }
 }

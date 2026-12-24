@@ -189,7 +189,7 @@ abstract class Strings
                         throw new \InvalidArgumentException('An integer was expected.');
                     }
                     // 4294967296 == 1 << 32
-                    $result .= pack('NN', $element / 4294967296, $element);
+                    $result .= pack('NN', (int) ($element / 4294967296), $element);
                     break;
                 case 'N':
                     if (is_float($element)) {
@@ -356,9 +356,11 @@ abstract class Strings
                 // from http://graphics.stanford.edu/~seander/bithacks.html#ReverseByteWith32Bits
                 $p1 = ($b * 0x0802) & 0x22110;
                 $p2 = ($b * 0x8020) & 0x88440;
-                $r .= chr(
-                    (($p1 | $p2) * 0x10101) >> 16
-                );
+                $temp = ($p1 | $p2) * 0x10101;
+                if (is_float($temp)) {
+                    $temp = (int) fmod($temp, 0x7FFFFFFF);
+                }
+                $r .= chr(($temp >> 16) & 0xFF);
             }
         }
         return $r;

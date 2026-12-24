@@ -75,6 +75,8 @@ export default withBundleAnalyzer(
     distDir: isProdBuild ? "build" : ".next",
 
     webpack: (config) => {
+      // exceljs'in unzipper paketi bu istemciyi yalnız S3'ten okurken ister; panel S3 kullanmaz.
+      config.resolve.alias = { ...config.resolve.alias, "@aws-sdk/client-s3": false };
       config.ignoreWarnings = [
         {
           module: /next-intl/,

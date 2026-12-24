@@ -2,6 +2,9 @@
 
 namespace Spatie\MediaLibrary\ResponsiveImages;
 
+use DateTimeInterface;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
@@ -35,21 +38,40 @@ class ResponsiveImage
 
     public function url(): string
     {
-        $conversionName = '';
+        $urlGenerator = UrlGeneratorFactory::createForMedia($this->media, $this->conversionName());
 
-        if ($this->generatedFor() !== 'media_library_original') {
-            $conversionName = $this->generatedFor();
-        }
-
-        $urlGenerator = UrlGeneratorFactory::createForMedia($this->media, $conversionName);
-
-        $url = $urlGenerator->getResponsiveImagesDirectoryUrl().rawurlencode($this->fileName);
+        $directoryUrl = $urlGenerator->getResponsiveImagesDirectoryUrl();
+        $query = strstr($directoryUrl, '?') ?: '';
+        $url = Str::before($directoryUrl, '?').rawurlencode($this->fileName).$query;
 
         if (config('media-library.version_urls') === true) {
-            $url = "{$url}?v={$this->media->updated_at->timestamp}";
+            $separator = $query === '' ? '?' : '&';
+            $url = "{$url}{$separator}v={$this->media->updated_at->timestamp}";
         }
 
         return $url;
+    }
+
+    public function temporaryUrl(DateTimeInterface $expiration, array $options = []): string
+    {
+        $urlGenerator = UrlGeneratorFactory::createForMedia($this->media, $this->conversionName());
+
+        if (! is_callable([$urlGenerator, 'getResponsiveImageTemporaryUrl'])) {
+            $path = PathGeneratorFactory::create($this->media)->getPathForResponsiveImages($this->media).$this->fileName;
+
+            return Storage::disk($this->media->conversions_disk ?: $this->media->disk)->temporaryUrl($path, $expiration, $options);
+        }
+
+        return $urlGenerator->getResponsiveImageTemporaryUrl($this->fileName, $expiration, $options);
+    }
+
+    protected function conversionName(): string
+    {
+        if ($this->generatedFor() === 'media_library_original') {
+            return '';
+        }
+
+        return $this->generatedFor();
     }
 
     public function generatedFor(): string

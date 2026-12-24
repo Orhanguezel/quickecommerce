@@ -14,6 +14,7 @@ use Spatie\MediaLibrary\Conversions\Conversion;
 use Spatie\MediaLibrary\Downloaders\DefaultDownloader;
 use Spatie\MediaLibrary\Enums\CollectionPosition;
 use Spatie\MediaLibrary\MediaCollections\Events\CollectionHasBeenClearedEvent;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\InvalidBase64Data;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\InvalidUrl;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\MediaCannotBeDeleted;
@@ -146,7 +147,7 @@ trait InteractsWithMedia
      *
      * @return FileAdder<TMedia>
      *
-     * @throws \Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded
+     * @throws FileCannotBeAdded
      */
     public function addMediaFromUrl(string $url, array|string ...$allowedMimeTypes): FileAdder
     {
@@ -158,8 +159,7 @@ trait InteractsWithMedia
         $temporaryFile = (new $downloader)->getTempFile($url);
         $this->guardAgainstInvalidMimeType($temporaryFile, $allowedMimeTypes);
 
-        $filename = basename(parse_url($url, PHP_URL_PATH));
-        $filename = urldecode($filename);
+        $filename = basename(urldecode((string) parse_url($url, PHP_URL_PATH)));
 
         if ($filename === '') {
             $filename = 'file';
@@ -200,7 +200,7 @@ trait InteractsWithMedia
      *
      * @return FileAdder<TMedia>
      *
-     * @throws \Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded
+     * @throws FileCannotBeAdded
      * @throws InvalidBase64Data
      */
     public function addMediaFromBase64(string $base64data, array|string ...$allowedMimeTypes): FileAdder
@@ -481,21 +481,28 @@ trait InteractsWithMedia
      */
     public function updateMedia(array $newMediaArray, string $collectionName = 'default'): Collection
     {
-        $this->removeMediaItemsNotPresentInArray($newMediaArray, $collectionName);
-
         $mediaClass = $this->getMediaModel();
         $mediaInstance = new $mediaClass;
         $keyName = $mediaInstance->getKeyName();
 
-        return collect($newMediaArray)
-            ->map(function (array $newMediaItem) use ($collectionName, $mediaClass, $keyName) {
-                static $orderColumn = 1;
-
-                $currentMedia = $mediaClass::findOrFail($newMediaItem[$keyName]);
+        $currentMediaItems = collect($newMediaArray)
+            ->map(function (array $newMediaItem) use ($collectionName, $keyName) {
+                $currentMedia = $this->media()->findOrFail($newMediaItem[$keyName]);
 
                 if ($currentMedia->collection_name !== $collectionName) {
                     throw MediaCannotBeUpdated::doesNotBelongToCollection($collectionName, $currentMedia);
                 }
+
+                return $currentMedia;
+            });
+
+        $this->removeMediaItemsNotPresentInArray($newMediaArray, $collectionName);
+
+        return collect($newMediaArray)
+            ->map(function (array $newMediaItem, $key) use ($currentMediaItems) {
+                static $orderColumn = 1;
+
+                $currentMedia = $currentMediaItems[$key];
 
                 if (array_key_exists('name', $newMediaItem)) {
                     $currentMedia->name = $newMediaItem['name'];
@@ -583,7 +590,7 @@ trait InteractsWithMedia
      * Delete the associated media with the given id.
      * You may also pass a media object.
      *
-     * @throws \Spatie\MediaLibrary\MediaCollections\Exceptions\MediaCannotBeDeleted
+     * @throws MediaCannotBeDeleted
      */
     public function deleteMedia(int|string|Media $mediaId): void
     {

@@ -5,13 +5,13 @@ namespace Spatie\MediaLibrary\MediaCollections;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
 use Spatie\MediaLibrary\Conversions\ImageGenerators\Image as ImageGenerator;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskCannotBeAccessed;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskDoesNotExist;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileDoesNotExist;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileIsNotValid;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileIsTooBig;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileNameNotAllowed;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileUnacceptableForCollection;
@@ -63,6 +63,8 @@ class FileAdder
 
     protected bool $generateResponsiveImages = false;
 
+    protected ?Media $copyConversionsFrom = null;
+
     protected array $customHeaders = [];
 
     public ?int $order = null;
@@ -108,6 +110,10 @@ class FileAdder
         }
 
         if ($file instanceof UploadedFile) {
+            if (! $file->isValid()) {
+                throw FileIsNotValid::create($file);
+            }
+
             $this->pathToFile = $file->getPath().'/'.$file->getFilename();
             $this->setFileName($file->getClientOriginalName());
             $this->mediaName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
@@ -275,6 +281,18 @@ class FileAdder
     }
 
     /**
+     * @internal
+     *
+     * @return $this
+     */
+    public function copyingConversionsFrom(Media $media): self
+    {
+        $this->copyConversionsFrom = $media;
+
+        return $this;
+    }
+
+    /**
      * @return $this
      */
     public function addCustomHeaders(array $customRemoteHeaders): self
@@ -332,6 +350,11 @@ class FileAdder
 
         $media->mime_type = $storage->mimeType($this->pathToFile);
         $media->size = $this->fileSize;
+
+        if (! is_null($this->order)) {
+            $media->order_column = $this->order;
+        }
+
         $media->custom_properties = $this->customProperties;
 
         $media->generated_conversions = [];
@@ -457,6 +480,12 @@ class FileAdder
             }
         }
 
+        $configuredConversionsDiskName = config('media-library.conversions_disk_name');
+
+        if (! empty($configuredConversionsDiskName)) {
+            return $configuredConversionsDiskName;
+        }
+
         return $originalsDiskName;
     }
 
@@ -467,21 +496,97 @@ class FileAdder
         }
     }
 
+    /**
+     * Default list of executable extensions that are blocked anywhere in an
+     * uploaded file name. Referenced by `config/media-library.php` so the
+     * shipped config and the in-code fallback cannot drift.
+     *
+     * @var array<int, string>
+     */
+    public static array $defaultDisallowedExtensions = [
+        'php', 'php3', 'php4', 'php5', 'php6', 'php7', 'php8',
+        'phtml', 'phtm', 'pht', 'phps', 'phar',
+        'shtml', 'shtm', 'stm',
+        'htaccess', 'htpasswd',
+        'cgi', 'pl', 'asp', 'aspx', 'jsp', 'jspx',
+    ];
+
     public function defaultSanitizer(string $fileName): string
     {
         $sanitizedFileName = preg_replace('#\p{C}+#u', '', $fileName);
 
-        $sanitizedFileName = str_replace(['#', '/', '\\', ' '], '-', $sanitizedFileName);
+        $sanitizedFileName = preg_replace('#\p{Z}#u', '-', $sanitizedFileName);
 
-        $phpExtensions = [
-            '.php', '.php3', '.php4', '.php5', '.php7', '.php8', '.phtml', '.phar',
-        ];
+        $sanitizedFileName = str_replace(['#', '/', '\\'], '-', $sanitizedFileName);
 
-        if (Str::endsWith(strtolower($sanitizedFileName), $phpExtensions)) {
-            throw FileNameNotAllowed::create($fileName, $sanitizedFileName);
-        }
+        $this->guardAgainstDisallowedFileName($fileName, $sanitizedFileName);
 
         return $sanitizedFileName;
+    }
+
+    protected function guardAgainstDisallowedFileName(string $originalFileName, string $sanitizedFileName): void
+    {
+        $extensions = $this->extensionsFromFileName($sanitizedFileName);
+
+        $offending = array_intersect($extensions, $this->disallowedExtensions());
+
+        if ($offending !== []) {
+            throw FileNameNotAllowed::create($originalFileName, $sanitizedFileName, reset($offending));
+        }
+
+        $allowedExtensions = $this->allowedExtensions();
+
+        if ($allowedExtensions === []) {
+            return;
+        }
+
+        $finalExtension = strtolower(pathinfo($sanitizedFileName, PATHINFO_EXTENSION));
+
+        if (! in_array($finalExtension, $allowedExtensions, true)) {
+            throw FileNameNotAllowed::create($originalFileName, $sanitizedFileName, $finalExtension ?: null);
+        }
+    }
+
+    /**
+     * Returns every dot-separated segment after the first one, so the
+     * disallowed-extension check can catch a dangerous extension that is
+     * not the final one (for example, the `php` segment in `shell.php.jpg`).
+     *
+     * @return array<int, string>
+     */
+    protected function extensionsFromFileName(string $fileName): array
+    {
+        $parts = explode('.', strtolower($fileName));
+
+        array_shift($parts);
+
+        return $parts;
+    }
+
+    /** @return array<int, string> */
+    protected function disallowedExtensions(): array
+    {
+        $extensions = config('media-library.disallowed_extensions') ?? self::$defaultDisallowedExtensions;
+
+        return $this->normalizeExtensions($extensions);
+    }
+
+    /** @return array<int, string> */
+    protected function allowedExtensions(): array
+    {
+        return $this->normalizeExtensions(config('media-library.allowed_extensions') ?? []);
+    }
+
+    /**
+     * @param  array<int, string>  $extensions
+     * @return array<int, string>
+     */
+    protected function normalizeExtensions(array $extensions): array
+    {
+        return array_map(
+            fn (string $extension) => ltrim(strtolower($extension), '.'),
+            $extensions,
+        );
     }
 
     /**
@@ -527,6 +632,8 @@ class FileAdder
 
         if ($fileAdder->file instanceof RemoteFile) {
             $addedMediaSuccessfully = $this->filesystem->addRemote($fileAdder->file, $media, $fileAdder->fileName);
+        } elseif ($fileAdder->copyConversionsFrom) {
+            $addedMediaSuccessfully = $this->filesystem->addCopy($fileAdder->pathToFile, $media, $fileAdder->copyConversionsFrom, $this->generateResponsiveImages, $fileAdder->fileName);
         } else {
             $addedMediaSuccessfully = $this->filesystem->add($fileAdder->pathToFile, $media, $fileAdder->fileName);
         }
@@ -547,7 +654,7 @@ class FileAdder
             }
         }
 
-        if ($this->generateResponsiveImages && (new ImageGenerator)->canConvert($media)) {
+        if ($this->generateResponsiveImages && ! ($fileAdder->copyConversionsFrom && $media->hasResponsiveImages()) && (new ImageGenerator)->canConvert($media)) {
             $generateResponsiveImagesJobClass = config('media-library.jobs.generate_responsive_images', GenerateResponsiveImagesJob::class);
 
             $job = new $generateResponsiveImagesJobClass($media);
@@ -569,7 +676,14 @@ class FileAdder
             $collectionMedia = $subject->getMedia($media->collection_name);
 
             if ($collectionMedia->count() > $collectionSizeLimit) {
-                $model->clearMediaCollectionExcept($media->collection_name, $collectionMedia->slice(-$collectionSizeLimit, $collectionSizeLimit));
+                $mediaToKeep = $collectionMedia
+                    ->reject(fn (Media $collectionItem) => $collectionItem->is($media))
+                    ->sortByDesc($media->getKeyName())
+                    ->take($collectionSizeLimit - 1)
+                    ->push($media);
+
+                $model->unsetRelation('media');
+                $model->clearMediaCollectionExcept($media->collection_name, $mediaToKeep);
             }
         }
     }
