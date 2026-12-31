@@ -40,6 +40,12 @@ type History = {
   before: string | null;
   reply_to: { id: string; expires_at: string } | null;
   opted_out: boolean;
+  ai_pause?: {
+    reason: "staff" | "requested";
+    until: string;
+    version: string;
+    can_resume: boolean;
+  } | null;
   followup: { body: string; queued: boolean } | null;
 };
 
@@ -293,6 +299,23 @@ export function WhatsappConversation({ thread, anchor, mobileOpen, ready, accoun
           </div>
           {history && (
             <form className="grid shrink-0 gap-2 border-t bg-card p-3 sm:px-4" onSubmit={submit}>
+              {history.ai_pause && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs">
+                  <div className="min-w-0 flex-1 basis-52">
+                    <p className="font-semibold">Bu konuşmada otomatik yanıt duraklatıldı</p>
+                    <p>{history.ai_pause.reason === "staff" ? "Temsilci yanıt verdi." : "Müşteri temsilci istedi."} Temsilci önceliği {stamp.format(new Date(history.ai_pause.until))} itibarıyla sona erecek.</p>
+                  </div>
+                  {ready && !history.opted_out && history.ai_pause.can_resume && (
+                    <Button type="button" size="sm" disabled={action.isPending} onClick={() => {
+                      setFeedback("");
+                      action.mutate({ path: `inbox/${anchor}/resume-ai`, data: { version: history.ai_pause?.version } }, {
+                        onSuccess: () => setFeedback("Yapay zekâ yeni mesajları yanıtlayacak. Önceki mesajlara yanıt gönderilmedi."),
+                        onError: error => { refresh(); setFeedback(errorMessage(error, "Devir yapılamadı. Konuşmayı kontrol edin."), true); },
+                      });
+                    }}>Yapay zekâya devret</Button>
+                  )}
+                </div>
+              )}
               <div className={cn("flex flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-xs",
                 canSend ? "bg-primary/5 text-primary" : "bg-amber-500/10 text-foreground")}>
                 <span className="inline-flex items-center gap-1.5"><Clock3 aria-hidden className="size-4 shrink-0" />

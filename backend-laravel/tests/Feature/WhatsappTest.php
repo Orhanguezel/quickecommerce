@@ -566,6 +566,11 @@ class WhatsappTest extends TestCase
         Http::assertSent(fn ($call) => $call['to'] === '905551234567' && str_contains($call['text']['body'], 'destek ekibimiz')
             && str_contains($call['text']['body'], 'https://wa.me/905321234567'));
         $this->assertSame('accepted', $row->fresh()->status);
+        $ai = app(\App\Services\Whatsapp\WhatsappAiReply::class);
+        $pause = $ai->pause($row);
+        $this->assertSame('requested', $pause['reason']);
+        $ai->resume($row, $pause['version'], 'user:2');
+        $this->assertNull($ai->pause($row));
     }
 
     private function seedWhatsappCatalog(): void
@@ -739,6 +744,50 @@ class WhatsappTest extends TestCase
             && !str_contains($call['text']['body'], 'wa.me'));
         $this->assertFalse($retry->fresh()->payload['human_requested']);
         $this->assertSame('accepted', $retry->fresh()->status);
+    }
+
+    public function test_resume_only_releases_current_thread_and_next_staff_message_pauses_again(): void
+    {
+        $c = $this->connection();
+        $this->enableAiReplies();
+        $ai = app(\App\Services\Whatsapp\WhatsappAiReply::class);
+        $other = $this->message($c);
+        $other->update(['actor_id' => 3, 'status' => 'read']);
+        $staff = $this->message($c);
+        $staff->update(['recipient' => '+905551234567', 'actor_id' => 2, 'status' => 'read']);
+        $this->inboundAiText('wamid.paused', 'Merhaba');
+        $anchor = WhatsappMessage::where('direction', 'inbound')->sole();
+        $pause = $ai->pause($anchor);
+        $this->assertSame('staff', $pause['reason']);
+        $this->assertSame($staff->created_at->addDay()->timestamp, strtotime($pause['until']));
+        $ai->resume($anchor, $pause['version'], 'user:2');
+        $this->assertNull($ai->pause($anchor));
+        $this->assertNotNull($ai->pause($other));
+        $this->assertSame('Test', $staff->fresh()->payload['body']);
+        $this->assertSame(0, WhatsappMessage::where('event_type', 'ai_reply')->count());
+        $this->travel(2)->seconds();
+        $this->inboundAiText('wamid.after', 'Yeni soru');
+        $this->assertSame(1, WhatsappMessage::where('event_type', 'ai_reply')->count());
+        $this->message($c)->update(['recipient' => $anchor->recipient, 'actor_id' => 3, 'status' => 'sent']);
+        $this->assertNotNull($ai->pause($anchor));
+        Http::assertNothingSent();
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $ai->resume($anchor, $pause['version'], 'user:2');
+    }
+
+    public function test_resume_does_not_send_a_previously_queued_ai_reply(): void
+    {
+        $c = $this->connection();
+        $this->enableAiReplies();
+        $this->inboundAiText('wamid.before-staff', 'Merhaba');
+        $queued = WhatsappMessage::where('event_type', 'ai_reply')->sole();
+        $this->message($c)->update(['recipient' => $queued->recipient, 'actor_id' => 1, 'status' => 'read']);
+        $ai = app(\App\Services\Whatsapp\WhatsappAiReply::class);
+        $ai->resume($queued, $ai->pause($queued)['version'], 'user:1');
+        $this->travel(5)->seconds();
+        app(WhatsappSender::class)->send($queued->id);
+        $this->assertSame('suppressed', $queued->fresh()->status);
+        Http::assertNothingSent();
     }
 
     public function test_whatsapp_ai_cancels_a_prepared_job_if_staff_takes_over(): void

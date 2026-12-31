@@ -37,6 +37,7 @@ Route::prefix('customer/profile/whatsapp-preferences')->middleware(['auth:api_cu
 });
 
 Route::prefix('admin/whatsapp')->middleware(['auth:sanctum', \App\Http\Middleware\WhatsappAdmin::class, 'permission:whatsapp.send', 'throttle:10,1'])->group(function () {
+    Route::post('inbox/{id}/resume-ai', [InboxController::class, 'resumeAi'])->middleware('permission:whatsapp.inbox');
     Route::post('inbox/{id}/followup', [InboxController::class, 'sendFollowup'])->middleware('permission:whatsapp.inbox');
     Route::post('preview', [AdminController::class, 'preview']);
     Route::post('test-send', [AdminController::class, 'testSend']);

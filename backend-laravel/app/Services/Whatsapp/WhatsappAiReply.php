@@ -7,6 +7,7 @@ use App\Models\WhatsappMessage;
 use App\Services\AdminNotifier;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Chat\app\Services\AiChatService;
 use Throwable;
@@ -198,25 +199,65 @@ final class WhatsappAiReply
 
     private function humanInCharge(WhatsappMessage $inbound, ?string $exceptId = null): bool
     {
-        $recent = $this->thread($inbound)->where('direction', 'outbound')->where('created_at', '>=', now()->subHours(24))
+        return $this->holds($inbound, $exceptId) !== [];
+    }
+
+    private function holds(WhatsappMessage $anchor, ?string $exceptId = null, bool $lock = false): array
+    {
+        $recent = $this->thread($anchor)->where('direction', 'outbound')->where('created_at', '>', now()->subHours(24))
             ->when($exceptId, fn ($query) => $query->where('id', '<>', $exceptId))
-            ->whereNotIn('status', ['failed', 'suppressed']);
-        if ((clone $recent)->whereNotNull('actor_id')->whereIn('event_type', ['reply', 'media', WhatsappFollowup::EVENT])->exists()) {
-            return true;
-        }
+            ->whereNotIn('status', ['failed', 'suppressed'])
+            ->where(fn ($query) => $query->where('event_type', self::HANDOFF)
+                ->orWhere(fn ($staff) => $staff->whereNotNull('actor_id')->whereIn('event_type', ['reply', 'media', WhatsappFollowup::EVENT])))
+            ->latest()->orderByDesc('id')->when($lock, fn ($query) => $query->lockForUpdate())->get()
+            ->reject(fn ($row) => isset($row->payload['ai_resumed']));
+        $ids = $recent->where('event_type', self::HANDOFF)->pluck('payload.inbound_id')->filter();
+        $requests = $ids->isEmpty() ? [] : $this->thread($anchor)->where('direction', 'inbound')->whereKey($ids->all())
+            ->get()->filter(fn ($row) => $this->chat->wantsHumanSupport((string) data_get($row->payload, 'text.body')))
+            ->keyBy('id')->all();
 
-        $requestIds = [];
-        foreach ($recent->where('event_type', self::HANDOFF)->get(['payload']) as $handoff) {
-            if (($handoff->payload['human_requested'] ?? null) !== false && isset($handoff->payload['inbound_id'])) {
-                $requestIds[] = $handoff->payload['inbound_id'];
+        return $recent->filter(fn ($row) => $row->event_type !== self::HANDOFF ||
+            (($row->payload['human_requested'] ?? null) !== false && isset($requests[$row->payload['inbound_id'] ?? ''])))
+            ->values()->all();
+    }
+
+    private function describe(array $holds): ?array
+    {
+        if (!$holds) return null;
+
+        return [
+            'reason' => $holds[0]->event_type === self::HANDOFF ? 'requested' : 'staff',
+            'until' => $holds[0]->created_at->copy()->addHours(24)->toIso8601String(),
+            'version' => hash('sha256', implode(',', array_map(fn ($row) => $row->id, $holds))),
+        ];
+    }
+
+    public function pause(WhatsappMessage $anchor): ?array
+    {
+        return $this->describe($this->holds($anchor));
+    }
+
+    public function resume(WhatsappMessage $anchor, string $version, string $actor): void
+    {
+        DB::transaction(function () use ($anchor, $version, $actor) {
+            $connection = WhatsappConnection::current();
+            abort_unless($connection?->id === $anchor->connection_id && $connection->enabled && self::enabled()
+                && $connection->subscribed && ($connection->health['connected'] ?? false)
+                && ($connection->health['messaging_status'] ?? null) === 'AVAILABLE'
+                && $connection->checked_at?->gte(now()->subMinutes(config('whatsapp.health_ttl_minutes')))
+                && !$this->consents->blocked($anchor->recipient), 422, 'Bu konuşmada otomatik yanıt kullanılamıyor.');
+            $holds = $this->holds($anchor, null, true);
+            abort_unless(($this->describe($holds)['version'] ?? null) === $version, 409, 'Konuşma değişti. Güncel durumu kontrol edin.');
+            // A reply queued before staff took over must not wake up after release.
+            $this->thread($anchor)->whereIn('event_type', [self::REPLY, self::HANDOFF])
+                ->whereIn('status', ['pending', 'retry_wait'])
+                ->update(['status' => 'suppressed', 'reason' => 'human_support_active']);
+            foreach ($holds as $row) {
+                $payload = $row->payload;
+                $payload['ai_resumed'] = ['at' => now()->toIso8601String(), 'by' => $actor];
+                WhatsappMessage::withoutTimestamps(fn () => $row->update(['payload' => $payload]));
             }
-        }
-        if ($requestIds === []) {
-            return false;
-        }
-
-        return $this->thread($inbound)->where('direction', 'inbound')->whereKey($requestIds)->get(['payload'])
-            ->contains(fn (WhatsappMessage $request) => $this->chat->wantsHumanSupport((string) data_get($request->payload, 'text.body')));
+        });
     }
 
     private function history(WhatsappMessage $inbound): array

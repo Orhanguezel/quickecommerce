@@ -125,6 +125,11 @@ final class InboxController extends Controller
         $latest = $messages->take(50);
         $incoming = $followup->latestInbound($connection, $recipient);
         $optedOut = $consents->blocked($recipient);
+        $pause = app(WhatsappAiReply::class)->pause($anchor);
+        if ($pause) {
+            $pause['can_resume'] = !$optedOut && $connection->enabled && WhatsappAiReply::enabled()
+                && $request->user()?->can('whatsapp.send');
+        }
         $existing = $incoming && (clone $thread)->where('event_key', $followup->key($incoming))->exists();
         $template = $incoming && ! $optedOut && $request->user()->can('whatsapp.send')
             && (! $connection->pilot_mode || in_array($recipient, $connection->pilot_numbers ?? [], true))
@@ -145,8 +150,17 @@ final class InboxController extends Controller
             'before' => $messages->count() > 50 ? $latest->last()->id : null,
             'reply_to' => $incoming ? ['id' => $incoming->id, 'expires_at' => $incoming->provider_at->copy()->addHours(24)] : null,
             'opted_out' => $optedOut,
+            'ai_pause' => $pause,
             'followup' => $template ? ['body' => $followup->body($template), 'queued' => $existing] : null,
         ]);
+    }
+
+    public function resumeAi(Request $request, string $id, WhatsappAiReply $ai)
+    {
+        $data = $request->validate(['version' => 'required|string|size:64']);
+        $ai->resume($this->anchor($this->connection(), $id), $data['version'], 'user:'.$request->user()->id);
+
+        return response()->noContent();
     }
 
     public function markSeen(Request $request, string $id)
