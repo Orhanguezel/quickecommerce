@@ -1,0 +1,11 @@
+[Unit]
+Description=WhatsApp Business ve yapay zekâ kontrolü
+
+[Service]
+Type=oneshot
+Environment=LC_ALL=C SSH_AUTH_SOCK=%t/gcr/ssh PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+StateDirectory=quickecommerce-whatsapp
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=100
+ExecStart=/usr/bin/python3 -B %h/.local/share/quickecommerce-whatsapp/monitor.py --notify
