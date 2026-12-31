@@ -30,14 +30,16 @@ $running = array_filter($workers, fn ($pid) => ctype_digit($pid) && (int) $pid >
 $messages = WhatsappMessage::where('connection_id', $c?->id)->whereIn('event_type', ['ai_reply', 'ai_handoff', 'ai_support_admin', 'reply']);
 $since = now()->subMinutes(15);
 $logsOk = true;
+$catalog = app(\App\Services\Whatsapp\WhatsappCatalogReply::class);
+$catalogOk = $catalog->isFollowup('Fiyatı nedir, stokta var mı, kaç günde teslim edilir?')
+    && $catalog->isFollowup('Sen bul ürünlerden');
 foreach (array_unique([$since->toDateString(), now()->toDateString()]) as $date) {
     $file = storage_path("logs/laravel-$date.log");
     if (!is_file($file)) continue;
     foreach (new SplFileObject($file) as $line) {
-        if (substr($line, 1, 19) >= $since->toDateTimeString() && str_contains($line, 'whatsapp_ai_reply_unavailable')) {
-            $logsOk = false;
-            break;
-        }
+        if (substr($line, 1, 19) < $since->toDateTimeString()) continue;
+        if (str_contains($line, 'whatsapp_ai_reply_unavailable')) $logsOk = false;
+        if (str_contains($line, 'whatsapp_catalog_lookup_unavailable')) $catalogOk = false;
     }
 }
 $checks = [
@@ -48,6 +50,7 @@ $checks = [
     'queue' => !(clone $messages)->whereIn('status', ['pending', 'retry_wait', 'sending'])->where('created_at', '<', now()->subMinutes(5))->exists(),
     'delivery' => !(clone $messages)->where('status', 'failed')->where('updated_at', '>=', $since)->exists(),
     'generation' => $logsOk,
+    'catalog' => $catalogOk,
 ];
 if (getenv('WA_ACTIVATE') === 'yes') {
     if (!$app->environment('production') || !$c?->enabled || !$c->subscribed ||

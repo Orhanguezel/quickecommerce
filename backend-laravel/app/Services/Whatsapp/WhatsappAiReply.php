@@ -125,15 +125,19 @@ final class WhatsappAiReply
                 }
 
                 try {
-                    $history = $this->history($inbound);
-                    $answer = $this->chat->answerForWhatsapp(
-                        $text, $catalogReply ? array_slice($history, -2) : $history, $catalogReply['text'] ?? null
-                    );
+                    if ($catalogReply['direct'] ?? false) {
+                        $answer = $catalogReply['text'];
+                    } else {
+                        $history = $this->history($inbound);
+                        $answer = $this->chat->answerForWhatsapp(
+                            $text, $catalogReply ? array_slice($history, -2) : $history, $catalogReply['text'] ?? null
+                        );
+                    }
                 } catch (Throwable $error) {
                     logger()->warning('whatsapp_ai_reply_unavailable', ['message_id' => $id, 'exception_type' => $error::class]);
                 }
                 if (! $answer && $catalogReply !== null) {
-                    $answer = 'Yanıtı şu anda tamamlayamadım. Biraz sonra yeniden deneyebilir misiniz?';
+                    $answer = $catalogReply['text'];
                 } elseif (! $answer && $searchText !== $text) {
                     $answer = 'Buradan yardımcı olayım. Sorunuzu biraz daha ayrıntılı yazar mısınız?';
                 }
@@ -299,7 +303,7 @@ final class WhatsappAiReply
 
         $catalogReply = $this->thread($inbound)->where('direction', 'outbound')->where('event_type', self::REPLY)
             ->whereIn('status', ['accepted', 'sent', 'delivered', 'read'])
-            ->whereBetween('created_at', $window)->latest('created_at')->orderByDesc('id')
+            ->whereBetween('created_at', [$inbound->created_at->copy()->subHour(), $inbound->created_at])->latest('created_at')->orderByDesc('id')
             ->limit(8)->get(['payload'])
             ->first(fn (WhatsappMessage $row) => ($row->payload['inbound_id'] ?? null) === $previous->id);
 

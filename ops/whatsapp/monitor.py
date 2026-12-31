@@ -12,6 +12,7 @@ issues = {
     'workers': 'WhatsApp işçisi eksik',
     'queue': 'yanıt kuyruğu gecikti',
     'delivery': 'mesaj gönderimi başarısız',
+    'catalog': 'ürün kataloğu sorgusu veya takip sorusu denetimi başarısız',
     'generation': 'yapay zekâ yanıt üretemedi',
 }
 

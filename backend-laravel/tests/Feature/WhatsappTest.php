@@ -600,6 +600,9 @@ class WhatsappTest extends TestCase
             $table->string('status');
             $table->string('image');
             $table->text('search_text');
+            $table->text('delivery_time_text')->nullable();
+            $table->unsignedInteger('delivery_time_min')->nullable();
+            $table->unsignedInteger('delivery_time_max')->nullable();
             $table->unsignedInteger('order_count')->default(0);
             $table->softDeletes();
         });
@@ -624,6 +627,8 @@ class WhatsappTest extends TestCase
             [1, 'Mecitefendi Biberiye Şampuanı 400ml', 'mecitefendi-biberiye-Şampuanı', 'approved', 'mecitefendi biberiye sampuani 400ml', 5],
             [2, 'Stokta Olmayan Biberiye Şampuanı', 'stoksuz', 'approved', 'biberiye sampuani', 0],
             [3, 'Onaysız Biberiye Şampuanı', 'onaysiz', 'pending', 'biberiye sampuani', 9],
+            [5, 'BCAA Elma 300 g', 'bcaa-elma-300', 'approved', 'bcaa elma 300 g', 3],
+            [6, 'BCAA Portakal 500 g', 'bcaa-portakal-500', 'approved', 'bcaa portakal 500 g', 2],
             [4, 'Lavanta Sabunu', 'lavanta-sabunu', 'approved', 'lavanta sabunu biberiye sampuani ile birlikte', 9],
         ];
         foreach ($products as [$id, $name, $slug, $status, $searchText, $stock]) {
@@ -634,6 +639,63 @@ class WhatsappTest extends TestCase
             DB::table('product_variants')->insert([
                 'product_id' => $id, 'status' => true, 'stock_quantity' => $stock, 'price' => 299, 'special_price' => 249.90,
             ]);
+        }
+    }
+
+    public function test_whatsapp_recovers_product_across_price_delivery_and_lookup_requests(): void
+    {
+        $this->connection();
+        $this->enableAiReplies();
+        $this->seedWhatsappCatalog();
+        Http::fake([
+            'api.openai.com/*' => Http::response(['choices' => [['message' => ['content' => 'Ürün kataloğuna erişemiyorum.']]]]),
+            'graph.facebook.com/*' => fn () => Http::response(['messages' => [['id' => (string) Str::uuid()]]]),
+        ]);
+        $catalog = app(\App\Services\Whatsapp\WhatsappCatalogReply::class);
+        $this->assertSame('bcaa', $catalog->answer('BCAA')['query']);
+        $this->assertSame('bcaa', $catalog->productQueryFromQuestion('BCCA protein tozu hakkında bilgi alabilir miyim?'));
+        $this->assertSame('biberiye sampuani', $catalog->productQueryFromQuestion('Biberiye şampuanı fiyatı ve teslimat süresi nedir?'));
+        $this->assertNull($catalog->answer('Siparişim kaç günde teslim edilir?', 'bcaa'));
+        $this->assertNull($catalog->answer('İade süresi ne kadar?', 'bcaa'));
+        $this->assertNull($catalog->answer('kaç günde teslim edilir')['query'] ?? null);
+        $this->assertSame('lavanta sabunu', $catalog->answer('Lavanta sabunu hakkında bilgi verir misin?', 'bcaa')['query']);
+
+        $questions = [
+            'bcca protein tozu ile ilgili bilgi verir misin bana',
+            'fiyati nedir acaba? stokta var mi kac gunde teslim edilir',
+            'sen bul ürünlerden benm bulamama simdi',
+        ];
+        foreach ($questions as $i => $question) {
+            if ($i === 1) {
+                DB::table('products')->where('id', 6)->update(['delivery_time_text' => 'Tahmini teslimat 3-6 iş günüdür.']);
+                DB::table('product_variants')->where('product_id', 5)->update(['stock_quantity' => 0]);
+                DB::table('product_variants')->where('product_id', 6)->update(['special_price' => 219]);
+            }
+            $this->travel(10)->seconds();
+            $this->inboundAiText('wamid.product-'.$i, $question);
+            $this->travel(4)->seconds();
+            $row = WhatsappMessage::where('event_type', 'ai_reply')->where('status', 'pending')->sole();
+            app(WhatsappSender::class)->send($row->id);
+            $row->refresh();
+            $this->assertSame('accepted', $row->status);
+            $this->assertSame('bcaa', $row->payload['catalog_query']);
+            $body = $row->payload['body'];
+            $this->assertStringContainsString('/tr/urun/bcaa-portakal-500', $body);
+            $this->assertStringNotContainsString('erişemiyorum', $body);
+            $this->assertStringNotContainsString('kac%20gunde', $body);
+            $this->assertStringContainsString('stokta', $body);
+            if ($i === 0) {
+                $this->assertStringContainsString('/tr/urun/bcaa-elma-300', $body);
+            } else {
+                $this->assertStringNotContainsString('bcaa-elma', $body);
+                $this->assertStringContainsString('219,00 TL', $body);
+            }
+            if ($i === 1) {
+                $this->assertStringContainsString('/tr/kargo-politikasi', $body);
+                $this->assertStringContainsString('3-6 iş günü', $body);
+            } else {
+                $this->assertStringNotContainsString('3-6 iş günü', $body);
+            }
         }
     }
 
